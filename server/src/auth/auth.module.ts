@@ -1,26 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
 import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
 
 /**
- * Xac thuc: phat JWT cho luong admin. FirebaseService da @Global nen khong can import.
- * JwtModule export de AdminJwtGuard (dung o cac module admin) verify duoc token.
+ * Xac thuc admin (2026-11-30 — thong nhat voi luong app): admin dung CHINH Firebase ID token,
+ * server khong con phat JWT rieng (bo @nestjs/jwt, JWT_SECRET). Route admin gan
+ * `FirebaseAdminGuard` (common/guards) — guard chi phu thuoc FirebaseService (@Global) nen
+ * cac module domain KHONG can import AuthModule nua.
  */
 @Module({
-  imports: [
-    JwtModule.registerAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN') ?? '1d' },
-      }),
-    }),
-  ],
   controllers: [AuthController],
-  providers: [AuthService, AdminJwtGuard],
-  exports: [JwtModule, AuthService],
 })
 export class AuthModule {}

@@ -1,20 +1,24 @@
-import { Body, Controller, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
-import { Public } from '../common/decorators/public.decorator';
-import { AdminLoginDto } from './dto/admin-login.dto';
-import { AuthService } from './auth.service';
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
+import { AdminMeDto } from './dto/admin-me.dto';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
-
-  @Public()
-  @Throttle({ default: { ttl: 60_000, limit: 10 } }) // siet rieng: chong brute-force login
-  @Post('admin/login')
-  @ApiOperation({ summary: 'Admin login: exchange a Firebase token for a server JWT' })
-  adminLogin(@Body() dto: AdminLoginDto) {
-    return this.authService.adminLogin(dto.idToken);
+  /**
+   * Trang login admin goi ngay sau khi dang nhap Firebase (thay POST /auth/admin/login cu):
+   * guard xac nhan claim admin + disabled HIEN HANH; tai khoan khong phai admin -> 401 va
+   * web signOut Firebase. Khong phat token nao — moi request sau van gui Firebase ID token.
+   */
+  @Get('admin/me')
+  @ApiBearerAuth('admin')
+  @UseGuards(FirebaseAdminGuard)
+  @ApiOperation({ summary: 'Admin session check: verify the Firebase ID token has admin rights' })
+  @ApiResponse({ status: 200, type: AdminMeDto })
+  @ApiResponse({ status: 401, description: 'Missing/invalid token, not an admin, or disabled' })
+  adminMe(@CurrentUser() user: AuthUser): AdminMeDto {
+    return { uid: user.uid, email: user.email };
   }
 }

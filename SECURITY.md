@@ -1,10 +1,10 @@
 # 🔐 SECURITY.md — Hệ thống bảo mật Snapget
 
 > **Phạm vi:** app Android (`Snapget/`) · server NestJS (`server/`) · web admin (`admin/`) · Firebase Hosting (`hosting/`, `admin/`).
-> **Cập nhật lần cuối:** 2026-11-27 — **web admin**: interceptor xử lý cả 403 như 401 (xóa token + về `/login`), đăng xuất xóa cache react-query ([9.3](#93-api-client)). Trước đó 2026-11-23 — **model AI y1 (YOLO)**: ảnh gửi AI service đổi sang Cloudinary `w_640,h_640,c_limit` (vẫn chỉ URL công khai của moment); thêm 2 bí mật chỉ dùng lúc train (Kaggle token, HF token) ở [18.2](#182-bí-mật-mới-đều-optional--pattern-payos) — `kaggle.json` bị `.gitignore` chặn. Trước đó 2026-11-16 — **vá SSRF co-op (P13)**: `POST /moments/coop/:id/media` chỉ nhận URL `https://res.cloudinary.com/...` (`COOP_MEDIA_ALLOWED_HOSTS`, kiểm tra trước khi đụng DB) — server không còn tải được URL nội bộ / metadata endpoint khi ghép ảnh ([5.3](#53-injection)). Cùng đợt: phiên co-op ACCEPTED có hạn 10 phút; người mời hủy lời mời → push data-only `COOP_CANCELLED` (không kèm nội dung). Trước đó 2026-11-15 — thêm cron **`POST /users/streak-reminders/send`** (cùng `CronSecretGuard`, push data-only — [mục 18](#18-ai-daily-quest-space-ngoài--cron)). Cũng 2026-11-15 — **bỏ gacha, thay bằng Shop mua đứt** ([17.8](#178-shop--mua-vật-phẩm-bằng-astrite-2026-11-15)): `POST /shop/buy` chỉ nhận `itemId`, giá tra ở server, kiểm tra sở hữu + số dư trên snapshot mới nhất trong 1 transaction (chống mua trùng / trừ tiền 2 lần); nguồn cộng Astrite "hoàn khi quay trùng" biến mất; audit `GACHA_ITEM_*` → `SHOP_ITEM_*`. Trước đó 2026-08-15 — thêm **[mục 18 — AI Daily Quest: Space ngoài & cron](#18-ai-daily-quest-space-ngoài--cron)**: lần đầu server gọi ra một dịch vụ ngoài do nhóm tự vận hành (HF Space) và mở một endpoint không cần user (cron) — 2 bí mật mới `AI_SERVICE_API_KEY`, `CRON_SECRET`, đều optional (thiếu → tính năng tắt êm). Trước đó 2026-08-05 — thêm **[mục 17 — Thanh toán PayOS & tiền tệ Astrite](#17-thanh-toán-payos--tiền-tệ-astrite)**: đây là phần đầu tiên của hệ thống đụng **tiền thật**, nên có mô hình đe doạ riêng (webhook giả mạo, cộng tiền 2 lần, client tự khai số tiền). Trước đó 2026-08-03 — vá luồng đăng xuất phía app: `LoginScreen` dùng chung `AuthViewModel` scope Activity (trước đây instance riêng làm Sign Out không điều hướng về Login khi login/logout cùng phiên → kẹt lại với 401 "Thieu token", xem [3.4](#34-phản-ứng-khi-phiên-bị-thu-hồi-app)); Google re-login không còn PATCH tên/avatar đè hồ sơ server. Trước đó 2026-08-02 — (1) nhóm chat quản lý được (rename/avatar/mời/xóa/rời/mute): ma trận ownership [4.2](#42-ma-trận-kiểm-soát-quyền-sở-hữu-ownership) — mọi thao tác nhóm qua `requireMembership`, thêm thành viên tái dùng rào chắn bạn-bè `assertAllFriendsOf`, xóa thành viên chỉ `createdBy`; (2) đại tu co-op: poll/nộp nửa ảnh chỉ 2 người trong lời mời (`assertParticipant`), accept chỉ invitee, decline mở cho cả inviter hủy lời mời PENDING của mình, TTL rút còn 5 phút (thu hẹp cửa sổ tấn công). Trước đó 2026-07-28: siết `.gitignore` 5 lớp ([10.3](#103-hàng-rào-gitignore-5-lớp-đã-siết-2026-07-28)) + hardening app Android ([mục 8](#8-bảo-mật-app-android)).
+> **Cập nhật lần cuối:** 2026-11-30 — **thống nhất xác thực admin với app**: web admin gửi thẳng **Firebase ID token** (bỏ JWT HS256 server tự phát, `JWT_SECRET`, `POST /auth/admin/login`); route admin gắn `FirebaseAdminGuard` (verify ID token + `getUser()` re-check claim `admin` + `disabled` + mốc thu hồi `tokensValidAfterTime` mỗi request); phiên admin do Firebase SDK giữ, không còn token trong `localStorage` ([3.2](#32-luồng-admin-react--firebase-id-token-thống-nhất-2026-11-30), [9.1](#91-đăng-nhập--lưu-phiên)). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`. Trước đó 2026-11-27 — **web admin**: interceptor xử lý cả 403 như 401 (xóa token + về `/login`), đăng xuất xóa cache react-query ([9.3](#93-api-client)). Trước đó 2026-11-23 — **model AI y1 (YOLO)**: ảnh gửi AI service đổi sang Cloudinary `w_640,h_640,c_limit` (vẫn chỉ URL công khai của moment); thêm 2 bí mật chỉ dùng lúc train (Kaggle token, HF token) ở [18.2](#182-bí-mật-mới-đều-optional--pattern-payos) — `kaggle.json` bị `.gitignore` chặn. Trước đó 2026-11-16 — **vá SSRF co-op (P13)**: `POST /moments/coop/:id/media` chỉ nhận URL `https://res.cloudinary.com/...` (`COOP_MEDIA_ALLOWED_HOSTS`, kiểm tra trước khi đụng DB) — server không còn tải được URL nội bộ / metadata endpoint khi ghép ảnh ([5.3](#53-injection)). Cùng đợt: phiên co-op ACCEPTED có hạn 10 phút; người mời hủy lời mời → push data-only `COOP_CANCELLED` (không kèm nội dung). Trước đó 2026-11-15 — thêm cron **`POST /users/streak-reminders/send`** (cùng `CronSecretGuard`, push data-only — [mục 18](#18-ai-daily-quest-space-ngoài--cron)). Cũng 2026-11-15 — **bỏ gacha, thay bằng Shop mua đứt** ([17.8](#178-shop--mua-vật-phẩm-bằng-astrite-2026-11-15)): `POST /shop/buy` chỉ nhận `itemId`, giá tra ở server, kiểm tra sở hữu + số dư trên snapshot mới nhất trong 1 transaction (chống mua trùng / trừ tiền 2 lần); nguồn cộng Astrite "hoàn khi quay trùng" biến mất; audit `GACHA_ITEM_*` → `SHOP_ITEM_*`. Trước đó 2026-08-15 — thêm **[mục 18 — AI Daily Quest: Space ngoài & cron](#18-ai-daily-quest-space-ngoài--cron)**: lần đầu server gọi ra một dịch vụ ngoài do nhóm tự vận hành (HF Space) và mở một endpoint không cần user (cron) — 2 bí mật mới `AI_SERVICE_API_KEY`, `CRON_SECRET`, đều optional (thiếu → tính năng tắt êm). Trước đó 2026-08-05 — thêm **[mục 17 — Thanh toán PayOS & tiền tệ Astrite](#17-thanh-toán-payos--tiền-tệ-astrite)**: đây là phần đầu tiên của hệ thống đụng **tiền thật**, nên có mô hình đe doạ riêng (webhook giả mạo, cộng tiền 2 lần, client tự khai số tiền). Trước đó 2026-08-03 — vá luồng đăng xuất phía app: `LoginScreen` dùng chung `AuthViewModel` scope Activity (trước đây instance riêng làm Sign Out không điều hướng về Login khi login/logout cùng phiên → kẹt lại với 401 "Thieu token", xem [3.4](#34-phản-ứng-khi-phiên-bị-thu-hồi-app)); Google re-login không còn PATCH tên/avatar đè hồ sơ server. Trước đó 2026-08-02 — (1) nhóm chat quản lý được (rename/avatar/mời/xóa/rời/mute): ma trận ownership [4.2](#42-ma-trận-kiểm-soát-quyền-sở-hữu-ownership) — mọi thao tác nhóm qua `requireMembership`, thêm thành viên tái dùng rào chắn bạn-bè `assertAllFriendsOf`, xóa thành viên chỉ `createdBy`; (2) đại tu co-op: poll/nộp nửa ảnh chỉ 2 người trong lời mời (`assertParticipant`), accept chỉ invitee, decline mở cho cả inviter hủy lời mời PENDING của mình, TTL rút còn 5 phút (thu hẹp cửa sổ tấn công). Trước đó 2026-07-28: siết `.gitignore` 5 lớp ([10.3](#103-hàng-rào-gitignore-5-lớp-đã-siết-2026-07-28)) + hardening app Android ([mục 8](#8-bảo-mật-app-android)).
 > **Trạng thái:** tài liệu sống — **bắt buộc cập nhật mỗi khi có thay đổi liên quan bảo mật** (xem [mục 16](#16-quy-tắc-bảo-trì-tài-liệu-bắt-buộc)).
 
-> ⚠️ **Tài liệu này KHÔNG chứa giá trị bí mật thật** (JWT secret, Cloudinary secret, service account key…). Bí mật chỉ nằm trong `.env` / Secret Files trên môi trường chạy, không bao giờ ghi vào tài liệu hay commit vào git.
+> ⚠️ **Tài liệu này KHÔNG chứa giá trị bí mật thật** (Cloudinary secret, PayOS key, service account key…). Bí mật chỉ nằm trong `.env` / Secret Files trên môi trường chạy, không bao giờ ghi vào tài liệu hay commit vào git.
 
 ---
 
@@ -36,8 +36,8 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 ┌──────────────────┐      ┌──────────────────────┐                │ Admin SDK
 │  Web Admin       │      │   NestJS API         │                │ (toàn quyền)
 │  (React SPA)     │─────►│   ⚑ CỬA NGÕ DUY NHẤT │────────────────┤
-└──────────────────┘ JWT  │   guard→validate→    │                ▼
-                   server │   business rule      │    ┌────────────────────┐
+└──────────────────┘ ID   │   guard→validate→    │                ▼
+                  token │   business rule      │    ┌────────────────────┐
                           └──────────┬───────────┘    │  Cloud Firestore   │
                                      │                └────────────────────┘
                                      ▼                ┌────────────────────┐
@@ -48,9 +48,9 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 
 ### 1.2 Nguyên tắc nền tảng
 
-1. **Server là cửa ngõ duy nhất.** App Android **không** đọc/ghi Firestore trực tiếp nữa (dọn xong 2026-07-13, xác nhận: `grep firestore.collection` trong mã Kotlin = 0 kết quả). Web admin cũng **không** chạm Firestore — chỉ gọi REST API ([admin/src/auth/firebase.ts](admin/src/auth/firebase.ts) chỉ dùng Firebase Web SDK cho bước đăng nhập).
+1. **Server là cửa ngõ duy nhất.** App Android **không** đọc/ghi Firestore trực tiếp nữa (dọn xong 2026-07-13, xác nhận: `grep firestore.collection` trong mã Kotlin = 0 kết quả). Web admin cũng **không** chạm Firestore — chỉ gọi REST API ([admin/src/auth/firebase.ts](admin/src/auth/firebase.ts) chỉ dùng Firebase Web SDK cho xác thực: đăng nhập + giữ phiên + cấp ID token).
 2. **Client chỉ chặn UX, server mới enforce thật.** Mọi ràng buộc nghiệp vụ (≤20 bạn, ≤20 thành viên nhóm, video ≤5s, chỉ bạn bè xem moment…) đều được kiểm tra lại ở server.
-3. **Không tin claim cũ.** Với luồng admin, quyền được đọc lại từ Firebase **mỗi request**, không tin `role` nằm trong JWT đã phát.
+3. **Không tin claim cũ.** Với luồng admin, quyền được đọc lại từ Firebase **mỗi request** (`getUser()`), không tin claim `admin` nằm trong ID token (có thể cũ tới 1 giờ).
 4. **Bí mật không rời server.** Cloudinary API secret, Firebase service account chỉ tồn tại phía server; app và admin không bao giờ cầm.
 
 ### 1.3 Ranh giới tin cậy (trust boundaries)
@@ -58,7 +58,7 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 | # | Ranh giới | Ai kiểm soát | Cơ chế bảo vệ |
 |---|---|---|---|
 | B1 | App Android → NestJS | Người dùng cuối (không tin) | `FirebaseAuthGuard` verify ID token |
-| B2 | Web admin → NestJS | Quản trị viên (không tin trình duyệt) | `AdminJwtGuard` + `RolesGuard` |
+| B2 | Web admin → NestJS | Quản trị viên (không tin trình duyệt) | `FirebaseAdminGuard` + `RolesGuard` |
 | B3 | NestJS → Firebase | Server (tin cậy, dùng Admin SDK) | Service account, **bỏ qua mọi Firestore Rules** |
 | B4 | NestJS → Cloudinary | Server (tin cậy) | API key/secret trong env |
 | B5 | **Client → Firebase trực tiếp** | ⚠️ Không đi qua server | Chỉ còn Firebase **Auth** (đăng nhập). Firestore/Storage phải bị chặn bằng Rules — xem [mục 12](#12-ranh-giới-nằm-ngoài-nestjs-điểm-yếu-chí-mạng-nếu-bỏ-quên) |
@@ -74,14 +74,14 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 | Hạng | Tài sản | Nơi lưu | Thiệt hại nếu lộ |
 |---|---|---|---|
 | 1 | **Firebase service account key** | `server/` (dev), Render Secret Files (prod) | Toàn quyền Firestore + Auth + FCM, bỏ qua mọi rule → mất trắng dữ liệu người dùng |
-| 2 | **JWT_SECRET** | `server/.env` | Giả mạo JWT admin bất kỳ → chiếm toàn bộ quyền quản trị |
+| 2 | ~~**JWT_SECRET**~~ | ~~`server/.env`~~ | **Đã loại bỏ 2026-11-30** — server không còn ký token nào; token admin do Google ký (RS256), server chỉ verify bằng khóa công khai. Bớt hẳn 1 bí mật có thể dùng để giả mạo admin |
 | 3 | **PAYOS_CHECKSUM_KEY** | `server/.env` (dev), Render env (prod) | Ký được webhook giả → **tự cộng Astrite cho mình mà không trả đồng nào**. Xem [17](#17-thanh-toán-payos--tiền-tệ-astrite) |
 | 4 | **PAYOS_API_KEY + PAYOS_CLIENT_ID** | như trên | Tạo/huỷ link thanh toán dưới danh nghĩa kênh "Snapget", đọc lịch sử giao dịch |
 | 5 | **Cloudinary API secret** | `server/.env` | Xóa/thay toàn bộ ảnh, video của người dùng |
 | 6 | **Ảnh/video riêng tư của user** | Cloudinary | Rò rỉ đời tư — tài sản nhạy cảm nhất với người dùng cuối |
 | 7 | **Nội dung tin nhắn** | Firestore `messages` | Rò rỉ đời tư |
 | 8 | **PII**: email, tên, ngày sinh, danh sách bạn bè | Firestore `users`, Firebase Auth | Rò rỉ định danh |
-| 9 | **Phiên admin** (JWT trong localStorage) | Trình duyệt admin | Chiếm quyền quản trị trong tối đa 24h |
+| 9 | **Phiên admin** (Firebase refresh token + ID token do SDK giữ trong IndexedDB) | Trình duyệt admin | Chiếm quyền quản trị **cho tới khi bị thu hồi** (thu quyền admin / khóa / `revokeRefreshTokens` → guard chặn ngay ở request kế tiếp). Lưu ý: refresh token này đã nằm trong IndexedDB từ trước 2026-11-30 (luồng cũ không signOut sau khi đổi JWT) — thay đổi chỉ bỏ thêm JWT 24h trong `localStorage` |
 
 ### 2.2 Kẻ tấn công giả định
 
@@ -90,19 +90,19 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 | **A1 — Người dùng hợp lệ tò mò** | Có tài khoản thật, đọc được mọi request app gửi đi, sửa được request | Xem moment/tin nhắn của người lạ (IDOR), lách giới hạn bạn bè, spam |
 | **A2 — Người ngoài không tài khoản** | Gọi được API công khai + Firebase API key công khai. 🔴 **Quan trọng: repo GitHub là PUBLIC** (`HuyenVt001/datn`) ⇒ kẻ tấn công **đọc được toàn bộ mã nguồn, biết chính xác mọi endpoint, mọi điều kiện guard, và đọc được cả lịch sử git** | Truy cập Firestore trực tiếp, brute-force đăng nhập, quét endpoint, **thu hoạch secret trong lịch sử commit** |
 | **A3 — Kẻ chiếm được thiết bị Android** | Cầm máy đã mở khóa hoặc bản backup | Trích xuất token, đọc cache ảnh, đọc SharedPreferences |
-| **A4 — Kẻ chiếm được phiên admin** | XSS trên trang admin hoặc lấy được JWT | Xóa bài, khóa user, **tự cấp thêm quyền admin** |
+| **A4 — Kẻ chiếm được phiên admin** | XSS trên trang admin hoặc lấy được token phiên Firebase | Xóa bài, khóa user, **tự cấp thêm quyền admin** |
 | **A5 — Kẻ nghe lén mạng** | Wi-Fi công cộng, MITM | Bắt token nếu traffic đi HTTP trần |
 
 ### 2.3 Bản đồ mối đe dọa → biện pháp đối phó
 
 | Mối đe dọa | Đối phó chính | Mục |
 |---|---|---|
-| Giả mạo danh tính | Verify Firebase ID token / JWT server mỗi request | [3](#3-định-danh--xác-thực) |
+| Giả mạo danh tính | Verify Firebase ID token mỗi request (cả app lẫn admin) | [3](#3-định-danh--xác-thực) |
 | Truy cập tài nguyên của người khác (IDOR) | Ownership check ở service, 7/7 module | [4.2](#42-ma-trận-kiểm-soát-quyền-sở-hữu-ownership) |
-| Leo thang đặc quyền | `AdminJwtGuard` re-check quyền, chống thu quyền admin cuối cùng | [4.3](#43-bảo-vệ-chức-năng-quản-trị) |
+| Leo thang đặc quyền | `FirebaseAdminGuard` re-check quyền, chống thu quyền admin cuối cùng | [4.3](#43-bảo-vệ-chức-năng-quản-trị) |
 | Mass assignment | `forbidNonWhitelisted` + build patch tường minh | [5](#5-xác-thực-đầu-vào--chống-lạm-dụng-dữ-liệu) |
 | Injection (SQL/NoSQL) | Không có SQL; Firestore query tham số hóa | [5.3](#53-injection) |
-| DoS / spam | Rate limit toàn cục + siết riêng login | [6.3](#63-chống-lạm-dụng-rate-limiting) |
+| DoS / spam | Rate limit toàn cục (brute-force mật khẩu do Firebase Auth chặn) | [6.3](#63-chống-lạm-dụng-rate-limiting) |
 | Nghe lén | HTTPS bắt buộc, chặn cleartext ở release | [6.1](#61-tầng-vận-chuyển) · [8.2](#82-tầng-mạng) |
 | Trích xuất từ thiết bị | Firebase SDK giữ token; cần tắt backup | [8.1](#81-lưu-trữ-token--dữ-liệu-nhạy-cảm) |
 | XSS chiếm phiên admin | React auto-escape + cần CSP | [9.4](#94-xss--csp) |
@@ -115,7 +115,7 @@ Mọi tham chiếu code đều là **đường dẫn thật + số dòng**, bấ
 
 ## 3. Định danh & xác thực
 
-Hệ thống có **2 luồng xác thực hoàn toàn tách biệt**. Đây là quyết định thiết kế cốt lõi — không được trộn lẫn.
+**(2026-11-30)** App và admin dùng **cùng một loại token** — Firebase ID token — nhưng qua **2 guard khác nhau**: `FirebaseAuthGuard` cho route app (chỉ verify chữ ký), `FirebaseAdminGuard` cho route admin (verify + re-check quyền hiện hành trên Firebase). Không được gắn `@Roles('admin')` sau `FirebaseAuthGuard` ([4.1](#41-bộ-guard)). Trước 2026-11-30 admin dùng JWT HS256 do server tự phát.
 
 ### 3.1 Luồng APP (Android) — Firebase ID token
 
@@ -132,42 +132,46 @@ App ── Authorization: Bearer <ID token> ──────┴──► NestJ
 | Gắn token | ✅ Interceptor tự lấy `getIdToken(false)`, SDK tự refresh khi hết hạn | [AuthInterceptor.kt:38](Snapget/app/src/main/java/com/example/snapget/core/network/interceptor/AuthInterceptor.kt#L38) |
 | **Lọc host trước khi gắn token** | ✅ 🧭 Chỉ gắn cho host server; OkHttpClient dùng chung với Coil nên không lọc thì token rò sang Cloudinary/DiceBear/Twemoji | [AuthInterceptor.kt:33](Snapget/app/src/main/java/com/example/snapget/core/network/interceptor/AuthInterceptor.kt#L33) |
 | Verify phía server | ✅ `admin.auth().verifyIdToken()` | [firebase-auth.guard.ts:34](server/src/common/guards/firebase-auth.guard.ts#L34) |
-| Endpoint mở | ✅ Chỉ qua `@Public()`, hiện chỉ `/api/health` và `/auth/admin/login` | [public.decorator.ts](server/src/common/decorators/public.decorator.ts) |
+| Endpoint mở | ✅ Chỉ qua `@Public()`, hiện chỉ `/api/health` (+ webhook/return PayOS, xem [17](#17-thanh-toán-payos--tiền-tệ-astrite)). `/auth/admin/login` (public) **đã bỏ 2026-11-30** | [public.decorator.ts](server/src/common/decorators/public.decorator.ts) |
 | Xử lý 401 phía app | ✅ **Đã thêm 2026-07-28** — [TokenAuthenticator.kt](Snapget/app/src/main/java/com/example/snapget/core/network/interceptor/TokenAuthenticator.kt): gặp 401 → ép `getIdToken(true)` rồi thử lại; vẫn 401 → `signOut()`. Xem [3.4](#34-phản-ứng-khi-phiên-bị-thu-hồi-app) | — |
 
-### 3.2 Luồng ADMIN (React) — JWT của server
+### 3.2 Luồng ADMIN (React) — Firebase ID token (thống nhất 2026-11-30)
 
 ```
-Admin ──email/password──► Firebase Auth ──► ID token
-      ──POST /auth/admin/login {idToken}──► NestJS
-                                             ├─ verifyIdToken()
-                                             ├─ getUser() → đọc claim admin HIỆN TẠI + disabled
-                                             └─ ký JWT riêng HS256 {sub, email, role:'admin'}, TTL 1 ngày
-Admin ── Authorization: Bearer <JWT server> ──► AdminJwtGuard (verify + RE-CHECK Firebase mỗi request)
+Admin ──email/password──► Firebase Auth ──► ID token (JWT của Google, TTL 1h, SDK tự làm mới)
+Admin ── GET /auth/admin/me, Authorization: Bearer <ID token> ──► FirebaseAdminGuard
+                                             ├─ verifyIdToken()               (chữ ký Google, hạn, project)
+                                             ├─ getUser() → claim admin HIỆN TẠI + disabled
+                                             └─ auth_time ≥ tokensValidAfterTime (chưa bị revoke)
+                                             → 200 {uid, email}  |  401 → web signOut Firebase
+Admin ── mọi request sau: Bearer <ID token> ──► FirebaseAdminGuard (cùng 3 bước trên, MỖI request)
 ```
 
 | Hạng mục | Hiện trạng | Vị trí |
 |---|---|---|
-| Đổi ID token lấy JWT | ✅ | [auth.service.ts:18-41](server/src/auth/auth.service.ts#L18-L41) |
-| **Không tin claim trong token cũ** | ✅ 🧭 Đọc quyền bằng `getUser()` chứ không đọc `decoded.admin` | [auth.service.ts:26-29](server/src/auth/auth.service.ts#L26-L29) |
-| Chặn tài khoản bị khóa | ✅ | [auth.service.ts:30-32](server/src/auth/auth.service.ts#L30-L32) |
-| Thuật toán / TTL | ✅ HS256, `JWT_EXPIRES_IN=1d`, secret bắt buộc từ env | [auth.module.ts](server/src/auth/auth.module.ts) |
-| Rate limit riêng cho login | ✅ 10 request/60s | [auth.controller.ts:14](server/src/auth/auth.controller.ts#L14) |
-| **Re-check quyền mỗi request** | ✅ 🧭 Thu quyền/khóa tài khoản có hiệu lực **tức thì**, không phải đợi JWT hết hạn | [admin-jwt.guard.ts:39-51](server/src/common/guards/admin-jwt.guard.ts#L39-L51) |
-| Refresh token | ⚠️ Không có — admin phải đăng nhập lại sau 1 ngày (hạn chế UX, không phải lỗ hổng) | — |
-| Logout phía server / denylist | ⚠️ Không có `jti`, không revoke được JWT đã phát | — |
-| MFA cho admin | ⚠️ Không có | — |
+| Server phát token riêng | ✅ 🧭 **Không** — bỏ JWT HS256, `@nestjs/jwt`, `JWT_SECRET`, `POST /auth/admin/login` (2026-11-30). Server chỉ verify token do Google ký → không còn bí mật ký token nào để lộ | — |
+| Verify chữ ký / hạn token | ✅ `verifyIdToken()` | [firebase-admin.guard.ts:31](server/src/common/guards/firebase-admin.guard.ts#L31) |
+| **Không tin claim trong token** | ✅ 🧭 Đọc quyền bằng `getUser()` chứ không đọc `decoded.admin` (claim trong ID token chỉ cập nhật khi token được cấp lại, ≤1h) | [firebase-admin.guard.ts:39-45](server/src/common/guards/firebase-admin.guard.ts#L39-L45) |
+| Chặn tài khoản bị khóa | ✅ | [firebase-admin.guard.ts:46-48](server/src/common/guards/firebase-admin.guard.ts#L46-L48) |
+| **Chặn token đã bị revoke** | ✅ 🧭 So `auth_time` với `tokensValidAfterTime` (tương đương `checkRevoked` của Admin SDK, nhưng dùng lại kết quả `getUser()` → vẫn 1 lần gọi Auth/request) | [firebase-admin.guard.ts:49-55](server/src/common/guards/firebase-admin.guard.ts#L49-L55) |
+| **Re-check quyền mỗi request** | ✅ 🧭 Thu quyền/khóa/revoke có hiệu lực **tức thì** | [firebase-admin.guard.ts](server/src/common/guards/firebase-admin.guard.ts) |
+| Thuật toán / TTL | ✅ RS256 (Google), TTL 1 giờ, Firebase SDK tự làm mới bằng refresh token | — |
+| Brute-force mật khẩu | ✅ Mật khẩu chỉ đi tới Firebase Auth (có chặn `auth/too-many-requests`); server không nhận mật khẩu. `/auth/admin/me` chịu throttle toàn cục 120/60s. (Throttle 10/60s riêng của `/auth/admin/login` cũ đã bỏ cùng endpoint — nó vốn chỉ nhận ID token, không bảo vệ mật khẩu) | [app.module.ts](server/src/app.module.ts) |
+| Refresh token | ✅ Firebase SDK lo (trước đây ⚠️ không có — phải đăng nhập lại mỗi ngày) | — |
+| Logout phía server | ⚠️ ID token đã bị copy vẫn qua `verifyIdToken` tới khi hết hạn (≤1h, trước đây JWT ≤24h). Cắt ngay: thu quyền admin / khóa / `revokeRefreshTokens(uid)` — guard chặn ở request kế tiếp | — |
+| MFA cho admin | ⚠️ Không có (Firebase Auth hỗ trợ MFA nếu cần sau này) | — |
 
-> 🧭 **Vì sao thiếu refresh token vẫn chấp nhận được:** cơ chế thu hồi thực chất nằm ở `AdminJwtGuard` — mỗi request đều hỏi lại Firebase "người này còn quyền admin không, có bị khóa không". Muốn cắt phiên của một admin ngay lập tức: thu quyền admin của họ trong trang Người dùng, phiên chết ở request kế tiếp.
+> 🧭 **Vì sao giữ `getUser()` mỗi request dù đã có ID token:** ID token tự nó chỉ chứng minh "Google đã xác thực người này trong vòng 1 giờ qua" và mang claim `admin` **tại thời điểm cấp**. Nếu chỉ dựa vào token, admin vừa bị thu quyền vẫn dùng được tới 1 giờ. Guard hỏi lại Firebase mỗi request nên mọi thay đổi quyền có hiệu lực ngay — chi phí bằng đúng guard cũ (1 lần `getUser()`).
 
 ### 3.3 Vòng đời & thu hồi phiên
 
 | Sự kiện | Hệ quả | Độ trễ |
 |---|---|---|
-| Admin bị thu quyền | Mọi request admin trả 401 | Tức thì (request kế tiếp) |
+| Admin bị thu quyền | Mọi request admin trả 401 → web signOut | Tức thì (request kế tiếp) |
+| Admin bị khóa / bị `revokeRefreshTokens` | `FirebaseAdminGuard` chặn (disabled / `auth_time < tokensValidAfterTime`) | Tức thì (request kế tiếp) |
 | User bị khóa (`disabled`) | `revokeRefreshTokens(uid)` được gọi → ID token không refresh được nữa | ≤ 1 giờ (hết hạn ID token hiện tại) — [admin.service.ts:126-128](server/src/admin/admin.service.ts#L126-L128) |
 | User đăng xuất trên app | `auth.signOut()` + gỡ FCM token khỏi server | Tức thì |
-| JWT admin bị lộ | Vẫn dùng được đến khi hết 1 ngày **hoặc** đến khi thu quyền admin của tài khoản đó | — |
+| ID token admin bị lộ | Dùng được tối đa tới khi hết hạn (≤1h) **hoặc** tới khi thu quyền / khóa / revoke tài khoản đó (trước 2026-11-30: JWT dùng được ≤24h) | — |
 
 ### 3.4 Phản ứng khi phiên bị thu hồi (app)
 
@@ -217,8 +221,8 @@ Request → 401 từ host server
 | Guard | Dùng cho | Đặc điểm | File |
 |---|---|---|---|
 | `FirebaseAuthGuard` | Luồng app | Verify ID token, tôn trọng `@Public()` | [firebase-auth.guard.ts](server/src/common/guards/firebase-auth.guard.ts) |
-| `AdminJwtGuard` | Luồng admin | Verify JWT + **re-check Firebase** | [admin-jwt.guard.ts](server/src/common/guards/admin-jwt.guard.ts) |
-| `RolesGuard` | Sau xác thực | Kiểm tra `@Roles('admin')` | [roles.guard.ts](server/src/common/guards/roles.guard.ts) |
+| `FirebaseAdminGuard` | Luồng admin (từ 2026-11-30, thay `AdminJwtGuard`) | Verify Firebase ID token + **re-check Firebase** (claim admin, disabled, revoke) | [firebase-admin.guard.ts](server/src/common/guards/firebase-admin.guard.ts) |
+| `RolesGuard` | Sau xác thực | Kiểm tra `@Roles('admin')` qua `user.admin === true` (bỏ nhánh `role === 'admin'` của JWT cũ, 2026-11-30) | [roles.guard.ts](server/src/common/guards/roles.guard.ts) |
 | `ThrottlerGuard` | Toàn cục | Rate limit — guard **duy nhất** đăng ký `APP_GUARD` | [app.module.ts:39](server/src/app.module.ts#L39) |
 
 #### Bảng phủ guard theo controller (rà toàn bộ 11 controller — 2026-07-28)
@@ -226,15 +230,16 @@ Request → 401 từ host server
 | Controller | Bảo vệ bởi |
 |---|---|
 | `app.controller.ts` | `@Public()` — chỉ `/api/health`, trả `{status:'ok'}` |
-| `auth.controller.ts` | `@Public()` + throttle 10/60s |
+| `auth.controller.ts` | `GET /auth/admin/me`: `FirebaseAdminGuard` (2026-11-30 — không còn route public) |
 | `users` · `friendships` · `moments` · `coop` · `messages` · `quests` | `FirebaseAuthGuard` (cấp controller) |
-| `frames` | Route user: `FirebaseAuthGuard` · Route admin: `AdminJwtGuard + RolesGuard + @Roles('admin')` |
+| `frames` | Route user: `FirebaseAuthGuard` · Route admin: `FirebaseAdminGuard + RolesGuard + @Roles('admin')` |
 | `upload` | `POST /upload`: `FirebaseAuthGuard` · `POST /upload/admin`: bộ 3 admin |
-| `admin` | `AdminJwtGuard + RolesGuard + @Roles('admin')` (cấp controller → phủ mọi endpoint) |
+| `shop` · `topup` | Route user: `FirebaseAuthGuard` · Route admin: `FirebaseAdminGuard + RolesGuard + @Roles('admin')` |
+| `admin` | `FirebaseAdminGuard + RolesGuard + @Roles('admin')` (cấp controller → phủ mọi endpoint) |
 
-> ⚠️ **Rủi ro kiến trúc "mặc định mở":** `FirebaseAuthGuard` **không** phải global guard, mà gắn tay bằng `@UseGuards()` ở từng controller. Hiện tại 11/11 controller đều đúng, nhưng **một controller mới quên gắn guard sẽ public hoàn toàn mà không có cảnh báo nào**. Khuyến nghị: chuyển sang `APP_GUARD` (guard đã hỗ trợ `@Public()` sẵn tại [firebase-auth.guard.ts:19-25](server/src/common/guards/firebase-auth.guard.ts#L19-L25)) để mặc định là "đóng". Lưu ý khi làm: route admin dùng JWT server, cần cơ chế bỏ qua guard app cho nhóm route đó.
+> ⚠️ **Rủi ro kiến trúc "mặc định mở":** `FirebaseAuthGuard` **không** phải global guard, mà gắn tay bằng `@UseGuards()` ở từng controller. Hiện tại 11/11 controller đều đúng, nhưng **một controller mới quên gắn guard sẽ public hoàn toàn mà không có cảnh báo nào**. Khuyến nghị: chuyển sang `APP_GUARD` (guard đã hỗ trợ `@Public()` sẵn tại [firebase-auth.guard.ts:19-25](server/src/common/guards/firebase-auth.guard.ts#L19-L25)) để mặc định là "đóng". Lưu ý khi làm: route admin giờ cũng gửi Firebase ID token nên guard app toàn cục sẽ cho qua — vẫn phải giữ `FirebaseAdminGuard` ở route admin (guard app không re-check quyền).
 
-> ⚠️ **Bẫy tiềm ẩn trong `RolesGuard`:** [roles.guard.ts:27](server/src/common/guards/roles.guard.ts#L27) chấp nhận `user.admin === true`, mà giá trị này ở luồng app được lấy từ **claim trong ID token** ([firebase-auth.guard.ts:39](server/src/common/guards/firebase-auth.guard.ts#L39)) — có thể cũ tới 1 giờ. Hiện **chưa bị khai thác** vì mọi route admin đều dùng `AdminJwtGuard`. Nhưng nếu sau này ai đó gắn `@Roles('admin')` lên một route dùng `FirebaseAuthGuard`, admin vừa bị thu quyền vẫn qua được trong ≤1h. **Quy tắc: `@Roles('admin')` chỉ được dùng cùng `AdminJwtGuard`.**
+> ⚠️ **Bẫy tiềm ẩn trong `RolesGuard`:** [roles.guard.ts:27](server/src/common/guards/roles.guard.ts#L27) chấp nhận `user.admin === true`, mà giá trị này ở luồng app được lấy từ **claim trong ID token** ([firebase-auth.guard.ts:39](server/src/common/guards/firebase-auth.guard.ts#L39)) — có thể cũ tới 1 giờ. Hiện **chưa bị khai thác** vì mọi route admin đều dùng `FirebaseAdminGuard`. Từ 2026-11-30 admin gửi **cùng loại token** với app, nên bẫy này dễ sập hơn: gắn nhầm `FirebaseAuthGuard + @Roles('admin')` vẫn "chạy được" với token admin thật, nhưng admin vừa bị thu quyền/khóa vẫn qua được trong ≤1h. **Quy tắc: `@Roles('admin')` chỉ được dùng cùng `FirebaseAdminGuard`.**
 
 ### 4.2 Ma trận kiểm soát quyền sở hữu (ownership)
 
@@ -296,11 +301,10 @@ new ValidationPipe({
 
 ✅ **`forbidNonWhitelisted` chặn mass assignment ở tầng global** — đây là cấu hình đúng nhất có thể. Cộng thêm phòng thủ tầng hai: [users.service.ts:90-93](server/src/users/users.service.ts#L90-L93) xây object patch bằng cách **liệt kê tường minh từng field** thay vì spread DTO.
 
-### 5.2 Bảng DTO (15/15 đều có validator)
+### 5.2 Bảng DTO (đều có validator — `admin-login.dto.ts` đã xóa 2026-11-30 cùng endpoint)
 
 | DTO | Ràng buộc chính |
 |---|---|
-| `admin-login.dto.ts` | `@IsString @IsNotEmpty` |
 | `create-moment.dto.ts` | `@IsIn(['PHOTO','VIDEO'])`, `@IsUrl`, `@MaxLength(500)` |
 | `send-message.dto.ts` | `@IsIn` type, `@MaxLength(2000)` content, `@MaxLength(128)` replyToId |
 | `create-group.dto.ts` | `@IsArray @ArrayMinSize(1)`, `@MaxLength(100)` |
@@ -355,9 +359,9 @@ new ValidationPipe({
 | Phạm vi | Giới hạn | Vị trí |
 |---|---|---|
 | Toàn cục | ✅ 120 request / 60s / IP | [app.module.ts:27](server/src/app.module.ts#L27) |
-| Đăng nhập admin | ✅ 10 request / 60s | [auth.controller.ts:14](server/src/auth/auth.controller.ts#L14) |
+| Đăng nhập admin | ➖ Không còn endpoint đăng nhập ở server (2026-11-30) — mật khẩu đi thẳng tới Firebase Auth (tự chặn `too-many-requests`); `GET /auth/admin/me` chịu giới hạn toàn cục | — |
 
-> 🔴 **`trust proxy` chưa bật.** Server chạy trên Render (sau reverse proxy) nhưng [main.ts](server/src/main.ts) không có `app.set('trust proxy', 1)`. Hệ quả: `req.ip` mà ThrottlerGuard dùng là **IP của proxy, giống nhau cho mọi người dùng** → giới hạn 120 req/phút bị **chia sẻ chung cho toàn bộ user** (dễ gây từ chối dịch vụ oan) và giới hạn brute-force login 10 req/phút hoạt động sai lệch. **Đây là lỗi cấu hình có ảnh hưởng thật trên production, sửa bằng 1 dòng.**
+> 🔴 **`trust proxy` chưa bật.** Server chạy trên Render (sau reverse proxy) nhưng [main.ts](server/src/main.ts) không có `app.set('trust proxy', 1)`. Hệ quả: `req.ip` mà ThrottlerGuard dùng là **IP của proxy, giống nhau cho mọi người dùng** → giới hạn 120 req/phút bị **chia sẻ chung cho toàn bộ user** (dễ gây từ chối dịch vụ oan) (giới hạn login 10 req/phút từng bị ảnh hưởng tương tự — endpoint đó đã bỏ 2026-11-30). **Đây là lỗi cấu hình có ảnh hưởng thật trên production, sửa bằng 1 dòng.**
 
 ### 6.4 CORS
 
@@ -386,7 +390,7 @@ app.enableCors({ origin: origins, credentials: true });
 | Che stack trace | ✅ Lỗi không lường trước chỉ log server-side, client nhận `"Da co loi xay ra, vui long thu lai."` | [all-exceptions.filter.ts:35-42](server/src/common/filters/all-exceptions.filter.ts#L35-L42) |
 | Envelope thống nhất | ✅ `{success, statusCode, message, data}` | [response.interceptor.ts](server/src/common/interceptors/response.interceptor.ts) |
 | **Swagger `/docs`** | ⚠️ **Public trên production, không auth** → phơi bày toàn bộ sơ đồ API, tên tham số, schema DTO. Không phải lỗ hổng trực tiếp (guard vẫn chặn) nhưng giúp kẻ tấn công lập bản đồ hệ thống | [main.ts:53-54](server/src/main.ts#L53-L54) |
-| Env validation | ✅ Joi, fail-fast khi thiếu biến; `JWT_SECRET` **không có default, không fallback hardcode** → server không boot nếu thiếu | [env.validation.ts](server/src/config/env.validation.ts) |
+| Env validation | ✅ Joi, fail-fast khi thiếu biến bắt buộc (`FIREBASE_SERVICE_ACCOUNT`). `JWT_SECRET`/`JWT_EXPIRES_IN` **đã bỏ 2026-11-30** (`.env` cũ còn 2 biến này vẫn boot — bị bỏ qua) | [env.validation.ts](server/src/config/env.validation.ts) |
 
 ---
 
@@ -402,7 +406,7 @@ App/Admin ──multipart──► NestJS /upload ──► Cloudinary ──►
 
 | Kiểm soát | Hiện trạng | Vị trí |
 |---|---|---|
-| Xác thực | ✅ `/upload` cần Firebase token; `/upload/admin` cần JWT admin | [upload.controller.ts:38](server/src/upload/upload.controller.ts#L38) · [:59](server/src/upload/upload.controller.ts#L59) |
+| Xác thực | ✅ `/upload` cần Firebase token; `/upload/admin` cần Firebase ID token của admin (`FirebaseAdminGuard`) | [upload.controller.ts:38](server/src/upload/upload.controller.ts#L38) · [:59](server/src/upload/upload.controller.ts#L59) |
 | Whitelist loại file | ⚠️ Chỉ kiểm tra `file.mimetype` — **giá trị do client tự khai, giả được** | [upload.controller.ts:77-84](server/src/upload/upload.controller.ts#L77-L84) |
 | **Rule video ≤5s** | ✅ 🧭 **Không tin mimetype client** — đọc `resource_type`/`is_audio` từ kết quả phân loại **theo bytes thật** của Cloudinary; video quá dài bị `destroy()` ngay | [upload.service.ts:66-80](server/src/upload/upload.service.ts#L66-L80) |
 | Sanitize tên file | ✅ Không cần — tên file client gửi bị **bỏ qua hoàn toàn**, chỉ dùng `file.buffer`; Cloudinary tự sinh `public_id` | [upload.service.ts:47](server/src/upload/upload.service.ts#L47) |
@@ -579,35 +583,35 @@ release {
 
 | Hạng mục | Hiện trạng | Vị trí |
 |---|---|---|
-| Luồng 2 bước | ✅ Firebase Auth → `getIdToken()` → `POST /auth/admin/login` → JWT server | [AuthContext.tsx:44-66](admin/src/auth/AuthContext.tsx#L44-L66) |
-| Nơi lưu JWT | ⚠️ **`localStorage`**, không phải httpOnly cookie | [client.ts:5-7](admin/src/api/client.ts#L5-L7) |
-| TTL | 1 ngày | — |
-| Logout | ⚠️ Chỉ xóa client-side; JWT vẫn hợp lệ đến hết hạn nếu đã bị copy ra ngoài | [AuthContext.tsx:68-77](admin/src/auth/AuthContext.tsx#L68-L77) |
+| Luồng đăng nhập | ✅ **(2026-11-30)** Firebase Auth (`signInWithEmailAndPassword`) → `GET /auth/admin/me` xác nhận quyền → mọi request gửi Firebase ID token. Không còn bước đổi JWT | [AuthContext.tsx:63-82](admin/src/auth/AuthContext.tsx#L63-L82) |
+| Chưa xác nhận quyền thì chưa vào dashboard | ✅ Cờ `loggingIn` chặn `onAuthStateChanged` set phiên trước khi `/auth/admin/me` thành công; thất bại → `signOut` | [AuthContext.tsx:49](admin/src/auth/AuthContext.tsx#L49) |
+| Nơi lưu phiên | ✅/⚠️ Firebase SDK (IndexedDB, `browserLocalPersistence`) — app **không tự lưu token** ở đâu. Vẫn đọc được bằng JS cùng origin (XSS) như mọi lưu trữ phía trình duyệt; không phải httpOnly cookie | [firebase.ts](admin/src/auth/firebase.ts) |
+| Dọn phiên cũ | ✅ Khởi động xóa 3 key `snapget_admin_*` (JWT cũ) khỏi `localStorage` | [AuthContext.tsx:53](admin/src/auth/AuthContext.tsx#L53) |
+| TTL | ID token 1 giờ, SDK tự làm mới (trước: JWT 1 ngày, không làm mới) | — |
+| Logout | ⚠️ `signOut` phía client; ID token đã bị copy còn dùng được ≤1h (trước: ≤24h) — cắt ngay bằng thu quyền / khóa / revoke | [AuthContext.tsx:84-89](admin/src/auth/AuthContext.tsx#L84-L89) |
 | MFA / idle timeout | ⚠️ Không có | — |
 
-> **Đánh đổi:** token admin trong localStorage nghĩa là **bất kỳ XSS nào cũng = chiếm quyền admin trọn 24h**. Giảm nhẹ đáng kể: `AdminJwtGuard` re-check Firebase mỗi request nên thu quyền/khóa tài khoản có hiệu lực ngay. Nhưng biện pháp phòng thủ đúng vẫn là **thêm CSP** ([mục 9.4](#94-xss--csp)).
+> **Đánh đổi:** XSS trên trang admin vẫn = chiếm phiên admin (lấy được refresh token Firebase trong IndexedDB — điều này **đúng cả trước 2026-11-30**, vì luồng cũ cũng để Firebase SDK giữ phiên sau khi đổi JWT). Thay đổi 2026-11-30 bỏ thêm JWT 24h nằm trong `localStorage`, và `FirebaseAdminGuard` cắt phiên ngay khi thu quyền/khóa/revoke. Biện pháp phòng thủ đúng vẫn là **thêm CSP** ([mục 9.4](#94-xss--csp)).
 
-⚠️ `uidFromToken()` ([AuthContext.tsx:25-35](admin/src/auth/AuthContext.tsx#L25-L35)) decode payload JWT bằng `atob` **không verify** — chỉ dùng cho UI. **Không bao giờ được dựa vào nó cho quyết định bảo mật.**
+✅ `uidFromToken()` (decode payload JWT không verify) **đã xóa 2026-11-30** — uid lấy từ `onAuthStateChanged` / `GET /auth/admin/me`.
 
 ### 9.2 Bảo vệ route
 
 ```tsx
-// admin/src/auth/RequireAuth.tsx:5-11
-if (!token) return <Navigate to="/login" replace />;
+// admin/src/auth/RequireAuth.tsx
+if (!isAuthenticated) return <Navigate to="/login" replace />;
 ```
 
-⚠️ Guard client **chỉ kiểm tra "có chuỗi token hay không"** — không decode, không check `exp`, không check `role`. Nhét chuỗi rác vào localStorage sẽ vào được khung admin (rồi mọi API trả 401 → đá về login).
+⚠️ Guard client chỉ dựa vào trạng thái phiên Firebase (có user hay không) — không check claim `admin`. Một tài khoản Firebase thường đang đăng nhập (không qua form admin) sẽ thấy khung admin rỗng rồi bị request đầu tiên trả 401 → signOut → về login. Lúc mở lại tab, `AuthProvider` hiện spinner chờ Firebase khôi phục phiên rồi mới render route.
 
-✅ **Nhưng kiểm tra quyền THẬT nằm ở server** — đây không phải kiểu "chỉ ẩn UI". Mọi endpoint admin đều qua `AdminJwtGuard + RolesGuard`.
-
-**Nên bổ sung:** decode `exp` phía client để tự đăng xuất sớm thay vì để admin thấy khung rỗng.
+✅ **Kiểm tra quyền THẬT nằm ở server** — đây không phải kiểu "chỉ ẩn UI". Mọi endpoint admin đều qua `FirebaseAdminGuard + RolesGuard`.
 
 ### 9.3 API client
 
 | Hạng mục | Hiện trạng | Vị trí |
 |---|---|---|
-| Gắn token | ✅ Request interceptor | [client.ts:17-23](admin/src/api/client.ts#L17-L23) |
-| Xử lý 401/403 | ✅ Xóa 3 key + về `/login` (có guard tránh loop). **2026-11-27**: thêm 403 (RolesGuard từ chối) — trước đó token mất quyền vẫn nằm lại localStorage, mọi trang chỉ báo lỗi | [client.ts:26-40](admin/src/api/client.ts#L26-L40) |
+| Gắn token | ✅ Request interceptor gọi `await currentUser.getIdToken()` (SDK tự làm mới — 2026-11-30) | [client.ts:24-32](admin/src/api/client.ts#L24-L32) |
+| Xử lý 401/403 | ✅ **(2026-11-30)** `await signOut(firebaseAuth)` rồi mới về `/login` (không signOut thì Firebase khôi phục phiên → login đẩy ngược vào dashboard); có guard tránh loop. 2026-11-27: thêm 403 (RolesGuard từ chối) | [client.ts:35-50](admin/src/api/client.ts#L35-L50) |
 | Đăng xuất xóa cache | ✅ **2026-11-27** — `logout` gọi `queryClient.clear()`: admin đăng nhập sau trên cùng tab không thấy dữ liệu cache (users, log, doanh thu) của người trước | [AuthContext.tsx](admin/src/auth/AuthContext.tsx) |
 | `withCredentials` | ✅ Không bật → không gửi cookie | — |
 | Timeout | ⚠️ Không đặt (Render free "ngủ" → treo lâu) | — |
@@ -623,13 +627,13 @@ if (!token) return <Navigate to="/login" replace />;
 | # | Vấn đề | Vị trí |
 |---|---|---|
 | X1 | ⚠️ URL do user kiểm soát đưa thẳng vào `href`/`src`, **không allowlist domain Cloudinary** → admin bấm vào có thể mở trang lạ (phishing); ảnh load từ host lạ làm lộ IP/thời điểm duyệt bài. Nên thêm `rel="noopener noreferrer"` + kiểm tra origin | [MomentsPage.tsx:84](admin/src/pages/MomentsPage.tsx#L84) · [:100-102](admin/src/pages/MomentsPage.tsx#L100-L102) · [FramesPage.tsx:541](admin/src/pages/FramesPage.tsx#L541) |
-| X2 | 🔴 **Không có Content-Security-Policy ở bất kỳ đâu** → nếu sau này lỡ thêm một chỗ `dangerouslySetInnerHTML`, không còn lớp phòng thủ nào, mà token admin nằm sẵn trong localStorage | [admin/firebase.json](admin/firebase.json) |
+| X2 | 🔴 **Không có Content-Security-Policy ở bất kỳ đâu** → nếu sau này lỡ thêm một chỗ `dangerouslySetInnerHTML`, không còn lớp phòng thủ nào, mà phiên admin (refresh token Firebase) nằm sẵn trong IndexedDB | [admin/firebase.json](admin/firebase.json) |
 
 **Khuyến nghị tối thiểu cho `admin/firebase.json`:** thêm khối `headers` với `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
 
 ### 9.5 CSRF
 
-✅ **Không áp dụng.** Auth 100% qua header `Authorization: Bearer` đọc từ localStorage; không `withCredentials`, không `document.cookie` ở bất kỳ đâu trong `admin/src`. → Không cần CSRF token.
+✅ **Không áp dụng.** Auth 100% qua header `Authorization: Bearer` (ID token lấy từ Firebase SDK); không `withCredentials`, không `document.cookie` ở bất kỳ đâu trong `admin/src`. → Không cần CSRF token.
 
 ### 9.6 Bề mặt chức năng admin
 
@@ -675,7 +679,7 @@ if (!token) return <Navigate to="/login" replace />;
 | Bí mật | Trong git? | Kiểm chứng |
 |---|---|---|
 | 🔴 **`firebase-service-account.json`** (project `locket-9854c`) | 🔴 **CÓ TRONG LỊCH SỬ** — thêm `7ceff5f`, xóa `7f88a88`, **vẫn lấy lại được** | `git log --all --diff-filter=A -- "*service-account*.json"` |
-| `server/.env` (JWT_SECRET, Cloudinary secret) | ✅ **KHÔNG** — chưa từng, kể cả trong lịch sử | `git ls-files \| grep .env` → chỉ có `.example` + `.env.production` |
+| `server/.env` (Cloudinary secret, PayOS key; `JWT_SECRET` cũ — đã bỏ 2026-11-30) | ✅ **KHÔNG** — chưa từng, kể cả trong lịch sử | `git ls-files \| grep .env` → chỉ có `.example` + `.env.production` |
 | Firebase service account **của project hiện tại** (`server/*adminsdk*.json`) | ✅ **KHÔNG** | `git ls-files \| grep adminsdk` → rỗng |
 | `Snapget/local.properties` | ✅ KHÔNG (gitignore) | — |
 | `admin/.env` | ✅ KHÔNG (gitignore) | — |
@@ -722,13 +726,13 @@ Sự cố 2026-07-12 xảy ra vì file bí mật nằm ở **thư mục gốc �
 |---|---|
 | Hàng rào `.gitignore` phủ mọi thư mục | ✅ 5 lớp, đã kiểm chứng bằng `git check-ignore` — [mục 10.3](#103-hàng-rào-gitignore-5-lớp-đã-siết-2026-07-28) |
 | Không hardcode secret trong source | ✅ Mọi truy cập env trong `server/src` đều qua `ConfigService`; 0 secret hardcode trong Kotlin |
-| Validate env lúc khởi động | ✅ Joi fail-fast; nên thêm `.min(32)` cho `JWT_SECRET` |
+| Validate env lúc khởi động | ✅ Joi fail-fast (`JWT_SECRET` đã bỏ 2026-11-30 — không còn bí mật ký token) |
 | Service account trên prod | ✅ Render Secret Files |
 | Service account trên máy dev | ⚠️ Đang nằm **trong thư mục repo** → nên chuyển ra ngoài (vd `~/.secrets/`) và trỏ bằng đường dẫn tuyệt đối |
 | Secret production trên máy dev | ⚠️ `.env` local đang chứa giá trị production đang chạy → nên tách giá trị dev riêng |
 | Xoay khóa (rotate) | ⬜ Chưa có quy trình định kỳ |
 
-> ⚠️ **Khuyến nghị vận hành:** vì `server/.env` và service account key đã tồn tại trên máy dev và có thể bị bất kỳ công cụ nào chạy trên repo đọc được, nên **xoay `JWT_SECRET` + `CLOUDINARY_API_SECRET`** và **tạo service account key mới rồi thu hồi key cũ** trong Firebase Console trước khi bảo vệ/bàn giao.
+> ⚠️ **Khuyến nghị vận hành:** vì `server/.env` và service account key đã tồn tại trên máy dev và có thể bị bất kỳ công cụ nào chạy trên repo đọc được, nên **xoay `CLOUDINARY_API_SECRET`** (`JWT_SECRET` không còn dùng từ 2026-11-30 — xóa khỏi `.env`/Render) và **tạo service account key mới rồi thu hồi key cũ** trong Firebase Console trước khi bảo vệ/bàn giao.
 
 ---
 
@@ -757,7 +761,7 @@ Sự cố 2026-07-12 xảy ra vì file bí mật nằm ở **thư mục gốc �
 
 | # | Vấn đề | Mức |
 |---|---|---|
-| L1 | ⚠️ **Không log đăng nhập admin** (thành công lẫn thất bại) — [auth.service.ts](server/src/auth/auth.service.ts) không gọi `AuditService`. Đây là sự kiện quan trọng nhất cần audit mà lại thiếu → **không phát hiện được brute-force hay đăng nhập bất thường** | Cao |
+| L1 | ⚠️ **Không log đăng nhập admin** (thành công lẫn thất bại) — `GET /auth/admin/me` ([auth.controller.ts](server/src/auth/auth.controller.ts), thay `auth.service.ts` từ 2026-11-30) không gọi `AuditService`. Đây là sự kiện quan trọng nhất cần audit mà lại thiếu → **không phát hiện được brute-force hay đăng nhập bất thường** | Cao |
 | L2 | ⚠️ Không ghi **IP / User-Agent** → không truy vết được nguồn khi có sự cố | Trung bình |
 | L3 | ⚠️ Đánh đổi best-effort: hành động admin có thể thành công mà **không để lại dấu vết** nếu Firestore lỗi | Thấp (chấp nhận ở quy mô DATN) |
 | L4 | ⚠️ [audit.service.ts:39-42](server/src/audit/audit.service.ts#L39-L42) load **toàn bộ** log rồi phân trang trong RAM → chậm dần theo thời gian | Thấp |
@@ -802,7 +806,7 @@ Xem [mục 7.3](#73-điểm-yếu-đã-biết-của-tầng-media) — media hi�
 | # | Rủi ro | Trạng thái | Ghi chú |
 |---|---|---|---|
 | API1 | Broken Object Level Authorization | ✅ Tốt | Ownership check đủ 7/7 module ([4.2](#42-ma-trận-kiểm-soát-quyền-sở-hữu-ownership)); 2 IDOR đã vá 2026-07-26 |
-| API2 | Broken Authentication | ✅ Tốt | 2 luồng tách biệt, re-check quyền mỗi request; ⚠️ thiếu logout server-side |
+| API2 | Broken Authentication | ✅ Tốt | 1 loại token (Firebase ID token, Google ký), không còn bí mật ký token ở server; route admin re-check quyền + revoke mỗi request; ⚠️ thiếu logout server-side (ID token copy được dùng ≤1h) |
 | API3 | Broken Object Property Level Authorization | ✅ Tốt | `forbidNonWhitelisted` + `toPublic()` lọc email/fcmTokens/inviteCode |
 | API4 | Unrestricted Resource Consumption | 🔴 **Yếu** | Upload không giới hạn buffer ([7.2](#72--điểm-nguy-hiểm-nhất-của-tầng-upload)); phân trang in-memory; `trust proxy` sai |
 | API5 | Broken Function Level Authorization | ✅ Tốt | Guard phủ 11/11 controller; ⚠️ kiến trúc "mặc định mở" |
@@ -849,12 +853,12 @@ Xem [mục 7.3](#73-điểm-yếu-đã-biết-của-tầng-media) — media hi�
 |---|---|---|
 | P7 | Đóng Swagger khi `NODE_ENV=production` (hoặc đặt basic auth) | [main.ts:53-54](server/src/main.ts#L53-L54) |
 | P8 | Thêm `@IsUrl()` cho `avatar` | [update-user.dto.ts](server/src/users/dto/update-user.dto.ts) |
-| P9 | Log sự kiện đăng nhập admin (thành công + thất bại) + IP/User-Agent vào audit | [auth.service.ts](server/src/auth/auth.service.ts) · [audit.service.ts](server/src/audit/audit.service.ts) |
+| P9 | Log sự kiện đăng nhập admin (thành công + thất bại) + IP/User-Agent vào audit — từ 2026-11-30 đặt ở `GET /auth/admin/me` | [auth.controller.ts](server/src/auth/auth.controller.ts) · [audit.service.ts](server/src/audit/audit.service.ts) |
 | ~~P10~~ | ~~Xử lý 401 phía app~~ → ✅ **XONG 2026-07-28** — [TokenAuthenticator.kt](Snapget/app/src/main/java/com/example/snapget/core/network/interceptor/TokenAuthenticator.kt) |
 | ~~P11~~ | ~~Logout xóa Coil cache + reset `currentUserCache` + `PendingInviteStore`~~ → ✅ **XONG 2026-07-28** — [SessionCleaner.kt](Snapget/app/src/main/java/com/example/snapget/core/data/SessionCleaner.kt) |
-| P12 | `RequireAuth` decode `exp`, tự logout khi hết hạn | [RequireAuth.tsx](admin/src/auth/RequireAuth.tsx) |
+| ~~P12~~ | ~~`RequireAuth` decode `exp`, tự logout khi hết hạn~~ → ✅ **Không còn cần (2026-11-30)** — Firebase SDK tự làm mới ID token; phiên mất hiệu lực → 401 → signOut | — |
 | ~~P13~~ | ~~Whitelist domain Cloudinary cho SSRF ở co-op~~ → ✅ **XONG 2026-11-16** — [coop.service.ts:362](server/src/moments/coop.service.ts#L362) |
-| P14 | Xoay `JWT_SECRET`, `CLOUDINARY_API_SECRET`, tạo service account key mới | Env + Console |
+| P14 | Xoay `CLOUDINARY_API_SECRET`, tạo service account key mới (xóa `JWT_SECRET` khỏi env — không còn dùng từ 2026-11-30) | Env + Console |
 | P15 | Restrict Firebase API key (package+SHA-1 / HTTP referrer) + bật App Check | Google Cloud Console |
 | ~~P16~~ | ~~`network_security_config.xml` + bỏ fallback HTTP ở release~~ → ✅ **XONG 2026-07-28** — thêm cả bản debug (cho cleartext) lẫn release (cấm + chỉ tin CA hệ thống), kèm check chặn build release dùng HTTP ([8.2](#82-tầng-mạng)) |
 | ~~P17~~ | ~~Sửa `admin/.gitignore` thêm `.env.*`~~ → ✅ **XONG 2026-07-28**: siết cả 5 lớp `.gitignore` (tạo mới ở thư mục gốc + `hosting/`), xem [mục 10.3](#103-hàng-rào-gitignore-5-lớp-đã-siết-2026-07-28) | [.gitignore](.gitignore) |
@@ -867,7 +871,7 @@ Xem [mục 7.3](#73-điểm-yếu-đã-biết-của-tầng-media) — media hi�
 | Giới hạn | Lý do chấp nhận |
 |---|---|
 | Media Cloudinary công khai | Sửa đúng cần signed URL + đổi luồng hiển thị ở cả app lẫn admin |
-| Không có refresh token cho admin | `AdminJwtGuard` re-check đã thay thế được vai trò thu hồi |
+| ~~Không có refresh token cho admin~~ | ✅ Hết giới hạn từ 2026-11-30 — Firebase SDK làm mới ID token; `FirebaseAdminGuard` lo thu hồi |
 | Phân trang in-memory ở nhiều vị trí | Chạy tốt ở quy mô đồ án; là vấn đề scale, không phải lỗ hổng logic |
 | Không certificate pinning | Pin cert Render dễ vỡ khi xoay cert |
 | Không MFA cho admin | Ngoài phạm vi đồ án |
@@ -880,8 +884,8 @@ Xem [mục 7.3](#73-điểm-yếu-đã-biết-của-tầng-media) — media hi�
 
 ### 15.1 Khi thêm **endpoint mới** ở server
 
-- [ ] Có gắn `FirebaseAuthGuard` (luồng app) **hoặc** `AdminJwtGuard + RolesGuard + @Roles('admin')` (luồng admin) chưa? Nếu cố ý public → phải gắn `@Public()` **tường minh**.
-- [ ] `@Roles('admin')` **chỉ** đi cùng `AdminJwtGuard` (xem cảnh báo ở [4.1](#41-bộ-guard)).
+- [ ] Có gắn `FirebaseAuthGuard` (luồng app) **hoặc** `FirebaseAdminGuard + RolesGuard + @Roles('admin')` (luồng admin) chưa? Nếu cố ý public → phải gắn `@Public()` **tường minh**.
+- [ ] `@Roles('admin')` **chỉ** đi cùng `FirebaseAdminGuard` (xem cảnh báo ở [4.1](#41-bộ-guard)).
 - [ ] Mọi input có DTO + `class-validator`? Có `@MaxLength` cho chuỗi tự do?
 - [ ] Endpoint đọc tài nguyên của người khác → **có kiểm tra ownership/friendship** chưa?
 - [ ] uid lấy từ `@CurrentUser()`, **không** nhận uid từ body/param.
@@ -911,7 +915,7 @@ Xem [mục 7.3](#73-điểm-yếu-đã-biết-của-tầng-media) — media hi�
 
 ### 15.5 Khi nghi ngờ lộ bí mật
 
-1. Xoay ngay `JWT_SECRET` (mọi phiên admin mất hiệu lực).
+1. Nghi phiên admin bị chiếm: `revokeRefreshTokens(uid)` / khóa / thu quyền admin tài khoản đó — `FirebaseAdminGuard` chặn ngay (thay cho "xoay `JWT_SECRET`" trước 2026-11-30).
 2. Xoay Cloudinary API secret.
 3. Tạo service account key mới → cập nhật Secret Files trên Render → **thu hồi key cũ** trong Firebase Console.
 4. Rà `adminLogs` tìm hành động bất thường.

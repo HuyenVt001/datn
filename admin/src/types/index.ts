@@ -297,9 +297,8 @@ export interface UploadResult {
   resourceType: 'image' | 'video';
 }
 
-/** Ket qua dang nhap admin (POST /auth/admin/login). */
-export interface AdminLoginResult {
-  accessToken: string;
+/** Admin dang dang nhap (GET /auth/admin/me — 2026-11-30, thay ket qua POST /auth/admin/login). */
+export interface AdminMe {
   uid: string;
   email?: string;
 }

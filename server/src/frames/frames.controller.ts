@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CreateFrameDto } from './dto/create-frame.dto';
@@ -28,11 +28,11 @@ export class FramesController {
     return this.framesService.listForUser(user.uid);
   }
 
-  // ==== Luong ADMIN (JWT server) ====
+  // ==== Luong ADMIN (Firebase ID token + claim admin) ====
 
   @Get('admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] List all frames (no isUnlocked)' })
   listAsAdmin() {
@@ -41,7 +41,7 @@ export class FramesController {
 
   @Get(':id/owners')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] List users who own this frame' })
   listOwners(@Param('id') frameId: string) {
@@ -50,7 +50,7 @@ export class FramesController {
 
   @Post()
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Add a new frame' })
   async create(@CurrentUser() actor: AuthUser, @Body() dto: CreateFrameDto) {
@@ -64,7 +64,7 @@ export class FramesController {
 
   @Patch(':id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Edit a frame (name / image / unlock condition)' })
   async update(
@@ -79,7 +79,7 @@ export class FramesController {
 
   @Delete(':id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Delete a frame' })
   async delete(@CurrentUser() actor: AuthUser, @Param('id') frameId: string) {
@@ -90,7 +90,7 @@ export class FramesController {
 
   @Post(':id/grant/:uid')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Unlock a frame for a user (reward demo)' })
   async grant(

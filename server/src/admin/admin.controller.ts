@@ -13,7 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { AdminService } from './admin.service';
@@ -24,7 +24,7 @@ import { SetDisabledDto } from './dto/set-disabled.dto';
 
 @ApiTags('admin')
 @ApiBearerAuth('admin')
-@UseGuards(AdminJwtGuard, RolesGuard)
+@UseGuards(FirebaseAdminGuard, RolesGuard)
 @Roles('admin')
 @Controller('admin')
 export class AdminController {

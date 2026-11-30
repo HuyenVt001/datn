@@ -21,7 +21,7 @@ Server đã deploy từ trước. Sau các đợt sửa 2026-07-26, cần **rede
 | `NODE_ENV` | `production` |
 | `CORS_ORIGINS` | `https://snapget-admin-d8693.web.app` (THÊM origin admin mới, phân tách bằng dấu phẩy nếu giữ cả localhost) |
 | `FIREBASE_SERVICE_ACCOUNT` | như đang cấu hình (đường dẫn file secret hoặc nội dung JSON — Render hỗ trợ Secret Files) |
-| `JWT_SECRET` / `JWT_EXPIRES_IN` | như đang có |
+| ~~`JWT_SECRET` / `JWT_EXPIRES_IN`~~ | **Không còn dùng từ 2026-11-30** (admin dùng Firebase ID token) — xóa được khỏi Render; để lại cũng không sao. ⚠️ Đợt này phải **deploy server TRƯỚC rồi mới deploy admin** (admin mới gọi `GET /auth/admin/me`, server cũ không có) |
 | Cloudinary keys | như đang có |
 
 Lưu ý: gói Render free "ngủ" sau 15 phút — trước khi demo hãy gọi `https://datn-8810.onrender.com/api/health` để đánh thức (đã ghi chú sẵn ở đầu admin/GUIDE.md).

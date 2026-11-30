@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
 import { UploadController } from './upload.controller';
 import { UploadService } from './upload.service';
 
-// AuthModule: cung cap JwtModule cho AdminJwtGuard (route /upload/admin).
+// Route /upload/admin gan FirebaseAdminGuard (chi can FirebaseService @Global).
 @Module({
-  imports: [AuthModule],
   controllers: [UploadController],
   providers: [UploadService],
   exports: [UploadService],

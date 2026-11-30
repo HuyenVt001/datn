@@ -47,7 +47,7 @@ async function bootstrap() {
     )
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      'admin', // JWT server (luong admin)
+      'admin', // Firebase ID token cua tai khoan co claim admin (luong admin, 2026-11-30)
     )
     .addApiKey(
       { type: 'apiKey', in: 'header', name: 'x-cron-secret' },

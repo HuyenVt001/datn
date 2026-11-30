@@ -9,7 +9,7 @@
 > Cách cập nhật: sửa đúng mục trong SECURITY.md (đổi trạng thái ✅/⚠️/🔴 + đường dẫn:dòng), gạch việc đã làm khỏi lộ trình mục 14, đổi dòng "Cập nhật lần cuối". Sửa code bảo mật mà không cập nhật SECURITY.md = **chưa xong việc**.
 
 > Bản đồ **sống** của server: đọc trước khi sửa. Luật/quy ước đầy đủ ở `RULES.md`. File này = "đang có gì, ở đâu, làm tới đâu".
-> Cập nhật lần cuối: **2026-11-23**.
+> Cập nhật lần cuối: **2026-11-30**.
 
 ---
 
@@ -34,7 +34,7 @@ Server là **cửa ngõ duy nhất** giữa client và hạ tầng dữ liệu �
 ```
 App Android (Kotlin/Compose) ──Firebase ID token──┐
                                                   ├─► NestJS API (server này, prefix /api)
-Admin React (Vite SPA) ────────JWT server─────────┘        │
+Admin React (Vite SPA) ──Firebase ID token─────────┘        │
                                                            ├─► Firebase Admin SDK ─► Firestore (data)
                                                            │                        Auth (user/claims)
                                                            │                        FCM (push)
@@ -42,7 +42,7 @@ Admin React (Vite SPA) ────────JWT server───────�
                                                            └─► sharp (ghép ảnh co-op phía server)
 ```
 
-- **Firebase Auth** vẫn do client SDK đảm nhận việc đăng nhập (app + admin login); server chỉ **verify** token và phát hành/kiểm quyền.
+- **Firebase Auth** do client SDK đảm nhận việc đăng nhập + giữ phiên (app + admin); server chỉ **verify** Firebase ID token và kiểm quyền — **không phát token nào** (từ 2026-11-30, admin dùng chung loại token với app).
 - Domain lấy từ 3 file PDF ở root repo (*Phân tích thiết kế app*, *thiết kế các lớp thực thể trong database*, *Snapget - Tổng quát*). Actor: **Member** → (User, Admin).
 
 ### 1.2 Kiến trúc phân tầng trong server
@@ -60,22 +60,24 @@ Controller (HTTP + DTO + guard + Swagger)
 ```
 helmet (security headers, CSP off cho Swagger)
   → CORS (origins từ env CORS_ORIGINS)
-  → ThrottlerGuard (120 req/60s toàn cục; /auth/admin/login siết 10/60s)
-  → Route guard: FirebaseAuthGuard (app) | AdminJwtGuard + RolesGuard (admin) | @Public()
+  → ThrottlerGuard (120 req/60s toàn cục)
+  → Route guard: FirebaseAuthGuard (app) | FirebaseAdminGuard + RolesGuard (admin) | @Public()
   → ValidationPipe (whitelist + forbidNonWhitelisted + transform — chặn field thừa)
   → Controller → Service → Repository → Firestore
   → ResponseInterceptor (bọc envelope {success, statusCode, message, data})
   → (nếu lỗi) AllExceptionsFilter (envelope lỗi, message tiếng Việt; log cả exception không phải Error)
 ```
 
-### 1.3 Hai luồng xác thực (tách biệt hoàn toàn)
+### 1.3 Xác thực — CÙNG một loại token, 2 guard (thống nhất 2026-11-30)
+
+Cả 2 client đăng nhập bằng Firebase Auth và gửi **Firebase ID token** (Google ký RS256, TTL 1 giờ, SDK tự làm mới). Server không phát JWT riêng nữa (đã bỏ `@nestjs/jwt`, `JWT_SECRET`, `POST /auth/admin/login`). Khác biệt chỉ còn ở **guard** — mức kiểm tra quyền:
 
 | | Luồng App | Luồng Admin |
 |---|---|---|
 | Client | App Android | Admin React |
-| Token gửi lên | **Firebase ID token** (client SDK cấp) | **JWT do server phát** |
-| Guard | `FirebaseAuthGuard` — `verifyIdToken()` mỗi request → `req.user = {uid, email}` | `AdminJwtGuard` — verify JWT **+ gọi `getUser()` re-check claim `admin` + `disabled` MỖI request** (thu quyền/khóa hiệu lực ngay) |
-| Cấp token | Firebase Auth (login/refresh phía app) | `POST /auth/admin/login`: verify Firebase token → check claim admin HIỆN HÀNH (`getUser()`, không tin claim trong token cũ) + check disabled → phát JWT (`@nestjs/jwt`), trả kèm `uid` |
+| Token gửi lên | **Firebase ID token** | **Firebase ID token** (cùng loại) |
+| Guard | `FirebaseAuthGuard` — `verifyIdToken()` → `req.user = {uid, email, admin}` | `FirebaseAdminGuard` — `verifyIdToken()` **+ `getUser()` re-check claim `admin` + `disabled` + mốc thu hồi `tokensValidAfterTime` MỖI request** (thu quyền/khóa/revoke hiệu lực ngay, không tin claim trong token có thể cũ ≤1h) |
+| Đăng nhập | Firebase SDK phía app | Firebase SDK phía web → `GET /auth/admin/me` xác nhận quyền (401 → web signOut) |
 | Quyền admin | — | Firebase **custom claim `{admin: true}`**; admin đầu tiên seed bằng `npm run seed:admin` |
 
 ### 1.4 Bản đồ module & phụ thuộc
@@ -85,7 +87,7 @@ helmet (security headers, CSP off cho Swagger)
 | `config` (@Global) | Nạp + validate `.env` bằng Joi (fail-fast) | — |
 | `firebase` (@Global) | Khởi tạo Admin SDK; expose `auth()/firestore()/messaging()` | boot được cả khi thiếu key (warn) |
 | `common` | Envelope, filter, interceptor, guards, decorators, constants (MAX_FRIENDS=20, MAX_GROUP_SIZE=20, MAX_VIDEO_SECONDS=3 (ảnh GIF)…) | dùng chung, không business logic |
-| `auth` | Login admin, phát JWT; export JwtModule cho AdminJwtGuard | firebase |
+| `auth` | `GET /auth/admin/me` — xác nhận phiên admin (không phát token; guard nằm ở `common/guards/firebase-admin.guard.ts`, các module domain không cần import AuthModule) | firebase |
 | `users` | Hồ sơ, fcm-tokens, personal streak, inviteCode TTL 30 ngày, **`pushToUids()` = helper FCM DUY NHẤT toàn server** | moments/messages/coop/friendships gọi qua UsersService |
 | `friendships` | Kết bạn 2 bước qua invite link (PENDING → accept/decline), limit 20 trong transaction (friend streak đã bỏ 2026-11-15) | users (FCM, profile) |
 | `upload` | Multipart ≤25MB → Cloudinary; enforce ảnh GIF ≤3s từ metadata; route riêng cho admin | cloudinary |
@@ -127,8 +129,8 @@ server/
 │   ├── firebase/            ✅ @Global FirebaseService: auth()/firestore()/messaging()
 │   ├── common/              ✅ constants, decorators (@Public/@Roles/@CurrentUser), dto (envelope + pagination),
 │   │                           filters (AllExceptionsFilter), interceptors (ResponseInterceptor),
-│   │                           guards (FirebaseAuthGuard, AdminJwtGuard, RolesGuard, **CronSecretGuard** — header `x-cron-secret`, 2026-08-15)
-│   ├── auth/                ✅ POST /auth/admin/login (verify Firebase → check claim admin hiện hành + disabled → JWT + uid)
+│   │                           guards (FirebaseAuthGuard, **FirebaseAdminGuard** (2026-11-30, thay AdminJwtGuard), RolesGuard, **CronSecretGuard** — header `x-cron-secret`, 2026-08-15)
+│   ├── auth/                ✅ GET /auth/admin/me (FirebaseAdminGuard → {uid, email}); POST /auth/admin/login ĐÃ BỎ 2026-11-30
 │   ├── users/               ✅ me (GET/PATCH kèm birthday, sync displayName/photoURL lên Auth), fcm-tokens, /:uid,
 │   │                           ensureUser (tự tạo/backfill doc), personal streak, inviteCode TTL 30 ngày, pushToUids (FCM helper)
 │   ├── friendships/         ✅ list, invite-link/-info, connect (PENDING, transaction limit 20), requests accept/decline, remove
@@ -228,7 +230,7 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | Method | Path | Mô tả | Guard |
 |---|---|---|---|
 | GET | `/api/health` | Kiểm tra server sống | Public |
-| POST | `/api/auth/admin/login` | Admin đổi Firebase token lấy JWT server | Public |
+| GET | `/api/auth/admin/me` | **(2026-11-30, thay `POST /auth/admin/login`)** Xác nhận Firebase ID token thuộc tài khoản admin còn hiệu lực → `{uid, email}`; 401 nếu không phải admin/bị khóa/bị revoke | Admin |
 | GET | `/api/users/me` | Lấy hồ sơ của mình (tự tạo doc nếu login lần đầu) | Firebase |
 | PATCH | `/api/users/me` | Cập nhật hồ sơ (fullName/avatar/birthday `yyyy-MM-dd`) | Firebase |
 | POST | `/api/users/me/fcm-tokens` | Đăng ký FCM token | Firebase |
@@ -244,7 +246,7 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | POST | `/api/friendships/requests/:requesterUid/decline` | Từ chối lời mời (xóa im lặng) | Firebase |
 | DELETE | `/api/friendships/:friendUid` | Xóa bạn bè | Firebase |
 | POST | `/api/upload` | Upload ảnh/video (multipart `file`, ≤25MB, ảnh GIF ≤3s) → `{url, publicId, resourceType, duration}` | Firebase |
-| POST | `/api/upload/admin` | [Admin] Upload ảnh (khung ảnh…) — cùng format với /upload | Admin JWT |
+| POST | `/api/upload/admin` | [Admin] Upload ảnh (khung ảnh…) — cùng format với /upload | Admin |
 | POST | `/api/moments` | Đăng moment (mediaUrl từ /upload; tăng streak + quest rồi trả NGAY — mở khung POST_COUNT + FCM bạn bè chạy sau response; `clientRequestId?` chống đăng trùng khi retry) **(2026-08-15)** response thêm `aiQuest?: {result: MATCHED\|NOT_MATCHED\|SKIPPED, score?, questContent?}` khi có quest AI & user chưa xong (Gson app cũ bỏ qua) **(2026-11-15)** response thêm `streak?: {personalStreak, increased, milestone: 3\|7\|14\|30\|null, unlockedFrameId\|null}` cho màn ăn mừng của app (vắng khi lỗi cập nhật streak) | Firebase |
 | GET | `/api/moments/feed` | Feed mình + bạn bè (`?page&limit`) | Firebase |
 | GET | `/api/moments/mine` | Moment của chính mình (profile calendar, `?page&limit`) | Firebase |
@@ -278,13 +280,13 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | GET | `/api/shop/items` | **(2026-11-15)** Catalog Shop: `{ astrite, items[] }` — mặt hàng đang mở bán + `isOwned` của mình | Firebase |
 | POST | `/api/shop/buy` | **(2026-11-15)** Mua `{itemId}` → `{ purchase, astriteAfter }`. Trừ Astrite + mở khóa + `shopPurchases` + sổ cái `SHOP_PURCHASE` trong 1 transaction. 400 thiếu Astrite / không mở bán · 409 đã sở hữu | Firebase |
 | GET | `/api/shop/history` | **(2026-11-15)** Lịch sử mua của mình (`?limit`, mặc định 50, tối đa 200) | Firebase |
-| GET | `/api/shop/items/admin` | **(2026-11-15)** [Admin] Toàn bộ mặt hàng, kể cả đang tắt | Admin JWT |
-| GET | `/api/shop/history/admin` | **(2026-11-15, contract đổi 2026-11-27)** [Admin] `{rows, summary}` — lịch sử mua toàn hệ thống (`?uid&itemType&date&limit`, `date` = ngày giờ VN, lọc trong bộ nhớ trên ≤1000 lượt mới nhất; `rows` kèm `fullName`); `summary` {count, spent, buyers, byType} tính trên TOÀN BỘ tập đã lọc | Admin JWT |
-| POST | `/api/shop/items` | **(2026-11-15)** [Admin] Niêm yết mặt hàng: FRAME → frameId khung SHOP; SKIN/EFFECT → id số ≥1 có trong APK; bỏ trống `price` = giá mặc định (320/4800/1600); trùng → 409. Audit `SHOP_ITEM_CREATE` | Admin JWT |
-| PATCH | `/api/shop/items/:id` | **(2026-11-15)** [Admin] Sửa tên/giá/ảnh/bật-tắt/thứ tự (KHÔNG đổi `itemType`/`refId`). Audit `SHOP_ITEM_UPDATE` | Admin JWT |
-| DELETE | `/api/shop/items/:id` | **(2026-11-15)** [Admin] Gỡ khỏi Shop (người đã mua vẫn giữ). Audit `SHOP_ITEM_DELETE` | Admin JWT |
-| GET | `/api/shop/items/:id/owners` | **(2026-11-15)** [Admin] User đang sở hữu vật phẩm | Admin JWT |
-| POST | `/api/shop/items/:id/grant/:uid` | **(2026-11-15)** [Admin] Tặng vật phẩm (idempotent, uid phải tồn tại, không ghi sổ cái). Audit `SHOP_ITEM_GRANT` | Admin JWT |
+| GET | `/api/shop/items/admin` | **(2026-11-15)** [Admin] Toàn bộ mặt hàng, kể cả đang tắt | Admin |
+| GET | `/api/shop/history/admin` | **(2026-11-15, contract đổi 2026-11-27)** [Admin] `{rows, summary}` — lịch sử mua toàn hệ thống (`?uid&itemType&date&limit`, `date` = ngày giờ VN, lọc trong bộ nhớ trên ≤1000 lượt mới nhất; `rows` kèm `fullName`); `summary` {count, spent, buyers, byType} tính trên TOÀN BỘ tập đã lọc | Admin |
+| POST | `/api/shop/items` | **(2026-11-15)** [Admin] Niêm yết mặt hàng: FRAME → frameId khung SHOP; SKIN/EFFECT → id số ≥1 có trong APK; bỏ trống `price` = giá mặc định (320/4800/1600); trùng → 409. Audit `SHOP_ITEM_CREATE` | Admin |
+| PATCH | `/api/shop/items/:id` | **(2026-11-15)** [Admin] Sửa tên/giá/ảnh/bật-tắt/thứ tự (KHÔNG đổi `itemType`/`refId`). Audit `SHOP_ITEM_UPDATE` | Admin |
+| DELETE | `/api/shop/items/:id` | **(2026-11-15)** [Admin] Gỡ khỏi Shop (người đã mua vẫn giữ). Audit `SHOP_ITEM_DELETE` | Admin |
+| GET | `/api/shop/items/:id/owners` | **(2026-11-15)** [Admin] User đang sở hữu vật phẩm | Admin |
+| POST | `/api/shop/items/:id/grant/:uid` | **(2026-11-15)** [Admin] Tặng vật phẩm (idempotent, uid phải tồn tại, không ghi sổ cái). Audit `SHOP_ITEM_GRANT` | Admin |
 | ~~`/api/gacha/*`~~ | — | ❌ **Đã xoá 2026-11-15** (thay bằng `/api/shop/*`) — APK cũ gọi sẽ 404 | — |
 | GET | `/api/topup/packages` | **(2026-08-05)** Gói nạp đang bật | Firebase |
 | POST | `/api/topup/orders` | **(2026-08-05)** Tạo đơn + link PayOS. Body **chỉ** `{packageId}` — giá tra ở server. Chưa cấu hình khoá → 503 | Firebase |
@@ -293,26 +295,26 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | POST | `/api/topup/simulate` | **(2026-08-05)** [DEV] Giả lập PayOS báo đã trả — `{packageId}` (tạo + trả luôn) hoặc `{orderCode}` (phát lại). **403 ở production** | Firebase |
 | POST | `/api/topup/webhook` | **(2026-08-05)** PayOS gọi. Verify chữ ký (sai → 401) · idempotent theo `orderCode` · mã đơn lạ vẫn trả 200 (payload thử lúc đăng ký webhook) | **Public** |
 | GET | `/api/topup/return` · `/api/topup/cancel` | **(2026-08-05)** Trang HTML PayOS chuyển trình duyệt về. App KHÔNG đọc trang này để biết kết quả | **Public** |
-| GET | `/api/topup/packages/admin` | **(2026-08-05)** [Admin] Toàn bộ gói nạp, kể cả đang tắt | Admin JWT |
-| GET | `/api/topup/history/admin` | **(2026-08-05)** [Admin] `{rows, summary}` — lọc `?uid&status&date&limit`; doanh thu tính trên TOÀN BỘ tập đã lọc, không phải trên `rows` đã cắt; `date` + `byDate` theo ngày giờ VN; `summary.totalCount` (2026-11-27) | Admin JWT |
-| POST/PATCH/DELETE | `/api/topup/packages[/:id]` | **(2026-08-05)** [Admin] CRUD gói nạp — mọi thao tác ghi audit log (`TOPUP_PACKAGE_*`) | Admin JWT |
+| GET | `/api/topup/packages/admin` | **(2026-08-05)** [Admin] Toàn bộ gói nạp, kể cả đang tắt | Admin |
+| GET | `/api/topup/history/admin` | **(2026-08-05)** [Admin] `{rows, summary}` — lọc `?uid&status&date&limit`; doanh thu tính trên TOÀN BỘ tập đã lọc, không phải trên `rows` đã cắt; `date` + `byDate` theo ngày giờ VN; `summary.totalCount` (2026-11-27) | Admin |
+| POST/PATCH/DELETE | `/api/topup/packages[/:id]` | **(2026-08-05)** [Admin] CRUD gói nạp — mọi thao tác ghi audit log (`TOPUP_PACKAGE_*`) | Admin |
 | GET | `/api/frames` | Catalog khung + `isUnlocked` của mình (kèm `unlockType`/`unlockValue`) | Firebase |
-| GET | `/api/frames/admin` | [Admin] Toàn bộ catalog khung | Admin JWT |
-| GET | `/api/frames/:id/owners` | [Admin] User đang sở hữu khung (`{frame, owners[]}`) | Admin JWT |
-| POST | `/api/frames` | [Admin] Thêm khung (`frameName/imageUrl/unlockType/unlockValue`); bỏ trống `unlockType` = SHOP; khung SHOP **tự niêm yết vào Shop** (giá 320) | Admin JWT |
-| PATCH | `/api/frames/:id` | [Admin] Sửa khung (đổi loại cần gửi kèm ngưỡng mới); đổi sang/khỏi SHOP → **tự niêm yết / gỡ khỏi Shop** (không ghi đè giá đã sửa) | Admin JWT |
-| DELETE | `/api/frames/:id` | [Admin] Xóa khung (đang bán trong Shop thì gỡ luôn) | Admin JWT |
-| POST | `/api/frames/:id/grant/:uid` | [Admin] Mở khóa khung cho user | Admin JWT |
-| GET | `/api/admin/users` | Danh sách user (`?search&page&limit`; kèm `admin`, `lastSignInAt`, **`astrite`**) | Admin JWT |
-| GET | `/api/admin/stats` | Thống kê tổng (users/moments/messages/friendships/groups + momentsToday + questCompletionsToday + **shopPurchasesToday/Total** (2026-11-15, thay gachaRolls*)) | Admin JWT |
-| GET | `/api/admin/stats/daily` | Thống kê theo ngày (`?days=1..30`): `[{date, moments, newUsers}]` cho biểu đồ | Admin JWT |
-| PATCH | `/api/admin/users/:uid/disabled` | Khóa/mở khóa user (không tự khóa mình; khóa = thu hồi refresh token) | Admin JWT |
-| POST | `/api/admin/users/:uid/grant-admin` | Cấp quyền admin (giữ các claim khác) | Admin JWT |
-| POST | `/api/admin/users/:uid/revoke-admin` | Thu hồi quyền admin (không tự thu mình; hiệu lực NGAY do guard re-check) | Admin JWT |
-| GET | `/api/admin/moments` | [Admin] Bài đăng mới nhất (kiểm duyệt, kèm tên tác giả) | Admin JWT |
-| DELETE | `/api/admin/moments/:id` | [Admin] Xóa bài vi phạm (kèm subcollection; ghi audit log) | Admin JWT |
-| GET | `/api/admin/logs` | [Admin] Audit log hành động admin (`?page&limit`) | Admin JWT |
-| GET | `/api/admin/ai-verifications` | **(2026-08-16)** Log AI xác minh ảnh quest (mới nhất trước) — thumbnail (ảnh đã gửi AI: 640 giữ tỉ lệ; log trước 2026-11-23: 224 cắt vuông), điểm 12 lớp, ngưỡng, model, latency; lọc `outcome`/`date`/`uid`; phân trang trong bộ nhớ (quét ≤500 log). `GET /admin/stats` thêm `aiVerificationsToday`, `aiMatchedToday` | Admin JWT |
+| GET | `/api/frames/admin` | [Admin] Toàn bộ catalog khung | Admin |
+| GET | `/api/frames/:id/owners` | [Admin] User đang sở hữu khung (`{frame, owners[]}`) | Admin |
+| POST | `/api/frames` | [Admin] Thêm khung (`frameName/imageUrl/unlockType/unlockValue`); bỏ trống `unlockType` = SHOP; khung SHOP **tự niêm yết vào Shop** (giá 320) | Admin |
+| PATCH | `/api/frames/:id` | [Admin] Sửa khung (đổi loại cần gửi kèm ngưỡng mới); đổi sang/khỏi SHOP → **tự niêm yết / gỡ khỏi Shop** (không ghi đè giá đã sửa) | Admin |
+| DELETE | `/api/frames/:id` | [Admin] Xóa khung (đang bán trong Shop thì gỡ luôn) | Admin |
+| POST | `/api/frames/:id/grant/:uid` | [Admin] Mở khóa khung cho user | Admin |
+| GET | `/api/admin/users` | Danh sách user (`?search&page&limit`; kèm `admin`, `lastSignInAt`, **`astrite`**) | Admin |
+| GET | `/api/admin/stats` | Thống kê tổng (users/moments/messages/friendships/groups + momentsToday + questCompletionsToday + **shopPurchasesToday/Total** (2026-11-15, thay gachaRolls*)) | Admin |
+| GET | `/api/admin/stats/daily` | Thống kê theo ngày (`?days=1..30`): `[{date, moments, newUsers}]` cho biểu đồ | Admin |
+| PATCH | `/api/admin/users/:uid/disabled` | Khóa/mở khóa user (không tự khóa mình; khóa = thu hồi refresh token) | Admin |
+| POST | `/api/admin/users/:uid/grant-admin` | Cấp quyền admin (giữ các claim khác) | Admin |
+| POST | `/api/admin/users/:uid/revoke-admin` | Thu hồi quyền admin (không tự thu mình; hiệu lực NGAY do guard re-check) | Admin |
+| GET | `/api/admin/moments` | [Admin] Bài đăng mới nhất (kiểm duyệt, kèm tên tác giả) | Admin |
+| DELETE | `/api/admin/moments/:id` | [Admin] Xóa bài vi phạm (kèm subcollection; ghi audit log) | Admin |
+| GET | `/api/admin/logs` | [Admin] Audit log hành động admin (`?page&limit`) | Admin |
+| GET | `/api/admin/ai-verifications` | **(2026-08-16)** Log AI xác minh ảnh quest (mới nhất trước) — thumbnail (ảnh đã gửi AI: 640 giữ tỉ lệ; log trước 2026-11-23: 224 cắt vuông), điểm 12 lớp, ngưỡng, model, latency; lọc `outcome`/`date`/`uid`; phân trang trong bộ nhớ (quét ≤500 log). `GET /admin/stats` thêm `aiVerificationsToday`, `aiMatchedToday` | Admin |
 
 Swagger: `http://localhost:3000/docs`.
 
@@ -329,7 +331,8 @@ Swagger: `http://localhost:3000/docs`.
 ## 7. Quyết định đã chốt
 
 - ✅ Quyền admin: Firebase custom claims `{admin: true}`; admin đầu tiên seed bằng `npm run seed:admin -- <email>` (mặc định viethoang5301314@gmail.com).
-- ✅ Role 2 cấp user/admin: cấp + THU quyền qua trang admin; chặn tự khóa/tự thu quyền (⇒ luôn còn ≥1 admin); `AdminJwtGuard` re-check claim + disabled mỗi request (đánh đổi 1 read Auth/request — chấp nhận).
+- ✅ Role 2 cấp user/admin: cấp + THU quyền qua trang admin; chặn tự khóa/tự thu quyền (⇒ luôn còn ≥1 admin); `FirebaseAdminGuard` re-check claim + disabled + mốc revoke mỗi request (đánh đổi 1 read Auth/request — chấp nhận).
+- ✅ **(2026-11-30)** Admin dùng **Firebase ID token** như app — server không phát JWT riêng (bỏ `@nestjs/jwt`/`JWT_SECRET`/`POST /auth/admin/login`). Báo cáo chi tiết: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.
 - ✅ Điều kiện mở khóa khung: 6 loại `unlockType` — **SHOP** (2026-11-15, thay GACHA) / STREAK_MILESTONE (3/7/14/30) / POST_COUNT / FRIEND_COUNT / COOP_FIRST / DEFAULT. `QUEST_RANDOM` (2026-08-05) và `GACHA` (2026-11-15) đã bỏ; `FramesRepository.toEntity` map doc cũ (`QUEST_RANDOM`/`GACHA` → SHOP, hoặc chỉ có `milestone`) sang loại mới khi đọc → **không cần migration, không cần chờ chạy seed**.
 - ✅ **(2026-11-15 — thay đồng bộ gacha)** Shop đồng bộ TỰ ĐỘNG theo `unlockType` của khung: `FramesService.syncShopListing` → `ShopService.syncFrameListing` (best-effort, idempotent, KHÔNG ghi đè giá/tên admin đã sửa) — SHOP ⇒ có mặt hàng FRAME giá 320; khác SHOP / xóa khung ⇒ gỡ mặt hàng. ~~(2026-08-11) Kho gacha đồng bộ TỰ ĐỘNG theo `unlockType` của khung: `FramesService.syncGachaPool` (best-effort, idempotent) — tạo/sửa khung thành GACHA ⇒ thêm vật phẩm FRAME (phẩm chất R, đang bật) vào `gachaItems`; đổi khỏi GACHA hoặc xóa khung ⇒ rút vật phẩm khỏi kho (ai đã sở hữu vẫn giữ). Admin bỏ nút "Thêm khung vào kho"; `POST /gacha/items` vẫn giữ (idempotent-check trùng refId như cũ).~~
 - ✅ **(2026-11-15) Bỏ gacha → Shop mua đứt** (user chốt, `SHOP_PLAN.md`): chỉ Astrite (tiền thật chỉ qua gói nạp PayOS); bỏ rarity/pity/hoàn trùng; giá mặc định FRAME 320 · EFFECT 1600 · SKIN 4800 (`SHOP_DEFAULT_PRICE_*`), admin sửa từng món; skin/hiệu ứng vẫn nằm trong APK — admin niêm yết theo id; dữ liệu gacha cũ dọn bằng `cleanup:gacha`.
@@ -359,6 +362,8 @@ npm run dev:streak -- --email <email> [--streak N | --unlock-all | --lock-all]  
 ---
 
 ## 9. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
+
+- **2026-11-30 — Thống nhất xác thực admin với app (Firebase ID token)**: guard mới `FirebaseAdminGuard` (`verifyIdToken` + `getUser` re-check claim `admin`/`disabled`/`tokensValidAfterTime` — 1 lần `getUser`/request như guard cũ) thay `AdminJwtGuard` ở 20 chỗ `@UseGuards` (admin.controller gắn cấp class + 19 route ở frames/shop/topup/upload). **Bỏ** `AuthService`, `AdminLoginDto`, `@nestjs/jwt`, env `JWT_SECRET`/`JWT_EXPIRES_IN`; 5 module domain thôi import `AuthModule`; `RolesGuard` bỏ nhánh `role === 'admin'`. ⚠️ **Đổi contract**: `POST /auth/admin/login` → 404, thay bằng `GET /auth/admin/me` → `{uid, email}`; route admin nhận Firebase ID token thay JWT — **deploy server TRƯỚC, admin sau**. App Android không đổi. Test: +9 unit (`firebase-admin.guard.spec.ts`, 279 pass), e2e đổi 2 case login → 4 case `/auth/admin/me` (14 pass). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.
 
 - **2026-11-27 — Bộ lọc ngày admin theo giờ VN + summary lịch sử mua**: thêm `vnDateKey(iso)` (`common/constants.ts`, UTC+7 không DST). `TopupService.listAllOrders` lọc `date` + gom `byDate` theo ngày VN, `summary` thêm `totalCount`. `ShopService.listAllPurchases` lọc `date` theo ngày VN và **đổi contract** → `{rows, summary: {count, spent, buyers, byType}}` (thống kê trên toàn bộ tập đã lọc, không bị limit cắt). Spec cập nhật cho cả 2. Streak/quest vẫn giữ `dateKey` UTC — không đổi.
 
