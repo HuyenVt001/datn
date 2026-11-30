@@ -6,18 +6,24 @@ import com.example.snapget.core.common.LoadStatus
 import com.example.snapget.core.model.FriendUi
 import com.example.snapget.core.network.dto.ChatGroupDetailDto
 import com.example.snapget.core.network.dto.ChatGroupDto
+import com.example.snapget.core.network.dto.ConversationMediaDto
 import com.example.snapget.core.network.dto.MessageDto
+import com.example.snapget.core.network.dto.MessageSearchHitDto
 import com.example.snapget.core.network.serverMessage
 import com.example.snapget.feature.friends.data.FriendsRepository
+import com.example.snapget.feature.message.data.ChatTarget
 import com.example.snapget.feature.message.data.MessageRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 /** 1 dong hoi thoai da resolve ten/avatar (tu danh sach ban be). */
 data class ConversationUi(
@@ -75,6 +81,39 @@ class MessageViewModel @Inject constructor(
     /** Chi tiet nhom dang mo (ten/avatar/thanh vien) — cho sheet cai dat nhom. */
     private val _groupDetail = MutableStateFlow<ChatGroupDetailDto?>(null)
     val groupDetail: StateFlow<ChatGroupDetailDto?> = _groupDetail.asStateFlow()
+
+    // ==== (2026-11-30) Ghim / tat thong bao / tim kiem / xem anh ====
+
+    /** Hoi thoai ghim (nguoi + nhom) theo thu tu ghim — toi da 4 (server enforce). */
+    private val _pinned = MutableStateFlow<List<ChatTarget>>(emptyList())
+    val pinned: StateFlow<List<ChatTarget>> = _pinned.asStateFlow()
+
+    /** uid ban be da tat thong bao chat 1-1 (nhom: ChatGroupDto.mutedBy). */
+    private val _mutedUsers = MutableStateFlow<Set<String>>(emptySet())
+    val mutedUsers: StateFlow<Set<String>> = _mutedUsers.asStateFlow()
+
+    /** Ket qua tim kiem trong hoi thoai dang mo (moi nhat truoc). */
+    private val _searchResults = MutableStateFlow<List<MessageSearchHitDto>>(emptyList())
+    val searchResults: StateFlow<List<MessageSearchHitDto>> = _searchResults.asStateFlow()
+
+    private val _searchStatus = MutableStateFlow<LoadStatus>(LoadStatus.Init())
+    val searchStatus: StateFlow<LoadStatus> = _searchStatus.asStateFlow()
+    private var searchJob: Job? = null
+
+    /** Anh/video cua hoi thoai dang mo (luoi "Photos & videos"). */
+    private val _media = MutableStateFlow<List<ConversationMediaDto>>(emptyList())
+    val media: StateFlow<List<ConversationMediaDto>> = _media.asStateFlow()
+
+    private val _mediaStatus = MutableStateFlow<LoadStatus>(LoadStatus.Init())
+    val mediaStatus: StateFlow<LoadStatus> = _mediaStatus.asStateFlow()
+
+    /** messageId man chat can CUON TOI + lam noi bat (sau khi bam ket qua tim kiem). */
+    private val _jumpTo = MutableStateFlow<String?>(null)
+    val jumpTo: StateFlow<String?> = _jumpTo.asStateFlow()
+
+    /** Dang tai them tin cu de nhay toi ket qua tim kiem. */
+    private val _jumping = MutableStateFlow(false)
+    val jumping: StateFlow<Boolean> = _jumping.asStateFlow()
 
     /** Dang goi API sua nhom (doi ten/avatar/thanh vien/mute) — sheet khoa nut + spinner. */
     private val _groupBusy = MutableStateFlow(false)
@@ -173,10 +212,18 @@ class MessageViewModel @Inject constructor(
     private fun mergeThread(server: List<MessageDto>): List<MessageDto> {
         val serverIds = server.mapTo(mutableSetOf()) { it.messageId }
         val newestServerTime = server.lastOrNull()?.sendTime ?: "" // server tra cu -> moi
+        val oldestServerTime = server.firstOrNull()?.sendTime ?: ""
         val localOnly = _thread.value.filter {
             it.messageId !in serverIds && it.sendTime > newestServerTime
         }
-        return server + localOnly
+        // (2026-11-30) Tin CU HON trang 1 da tai them (nhay toi ket qua tim kiem): giu lai,
+        // neu khong poll 5s ke tiep chi tra 50 tin moi nhat -> doan cu bien mat, list nhay
+        val olderLoaded = if (server.isEmpty()) {
+            emptyList()
+        } else {
+            _thread.value.filter { it.messageId !in serverIds && it.sendTime < oldestServerTime }
+        }
+        return olderLoaded + server + localOnly
     }
 
     /**
@@ -235,6 +282,13 @@ class MessageViewModel @Inject constructor(
                 _thread.value = mergeThread(messageRepository.getGroupThread(groupId))
                 if (showLoading) _threadStatus.value = LoadStatus.Success()
             } catch (e: Exception) {
+                // (2026-11-30) 404 = nhom da bi xoa, 403 = minh bi xoa khoi nhom -> thoat man chat
+                if (e is HttpException && (e.code() == 404 || e.code() == 403) && !_leftGroup.value) {
+                    _sendError.value = "This group is no longer available."
+                    _leftGroup.value = true
+                    loadGroups()
+                    return@launch
+                }
                 if (showLoading) {
                     _threadStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load messages."))
                 }
@@ -248,6 +302,8 @@ class MessageViewModel @Inject constructor(
         content: String,
         messageType: String = "TEXT",
         replyToId: String? = null,
+        // Gui loi -> UI tra lai chu da go (2026-11-30, giong sendMessage cua chat 1-1)
+        onFailed: () -> Unit = {},
     ) {
         val trimmed = content.trim()
         if (trimmed.isEmpty()) return
@@ -257,6 +313,7 @@ class MessageViewModel @Inject constructor(
                 _thread.value = _thread.value + sent
             } catch (e: Exception) {
                 _sendError.value = e.serverMessage("Failed to send message.")
+                onFailed()
             }
         }
     }
@@ -309,6 +366,196 @@ class MessageViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 _sendError.value = e.serverMessage("Failed to react.")
+            }
+        }
+    }
+
+    /**
+     * Thu hoi tin cua minh (2026-11-30): server chan neu qua 5 phut / khong phai tin minh.
+     * Thanh cong -> thay tin trong thread bang ban "unsent" ngay (khong doi poll), va xoa
+     * doan trich dan o cac tin dang reply no (server cung lam vay).
+     */
+    fun unsendMessage(messageId: String) {
+        viewModelScope.launch {
+            try {
+                val updated = messageRepository.unsend(messageId)
+                _thread.value = _thread.value.map { message ->
+                    when {
+                        message.messageId == updated.messageId -> updated
+                        message.replyToId == messageId -> message.copy(replyToContent = "", replyToUnsent = true)
+                        else -> message
+                    }
+                }
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage("Couldn't unsend this message.")
+            }
+        }
+    }
+
+    /**
+     * Xoa lich su hoi thoai PHIA MINH (2026-11-30). [inOpenChat] = goi tu man chat dang mo ->
+     * xoa trang thread ngay. Luon tai lai danh sach hoi thoai (hoi thoai 1-1 da xoa het se tro
+     * ve dong "Say hi" cua ban be).
+     */
+    fun clearHistory(target: ChatTarget, inOpenChat: Boolean) {
+        viewModelScope.launch {
+            try {
+                messageRepository.clearHistory(target)
+                if (inOpenChat) _thread.value = emptyList()
+                _sendError.value = "Chat history deleted."
+                loadConversations()
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage("Couldn't delete chat history.")
+            }
+        }
+    }
+
+    /**
+     * Tim kiem trong hoi thoai (2026-11-30): debounce 350ms theo tung lan go; chuoi rong -> xoa
+     * ket qua. Server khop khong phan biet hoa/thuong + dau tieng Viet.
+     */
+    fun search(target: ChatTarget, query: String) {
+        searchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            _searchResults.value = emptyList()
+            _searchStatus.value = LoadStatus.Init()
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            _searchStatus.value = LoadStatus.Loading()
+            try {
+                _searchResults.value = messageRepository.search(target, trimmed)
+                _searchStatus.value = LoadStatus.Success()
+            } catch (e: Exception) {
+                _searchStatus.value = LoadStatus.Error(e.serverMessage("Search failed."))
+            }
+        }
+    }
+
+    fun clearSearch() {
+        searchJob?.cancel()
+        _searchResults.value = emptyList()
+        _searchStatus.value = LoadStatus.Init()
+    }
+
+    /**
+     * Nhay toi 1 tin (ket qua tim kiem / anh trong luoi): tin da co trong thread -> cuon toi ngay;
+     * chua co (cu hon cac tin dang tai) -> tai them cac trang 100 tin tu cuoi den khi phu
+     * [indexFromEnd], gop vao thread roi moi cuon.
+     */
+    fun jumpToMessage(target: ChatTarget, messageId: String, indexFromEnd: Int) {
+        if (_thread.value.any { it.messageId == messageId }) {
+            _jumpTo.value = messageId
+            return
+        }
+        if (_jumping.value) return
+        viewModelScope.launch {
+            _jumping.value = true
+            try {
+                val pages = indexFromEnd / JUMP_PAGE_SIZE + 1
+                val loaded = (pages downTo 1).flatMap { page ->
+                    when (target) {
+                        is ChatTarget.User -> messageRepository.getThread(target.id, page, JUMP_PAGE_SIZE)
+                        is ChatTarget.Group -> messageRepository.getGroupThread(target.id, page, JUMP_PAGE_SIZE)
+                    }
+                }
+                _thread.value = mergeThread(loaded)
+                if (_thread.value.any { it.messageId == messageId }) {
+                    _jumpTo.value = messageId
+                } else {
+                    _sendError.value = "Couldn't find that message — it may have been deleted."
+                }
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage("Couldn't load older messages.")
+            } finally {
+                _jumping.value = false
+            }
+        }
+    }
+
+    /** Man chat da cuon toi tin can nhay -> xoa yeu cau. */
+    fun consumeJump() {
+        _jumpTo.value = null
+    }
+
+    /** Tai luoi anh/video cua hoi thoai (mo sheet "Photos & videos"). */
+    fun loadMedia(target: ChatTarget) {
+        viewModelScope.launch {
+            _mediaStatus.value = LoadStatus.Loading()
+            try {
+                _media.value = messageRepository.media(target)
+                _mediaStatus.value = LoadStatus.Success()
+            } catch (e: Exception) {
+                _mediaStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load photos."))
+            }
+        }
+    }
+
+    /** Tai hoi thoai ghim + nguoi da tat thong bao (man Messages). Loi -> giu gia tri cu. */
+    fun loadPrefs() {
+        viewModelScope.launch {
+            try {
+                val prefs = messageRepository.getPrefs()
+                _pinned.value = prefs.pinned.mapNotNull { ChatTarget.from(it.type, it.id) }
+                _mutedUsers.value = prefs.mutedUsers.toSet()
+            } catch (_: Exception) {
+                // Khong chan man Messages — chi mat phan ghim/icon tat thong bao
+            }
+        }
+    }
+
+    /** Ghim / bo ghim (toi da 4 — server tra cau loi than thien khi vuot, hien qua Toast). */
+    fun setPinned(target: ChatTarget, pinned: Boolean) {
+        viewModelScope.launch {
+            try {
+                _pinned.value = messageRepository.setPinned(target, pinned)
+                    .mapNotNull { ChatTarget.from(it.type, it.id) }
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage(if (pinned) "Couldn't pin this chat." else "Couldn't unpin this chat.")
+            }
+        }
+    }
+
+    /**
+     * Tat / bat thong bao 1 hoi thoai (nhan giu o man Messages — 2026-11-30). 1-1 luu o chatPrefs,
+     * nhom dung lai PATCH groups/:id/mute (cung switch trong cai dat nhom).
+     */
+    fun setConversationMuted(target: ChatTarget, muted: Boolean) {
+        viewModelScope.launch {
+            try {
+                when (target) {
+                    is ChatTarget.User -> {
+                        messageRepository.setUserMuted(target.id, muted)
+                        _mutedUsers.value = if (muted) _mutedUsers.value + target.id else _mutedUsers.value - target.id
+                    }
+                    is ChatTarget.Group -> {
+                        val updated = messageRepository.setGroupMuted(target.id, muted)
+                        _groups.value = _groups.value.map { if (it.groupId == updated.groupId) updated else it }
+                    }
+                }
+                _sendError.value = if (muted) "Notifications muted." else "Notifications unmuted."
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage("Failed to update notifications.")
+            }
+        }
+    }
+
+    /** Xoa nhom (chi nguoi lap nhom — 2026-11-30). Thanh cong -> man chat nhom tu thoat. */
+    fun deleteGroup(groupId: String) {
+        if (_groupBusy.value) return
+        viewModelScope.launch {
+            _groupBusy.value = true
+            try {
+                messageRepository.deleteGroup(groupId)
+                _sendError.value = "Group deleted."
+                _leftGroup.value = true
+                loadGroups()
+            } catch (e: Exception) {
+                _sendError.value = e.serverMessage("Failed to delete group.")
+            } finally {
+                _groupBusy.value = false
             }
         }
     }
@@ -455,7 +702,15 @@ class MessageViewModel @Inject constructor(
         }
     }
 
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 350L
+
+        /** Trang toi da server cho phep (PaginationDto max 100) — dung khi nhay toi tin cu. */
+        const val JUMP_PAGE_SIZE = 100
+    }
+
     private fun previewOf(message: MessageDto): String = when {
+        message.unsent -> if (message.senderId == myUid) "You unsent a message" else "Message unsent"
         // Tin reply bai dang (co media dinh kem) -> preview kem icon anh
         message.attachmentUrl != null -> "📷 ${message.content}"
         message.messageType == "PHOTO" -> "📷 Photo"

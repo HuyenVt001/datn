@@ -188,6 +188,7 @@ Chi tiết field ở `RULES.md` mục 6. Tên collection tập trung ở `src/co
 | `friendships/{pairId}` | quan hệ 2 user, status (PENDING = lời mời chờ chủ link xác nhận), requesterUid |
 | `posts/{id}` (Moment) | bài đăng; `+ /views/{viewerId}`, `+ /reactions/{id}` (subcollection) |
 | `messages/{id}` | tin nhắn (receiverId? / groupId?), messageType, isSeen, reactions{uid: emoji}, attachmentUrl/Type, replyTo* (snapshot tin gốc) |
+| `chatPrefs/{uid}` | **(2026-11-30)** cài đặt hội thoại riêng của user: `pinned[]` (`u:`/`g:` key, ≤4), `mutedUsers[]` (tắt thông báo 1-1 — server bỏ push), `clearedAt{key: ISO}` (xoá lịch sử phía mình: thread/hội thoại/tìm kiếm/ảnh ẩn tin ≤ mốc) |
 | `chatGroups/{id}` | nhóm chat (memberIds[] ≤20, `avatar?` URL Cloudinary, `mutedBy[]` uid tắt thông báo, `createdBy` = người quản lý) |
 | `coopInvites/{id}` | lời mời chụp chung (inviterId, inviteeId, `inviterMediaUrl?`/`inviteeMediaUrl?` 2 nửa ảnh, `mergedMediaUrl?` ảnh ghép, status PENDING/ACCEPTED/COMPLETED/DECLINED/EXPIRED) |
 | `frames/{id}` | khung ảnh: frameName, imageUrl, `unlockType` + `unlockValue`; `milestone` legacy (suy ngược tương thích doc cũ, kể cả `QUEST_RANDOM`/`GACHA` → `SHOP`) |
@@ -232,7 +233,7 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | GET | `/api/health` | Kiểm tra server sống | Public |
 | GET | `/api/auth/admin/me` | **(2026-11-30, thay `POST /auth/admin/login`)** Xác nhận Firebase ID token thuộc tài khoản admin còn hiệu lực → `{uid, email}`; 401 nếu không phải admin/bị khóa/bị revoke | Admin |
 | GET | `/api/users/me` | Lấy hồ sơ của mình (tự tạo doc nếu login lần đầu) | Firebase |
-| PATCH | `/api/users/me` | Cập nhật hồ sơ (fullName/avatar/birthday `yyyy-MM-dd`) | Firebase |
+| PATCH | `/api/users/me` | Cập nhật hồ sơ (fullName/avatar/birthday `yyyy-MM-dd`). **(2026-11-30)** `fullName` được trim, rỗng/toàn khoảng trắng → 400 `Name cannot be empty.` (tối đa 100); `avatar` chỉ nhận URL `https` của `res.cloudinary.com` hoặc `*.googleusercontent.com` → khác thì 400 `Avatar must be an image uploaded through Snapget.` | Firebase |
 | POST | `/api/users/me/fcm-tokens` | Đăng ký FCM token | Firebase |
 | DELETE | `/api/users/me/fcm-tokens/:token` | Gỡ FCM token | Firebase |
 | POST | `/api/users/streak-reminders/send` | **[Cron] (2026-11-15)** Push nhắc giữ streak: user `personalStreak > 0` có `lastStreakDate` = hôm qua (hôm nay chưa đăng). Push **DATA-ONLY** `{type: STREAK_REMINDER, title, body}` — app tự hiện theo toggle "Streak reminders". Trả `{candidates, notified}`. Query 1 equality `lastStreakDate` (không cần index). Gọi mỗi tối ~13:00 UTC (20:00 VN) | `x-cron-secret` |
@@ -261,7 +262,7 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | POST | `/api/moments/:id/seen` | Đánh dấu đã xem (chỉ người thấy được bài) | Firebase |
 | POST | `/api/moments/:id/reactions` | Thả emoji (chỉ người thấy được bài) | Firebase |
 | GET | `/api/moments/:id/reactions` | Danh sách reaction (chỉ người thấy được bài) | Firebase |
-| POST | `/api/messages` | Gửi tin 1-1 (`receiverId`, chỉ bạn bè) hoặc nhóm (`groupId`); optional `attachmentUrl/Type` + `replyToId` | Firebase |
+| POST | `/api/messages` | Gửi tin 1-1 (`receiverId`, chỉ bạn bè) hoặc nhóm (`groupId`); optional `attachmentUrl/Type` + `replyToId`. **(2026-11-30)** `content` của PHOTO/VOICE phải là URL `https://res.cloudinary.com` (400 `Media must be uploaded through Snapget.`); STICKER phải là sticker Twemoji của app (`CHAT_STICKER_URL_PREFIX`, so trên URL đã chuẩn hoá) hoặc Cloudinary (400 `Unknown sticker.`); `attachmentUrl` phải Cloudinary và đi CÙNG `attachmentType` | Firebase |
 | GET | `/api/messages/conversations` | Danh sách hội thoại 1-1 (tin mới nhất từng người) | Firebase |
 | GET | `/api/messages/with/:friendUid` | Thread 1-1 (`?page&limit`, page 1 = mới nhất) | Firebase |
 | PATCH | `/api/messages/:id/seen` | Đánh dấu đã xem (chỉ người nhận) | Firebase |
@@ -273,7 +274,15 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | PATCH | `/api/messages/groups/:groupId` | Đổi tên/ảnh đại diện nhóm (`{groupName?, avatar?}` — mọi thành viên) | Firebase |
 | POST | `/api/messages/groups/:groupId/members` | Thêm thành viên (`{memberIds[]}` — phải là bạn bè của người mời, tổng ≤20) | Firebase |
 | DELETE | `/api/messages/groups/:groupId/members/:memberUid` | Xóa thành viên (CHỈ người tạo nhóm; không tự xóa mình) | Firebase |
-| POST | `/api/messages/groups/:groupId/leave` | Rời nhóm (creator rời → chuyển quyền; người cuối rời → xóa nhóm) | Firebase |
+| POST | `/api/messages/groups/:groupId/leave` | Rời nhóm (creator rời → chuyển quyền; người cuối rời → xóa nhóm **+ xoá toàn bộ tin nhắn của nhóm** — 2026-11-30) | Firebase |
+| POST | `/api/messages/:id/unsend` | **(2026-11-30)** Thu hồi tin của MÌNH trong 5 phút → mọi người thấy "Message unsent" (giữ vị trí; xoá nội dung/media/reaction + trích dẫn ở tin reply nó). Tin đã thu hồi không react/reply được | Firebase |
+| GET | `/api/messages/prefs` | **(2026-11-30)** `{pinned: [{type: USER\|GROUP, id}], mutedUsers}` — chỉ trả ghim còn hiệu lực (còn là bạn / còn trong nhóm) | Firebase |
+| POST | `/api/messages/prefs/pins` | **(2026-11-30)** `{type, id, pinned}` ghim/bỏ ghim — tối đa 4 (người + nhóm), USER phải là bạn, GROUP phải là thành viên; ghim hết hiệu lực không chiếm chỗ | Firebase |
+| GET | `/api/messages/with/:friendUid/search?q=` · `/api/messages/groups/:groupId/search?q=` | **(2026-11-30)** Tìm tin TEXT/EMOJI (không phân biệt hoa/thường + dấu tiếng Việt, bỏ tin thu hồi / trước mốc xoá lịch sử) → `[{message, indexFromEnd}]` mới nhất trước, ≤50 | Firebase |
+| GET | `/api/messages/with/:friendUid/media` · `/api/messages/groups/:groupId/media` | **(2026-11-30)** Ảnh (tin PHOTO) + media đính kèm reply bài đăng → `[{messageId, url, isVideo, senderId, sendTime, indexFromEnd}]` mới nhất trước, ≤200 | Firebase |
+| POST | `/api/messages/with/:friendUid/clear` · `/api/messages/groups/:groupId/clear` | **(2026-11-30)** Xoá lịch sử PHÍA MÌNH (đặt `chatPrefs.clearedAt`) — người kia / thành viên khác vẫn thấy | Firebase |
+| PATCH | `/api/messages/with/:friendUid/mute` | **(2026-11-30)** `{muted}` tắt/bật thông báo chat 1-1 cho riêng mình (server bỏ push FCM) | Firebase |
+| DELETE | `/api/messages/groups/:groupId` | **(2026-11-30)** Xoá nhóm + toàn bộ tin nhắn — CHỈ người lập nhóm | Firebase |
 | PATCH | `/api/messages/groups/:groupId/mute` | Bật/tắt thông báo nhóm cho riêng mình (`{muted}` — mutedBy bị loại khỏi FCM nhóm) | Firebase |
 | GET | `/api/quests/today` | Quest hôm nay + trạng thái (lazy; gọi = tự hoàn thành LOGIN; **`rewardAstrite`** nếu đã xong 2/2 — ⚠️ đổi tên từ `rewardFrameId` ngày 2026-08-05). **(2026-08-15)** khi server bật AI: phần tử thứ 3 `type:'AI_CHALLENGE'` kèm `targetClass`, `source` — app cũ vẫn parse (type là String) | Firebase |
 | POST | `/api/quests/ai/generate` | **(2026-08-15) [Cron]** sinh quest AI hôm nay + ngày mai (LLM trên Space, lỗi → template); idempotent, không ghi đè; AI tắt → `[]`; thiếu `CRON_SECRET` → 503 | `@Public` + **CronSecretGuard** (`x-cron-secret`) |
@@ -362,6 +371,12 @@ npm run dev:streak -- --email <email> [--streak N | --unlock-all | --lock-all]  
 ---
 
 ## 9. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
+
+- **2026-11-30 — Nhắn tin: thu hồi 5 phút · xoá lịch sử phía mình · tìm kiếm · xem lại ảnh · xoá nhóm · ghim (≤4) · tắt thông báo 1-1**. 11 route mới (`MessagesController`), collection mới `chatPrefs/{uid}` (1 doc/user: `pinned[]`, `mutedUsers[]`, `clearedAt{}`), field `unsent/unsentAt/replyToUnsent` trên `messages`. `visibleThread()` gom thread + lọc `clearedAt` dùng chung cho thread / tìm kiếm / ảnh để `indexFromEnd` khớp phân trang (app nhảy tới kết quả). Hội thoại 1-1 cũng bỏ tin trước mốc xoá. Gửi 1-1 đọc `chatPrefs` người nhận → đã tắt thông báo thì không push. Xoá nhóm dùng `mutateGroupInTransaction` + `deleteGroupMessages`. Hằng mới `MESSAGE_UNSEND_WINDOW_MINUTES=5`, `MAX_PINNED_CONVERSATIONS=4`, `MESSAGE_SEARCH_MAX_RESULTS=50`, `CONVERSATION_MEDIA_MAX_ITEMS=200`. Không cần index mới (query `replyToId ==` 1 field). ⚠️ Mỗi lần poll thread (5s) thêm 1 lần đọc `chatPrefs/{uid}`. +19 unit (`messages.service.spec.ts` 65, toàn suite 331), +11 e2e (25). Contract cũ không đổi — chỉ THÊM route/field. Báo cáo: `docs/bao-cao/tinh-nang-nhan-tin-moi.md`.
+
+- **2026-11-30 — Sửa lỗi module Nhắn tin (C–F)**: (C) người cuối rời nhóm → `MessagesRepository.deleteGroupMessages` xoá tin nhắn nhóm theo lô 450 (best-effort, lỗi chỉ log — trước để lại vĩnh viễn trong `messages`); (D) `addMembers`/`removeMember`/`leaveGroup` chạy trong `mutateGroupInTransaction` (đọc nhóm trong transaction → tính trên bản MỚI NHẤT → ghi; trước đọc-rồi-ghi-đè cả mảng `memberIds` nên 2 người sửa cùng lúc mất 1 thay đổi), `setGroupMuted` dùng `arrayUnion/arrayRemove` (`setMemberMuted`), bỏ `deleteGroup`; (E) `MessagesService.assertMessageUrls` — URL media trong tin phải do app tạo (hằng `CHAT_MEDIA_ALLOWED_HOSTS`, `CHAT_STICKER_URL_PREFIX`) 🔐; (F) đổi tên test "wires friend streak". Contract không đổi với app hợp lệ. +16 test (`messages.service.spec.ts` 46, toàn suite 312). App cùng đợt sửa A/B. Báo cáo: `docs/bao-cao/sua-loi-module-nhan-tin.md`.
+
+- **2026-11-30 — Siết validate hồ sơ (`PATCH /users/me`)**: `UpdateUserDto.fullName` thêm `@Transform(trim)` + `@IsNotEmpty` (trước gọi API trực tiếp đặt được tên `""`/`"   "`), giữ `@MaxLength(100)` qua hằng `FULL_NAME_MAX_LENGTH` (app UI 30 — server để rộng có chủ đích cho tên Google dài lúc sync lần đầu); `avatar` thêm `@IsUrl` https + allowlist host `AVATAR_ALLOWED_HOSTS` (`res.cloudinary.com`, `*.googleusercontent.com`) — 🔐 vá SECURITY.md V1/P8. Contract không đổi với client hợp lệ (app chỉ gửi URL Cloudinary/Google). +17 test (`update-user.dto.spec.ts`, 296 pass). Báo cáo: `docs/bao-cao/sua-loi-tai-khoan-nguoi-dung.md`.
 
 - **2026-11-30 — Thống nhất xác thực admin với app (Firebase ID token)**: guard mới `FirebaseAdminGuard` (`verifyIdToken` + `getUser` re-check claim `admin`/`disabled`/`tokensValidAfterTime` — 1 lần `getUser`/request như guard cũ) thay `AdminJwtGuard` ở 20 chỗ `@UseGuards` (admin.controller gắn cấp class + 19 route ở frames/shop/topup/upload). **Bỏ** `AuthService`, `AdminLoginDto`, `@nestjs/jwt`, env `JWT_SECRET`/`JWT_EXPIRES_IN`; 5 module domain thôi import `AuthModule`; `RolesGuard` bỏ nhánh `role === 'admin'`. ⚠️ **Đổi contract**: `POST /auth/admin/login` → 404, thay bằng `GET /auth/admin/me` → `{uid, email}`; route admin nhận Firebase ID token thay JWT — **deploy server TRƯỚC, admin sau**. App Android không đổi. Test: +9 unit (`firebase-admin.guard.spec.ts`, 279 pass), e2e đổi 2 case login → 4 case `/auth/admin/me` (14 pass). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.
 

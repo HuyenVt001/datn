@@ -5,10 +5,15 @@ import com.example.snapget.core.network.api.UploadApi
 import com.example.snapget.core.network.dto.AddGroupMembersRequest
 import com.example.snapget.core.network.dto.ChatGroupDetailDto
 import com.example.snapget.core.network.dto.ChatGroupDto
+import com.example.snapget.core.network.dto.ChatPrefsDto
+import com.example.snapget.core.network.dto.ConversationMediaDto
 import com.example.snapget.core.network.dto.ConversationSummaryDto
 import com.example.snapget.core.network.dto.CreateGroupRequest
 import com.example.snapget.core.network.dto.MessageDto
+import com.example.snapget.core.network.dto.MessageSearchHitDto
 import com.example.snapget.core.network.dto.MuteGroupRequest
+import com.example.snapget.core.network.dto.PinConversationRequest
+import com.example.snapget.core.network.dto.PinnedConversationDto
 import com.example.snapget.core.network.dto.ReactMessageRequest
 import com.example.snapget.core.network.dto.SendMessageRequest
 import com.example.snapget.core.network.dto.UpdateGroupRequest
@@ -114,4 +119,45 @@ class MessageRepository @Inject constructor(
 
     /** Bat/tat thong bao nhom cho rieng minh. */
     suspend fun setGroupMuted(groupId: String, muted: Boolean): ChatGroupDto = messageApi.muteGroup(groupId, MuteGroupRequest(muted)).unwrap()
+
+    // ==== (2026-11-30) Thu hoi / tim kiem / xem anh / xoa lich su / ghim / tat thong bao 1-1 ====
+
+    /** Thu hoi tin cua minh (server chan sau 5 phut) — tra ve tin da thu hoi. */
+    suspend fun unsend(messageId: String): MessageDto = messageApi.unsend(messageId).unwrap()
+
+    /** Tim tin chu trong hoi thoai — moi nhat truoc, kem vi tri tinh tu cuoi thread. */
+    suspend fun search(target: ChatTarget, query: String): List<MessageSearchHitDto> = when (target) {
+        is ChatTarget.User -> messageApi.searchThread(target.id, query)
+        is ChatTarget.Group -> messageApi.searchGroup(target.id, query)
+    }.unwrap()
+
+    /** Anh/video trong hoi thoai — moi nhat truoc. */
+    suspend fun media(target: ChatTarget): List<ConversationMediaDto> = when (target) {
+        is ChatTarget.User -> messageApi.threadMedia(target.id)
+        is ChatTarget.Group -> messageApi.groupMedia(target.id)
+    }.unwrap()
+
+    /** Xoa lich su hoi thoai PHIA MINH (nguoi kia van con). */
+    suspend fun clearHistory(target: ChatTarget) {
+        when (target) {
+            is ChatTarget.User -> messageApi.clearThread(target.id)
+            is ChatTarget.Group -> messageApi.clearGroup(target.id)
+        }.ensureSuccess()
+    }
+
+    /** Hoi thoai ghim + uid da tat thong bao 1-1. */
+    suspend fun getPrefs(): ChatPrefsDto = messageApi.getPrefs().unwrap()
+
+    /** Ghim / bo ghim (toi da 4 — server tra loi than thien khi vuot) — tra ve danh sach ghim moi. */
+    suspend fun setPinned(target: ChatTarget, pinned: Boolean): List<PinnedConversationDto> = messageApi.setPinned(PinConversationRequest(target.apiType, target.id, pinned)).unwrap().pinned
+
+    /** Bat/tat thong bao chat 1-1 cho rieng minh. */
+    suspend fun setUserMuted(friendUid: String, muted: Boolean) {
+        messageApi.muteThread(friendUid, MuteGroupRequest(muted)).ensureSuccess()
+    }
+
+    /** Xoa nhom + toan bo tin nhan (chi nguoi lap nhom — server enforce). */
+    suspend fun deleteGroup(groupId: String) {
+        messageApi.deleteGroup(groupId).ensureSuccess()
+    }
 }

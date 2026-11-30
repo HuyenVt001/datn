@@ -97,10 +97,11 @@ class AuthViewModel @Inject constructor(
                 _authState.value = if (user != null) {
                     AuthState.Authenticated(user)
                 } else {
-                    AuthState.Error("Google sign-in failed")
+                    AuthState.Error(genericMessage(AuthAction.GOOGLE))
                 }
             } catch (e: Exception) {
-                _authState.value = AuthState.Error("Google sign-in failed: ${e.message}")
+                // (2026-11-30) Cau than thien thay cho e.message tho cua Firebase/Credential Manager
+                _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.GOOGLE))
             } finally {
                 _isLoading.value = false
             }
@@ -141,6 +142,9 @@ class AuthViewModel @Inject constructor(
                 val success = authRepository.logoutFromAllDevices()
                 if (success) {
                     _authState.value = AuthState.Unauthenticated
+                    // (2026-11-30) Don du lieu cuc bo GIONG logout(): truoc day thieu buoc nay ->
+                    // cache anh rieng tu / cache user / widget con nguyen sau khi dang xuat
+                    clearLocalSessionData()
                 } else {
                     _authState.value = AuthState.Error("Failed to logout from all devices")
                 }
@@ -180,10 +184,10 @@ class AuthViewModel @Inject constructor(
                 if (user != null) {
                     _authState.value = AuthState.Authenticated(user)
                 } else {
-                    _authState.value = AuthState.Error("Registration failed")
+                    _authState.value = AuthState.Error(genericMessage(AuthAction.REGISTER))
                 }
             } catch (e: Exception) {
-                _authState.value = AuthState.Error("Registration failed: ${e.message}")
+                _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.REGISTER))
             } finally {
                 _isLoading.value = false
             }
@@ -202,10 +206,12 @@ class AuthViewModel @Inject constructor(
                 if (user != null) {
                     _authState.value = AuthState.Authenticated(user)
                 } else {
-                    _authState.value = AuthState.Error("Login failed")
+                    _authState.value = AuthState.Error(genericMessage(AuthAction.LOGIN))
                 }
             } catch (e: Exception) {
-                _authState.value = AuthState.Error("Login failed: ${e.message}")
+                // (2026-11-30) Truoc: "Login failed: The supplied auth credential is incorrect,
+                // malformed or has expired." -> gio: "Incorrect email or password."
+                _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.LOGIN))
             } finally {
                 _isLoading.value = false
             }
@@ -219,14 +225,12 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isLoading.value = true
-                val success = authRepository.resetPassword(email)
-                if (success) {
-                    _authState.value = AuthState.PasswordResetSent
-                } else {
-                    _authState.value = AuthState.Error("Failed to send password reset")
-                }
+                authRepository.resetPassword(email)
+                _authState.value = AuthState.PasswordResetSent
             } catch (e: Exception) {
-                _authState.value = AuthState.Error("Password reset failed: ${e.message}")
+                // (2026-11-30) Repository gio nem exception -> bao dung nguyen nhan
+                // (mat mang / qua nhieu lan / email sai...) thay vi 1 cau chung chung
+                _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.RESET_PASSWORD))
             } finally {
                 _isLoading.value = false
             }

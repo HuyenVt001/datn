@@ -4,12 +4,31 @@
  */
 export const MAX_FRIENDS = 20; // Gioi han ban be moi user
 export const MAX_GROUP_SIZE = 20; // Thanh vien toi da 1 nhom chat
+export const MESSAGE_UNSEND_WINDOW_MINUTES = 5; // Thu hoi tin nhan da gui: chi nguoi gui, trong 5 phut (2026-11-30)
+export const MAX_PINNED_CONVERSATIONS = 4; // Ghim toi da 4 hoi thoai (nguoi + nhom) len dau danh sach (2026-11-30)
+export const MESSAGE_SEARCH_MAX_RESULTS = 50; // Tim kiem trong hoi thoai: tra toi da 50 tin khop moi nhat
+export const CONVERSATION_MEDIA_MAX_ITEMS = 200; // Xem lai anh trong hoi thoai: toi da 200 anh moi nhat
 export const MAX_VIDEO_SECONDS = 3; // Do dai "anh GIF" (clip ngan, lap vo han, khong tieng) toi da — chot 2026-08-03 (truoc la 5)
 export const DAILY_QUESTS_PER_DAY = 3; // 2 quest co dinh (LOGIN + POST_MOMENT) + 1 quest AI (AI_CHALLENGE) — nang tu 2 len 3 theo thiet ke goc (2026-08-15, QUEST_AI_PLAN.md)
 export const STREAK_MILESTONES = [3, 7, 14, 30]; // Moc streak ca nhan duoc thuong khung
 export const COOP_INVITE_TTL_MINUTES = 5; // Loi moi chup chung qua 5 phut chua tra loi -> het han
 export const COOP_SESSION_TTL_MINUTES = 10; // Phien chup chung da ACCEPTED qua 10 phut chua ghep xong -> het han (2 ben bi kill app khong treo mai)
 export const COOP_MEDIA_ALLOWED_HOSTS = ['res.cloudinary.com']; // Nua anh coop chi nhan URL tu Cloudinary (server tai ve de ghep — chong SSRF)
+/**
+ * Host duoc phep cho `avatar` o PATCH /users/me (2026-11-30, SECURITY.md P8): anh upload qua
+ * server (Cloudinary) + anh Google (lh3.googleusercontent.com...) app day len lan dang nhap Google
+ * dau tien. Chan URL tuy y (trang lua dao / anh theo doi IP) bi luu vao ho so roi hien o app/admin.
+ */
+export const AVATAR_ALLOWED_HOSTS: (string | RegExp)[] = [
+  'res.cloudinary.com',
+  /^[a-z0-9-]+\.googleusercontent\.com$/,
+];
+/** Host duoc phep cho anh/ghi am/media dinh kem trong tin nhan (2026-11-30) — file upload qua /upload. */
+export const CHAT_MEDIA_ALLOWED_HOSTS = ['res.cloudinary.com'];
+/** Sticker = bo co dinh Twemoji trong app (ChatMedia.kt) — khop CA duong dan, vi jsDelivr phuc vu file GitHub bat ky. */
+export const CHAT_STICKER_URL_PREFIX = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@';
+/** Ten hien thi toi da (ky tu) — app gioi han o UI 30, server de rong cho ten Google dai luc dong bo lan dau. */
+export const FULL_NAME_MAX_LENGTH = 100;
 export const INVITE_LINK_TTL_DAYS = 30; // Ma moi ket ban hieu luc 30 ngay; het han -> sinh ma moi, ma cu vo hieu (chot 2026-07-19)
 export const INVITE_LINK_BASE_URL = 'https://snapget-d8693.web.app/invite/'; // Firebase Hosting cua project — App Links verify duoc (assetlinks.json trong hosting/)
 
@@ -113,6 +132,7 @@ export const Collections = {
   POSTS: 'posts', // Moment (bai dang) — giu ten posts de tuong thich app cu
   MESSAGES: 'messages',
   CHAT_GROUPS: 'chatGroups',
+  CHAT_PREFS: 'chatPrefs', // (2026-11-30) 1 doc/user: hoi thoai ghim, nguoi da tat thong bao, moc xoa lich su
   FRAMES: 'frames',
   DAILY_QUESTS: 'dailyQuests',
   USER_QUESTS: 'userQuests',

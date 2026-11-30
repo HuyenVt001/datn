@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -55,6 +57,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +95,9 @@ fun GroupSettingsSheet(
     onMuteChange: (Boolean) -> Unit,
     onLeave: () -> Unit,
     onDismiss: () -> Unit,
+    // (2026-11-30) Xoa lich su phia minh (moi thanh vien) + xoa nhom (chi nguoi lap nhom)
+    onClearHistory: () -> Unit = {},
+    onDeleteGroup: () -> Unit = {},
 ) {
     var showRenameDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf(false) }
@@ -99,6 +105,8 @@ fun GroupSettingsSheet(
     var memberMenuFor by remember { mutableStateOf<String?>(null) }
     var removeTarget by remember { mutableStateOf<GroupMemberDto?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val isCreator = myUid != null && myUid == detail.createdBy
     val muted = myUid != null && myUid in detail.mutedBy
@@ -334,8 +342,52 @@ fun GroupSettingsSheet(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                HorizontalDivider(color = Color(0xFF3A3A3A))
+                // (2026-11-30) Xoa lich su PHIA MINH — thanh vien khac van thay
+                GroupDangerRow(
+                    icon = Icons.Outlined.DeleteSweep,
+                    label = "Delete chat history",
+                    onClick = { showClearConfirm = true },
+                )
+                // (2026-11-30) Xoa nhom — CHI nguoi lap nhom thay (server cung chan)
+                if (isCreator) {
+                    HorizontalDivider(color = Color(0xFF3A3A3A))
+                    GroupDangerRow(
+                        icon = Icons.Outlined.DeleteForever,
+                        label = "Delete group",
+                        onClick = { if (!busy) showDeleteConfirm = true },
+                    )
+                }
             }
         }
+    }
+
+    if (showClearConfirm) {
+        ConfirmActionDialog(
+            title = "Delete chat history?",
+            text = "Messages in \"${detail.groupName}\" will be removed for you only. " +
+                "Other members will still see them.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                showClearConfirm = false
+                onClearHistory()
+            },
+            onDismiss = { showClearConfirm = false },
+        )
+    }
+
+    if (showDeleteConfirm) {
+        ConfirmActionDialog(
+            title = "Delete group?",
+            text = "\"${detail.groupName}\" and all of its messages will be deleted for everyone. " +
+                "This can't be undone.",
+            confirmLabel = "Delete group",
+            onConfirm = {
+                showDeleteConfirm = false
+                onDeleteGroup()
+            },
+            onDismiss = { showDeleteConfirm = false },
+        )
     }
 
     if (showRenameDialog) {
@@ -611,4 +663,29 @@ private fun InviteMembersDialog(
             }
         },
     )
+}
+
+/** Hang hanh dong mau error trong card cuoi sheet cai dat nhom (cung kieu hang Leave group). */
+@Composable
+private fun GroupDangerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }

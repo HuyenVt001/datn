@@ -223,7 +223,8 @@ object SampleData {
 
     // Settings hien thi trong app — dung chung nguon TINH voi runtime
     // (SettingDefaults) de preview khop that, khong lap danh sach.
-    val settingList: List<Setting> = SettingDefaults.defaults
+    // (2026-11-30) visible thay defaults: preview khong hien cac muc/nhom da an
+    val settingList: List<Setting> = SettingDefaults.visible
 
     // Sample notifications data
     @RequiresApi(Build.VERSION_CODES.O)

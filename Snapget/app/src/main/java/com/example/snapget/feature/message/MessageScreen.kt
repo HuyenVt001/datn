@@ -3,8 +3,11 @@ package com.example.snapget.feature.message
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -61,6 +66,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import coil3.compose.AsyncImage
 import com.example.snapget.core.common.LoadStatus
+import com.example.snapget.core.constants.MAX_GROUP_SIZE
+import com.example.snapget.core.constants.MAX_PINNED_CONVERSATIONS
 import com.example.snapget.core.designsystem.component.circle.Circle
 import com.example.snapget.core.designsystem.component.circle.ImageSetting
 import com.example.snapget.core.designsystem.component.common.CommonTopBar
@@ -78,6 +85,7 @@ import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.model.FriendUi
 import com.example.snapget.core.network.dto.ChatGroupDto
 import com.example.snapget.core.util.avatarOrDefault
+import com.example.snapget.feature.message.data.ChatTarget
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -99,6 +107,13 @@ fun MessageScreen(
     val groups by messageViewModel.groups.collectAsState()
     val friendsById by messageViewModel.friendsById.collectAsState()
     val sendError by messageViewModel.sendError.collectAsState()
+    // (2026-11-30) Ghim (toi da 4, nguoi + nhom) + tat thong bao
+    val pinned by messageViewModel.pinned.collectAsState()
+    val mutedUsers by messageViewModel.mutedUsers.collectAsState()
+    val myUid = messageViewModel.myUid
+    // Hoi thoai dang mo menu nhan giu (kem ten de hien tieu de sheet)
+    var actionFor by remember { mutableStateOf<Pair<ChatTarget, String>?>(null) }
+    var clearConfirmFor by remember { mutableStateOf<Pair<ChatTarget, String>?>(null) }
     val context = LocalContext.current
     val messenger = rememberMessenger()
 
@@ -109,6 +124,7 @@ fun MessageScreen(
     val reload: () -> Unit = {
         messageViewModel.loadConversations()
         messageViewModel.loadGroups()
+        messageViewModel.loadPrefs()
     }
     LaunchedEffect(Unit) { reload() }
 
@@ -180,6 +196,21 @@ fun MessageScreen(
                 onRefresh = reload,
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
             ) {
+                // (2026-11-30) Muc ghim tren cung (thu tu ghim) — phan con lai bo cac muc da ghim
+                val pinnedKeys = pinned.toSet()
+                val pinnedRows = pinned.mapNotNull { target ->
+                    when (target) {
+                        is ChatTarget.Group -> groups.find { it.groupId == target.id }?.let { PinnedRow.Group(it) }
+                        is ChatTarget.User -> conversations.find { it.counterpartId == target.id }?.let { PinnedRow.User(it) }
+                    }
+                }
+                val otherGroups = groups.filter { ChatTarget.Group(it.groupId) !in pinnedKeys }
+                val otherConversations = conversations.filter { ChatTarget.User(it.counterpartId) !in pinnedKeys }
+                val openGroup: (ChatGroupDto) -> Unit = { group ->
+                    navController.navigate("group_chat/${group.groupId}?name=" + Uri.encode(group.groupName))
+                }
+                val isGroupMuted: (ChatGroupDto) -> Boolean = { group -> myUid != null && myUid in group.mutedBy }
+
                 // Nhom chat truoc, roi den hoi thoai 1-1
                 LazyColumn(
                     modifier = Modifier
@@ -187,7 +218,31 @@ fun MessageScreen(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (groups.isNotEmpty()) {
+                    if (pinnedRows.isNotEmpty()) {
+                        item { SectionTitle("Pinned") }
+                        items(pinnedRows, key = { "pin-" + it.key }) { row ->
+                            when (row) {
+                                is PinnedRow.Group -> GroupItem(
+                                    group = row.group,
+                                    isPinned = true,
+                                    isMuted = isGroupMuted(row.group),
+                                    onClick = { openGroup(row.group) },
+                                    onLongClick = { actionFor = ChatTarget.Group(row.group.groupId) to row.group.groupName },
+                                )
+                                is PinnedRow.User -> ConversationItem(
+                                    conversation = row.conversation,
+                                    isPinned = true,
+                                    isMuted = row.conversation.counterpartId in mutedUsers,
+                                    onClick = { navController.navigate("chat/${row.conversation.counterpartId}") },
+                                    onLongClick = {
+                                        actionFor = ChatTarget.User(row.conversation.counterpartId) to row.conversation.name
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    if (otherGroups.isNotEmpty()) {
                         item {
                             Text(
                                 text = "Group chats",
@@ -196,15 +251,12 @@ fun MessageScreen(
                                 modifier = Modifier.padding(top = 8.dp),
                             )
                         }
-                        items(groups) { group ->
+                        items(otherGroups, key = { it.groupId }) { group ->
                             GroupItem(
                                 group = group,
-                                onClick = {
-                                    navController.navigate(
-                                        "group_chat/${group.groupId}?name=" +
-                                            Uri.encode(group.groupName),
-                                    )
-                                },
+                                isMuted = isGroupMuted(group),
+                                onClick = { openGroup(group) },
+                                onLongClick = { actionFor = ChatTarget.Group(group.groupId) to group.groupName },
                             )
                         }
                         item {
@@ -217,13 +269,15 @@ fun MessageScreen(
                         }
                     }
 
-                    itemsIndexed(conversations, key = { _, c -> c.counterpartId }) { index, conversation ->
+                    itemsIndexed(otherConversations, key = { _, c -> c.counterpartId }) { index, conversation ->
                         ConversationItem(
                             conversation = conversation,
                             modifier = Modifier.staggerEnter(index),
+                            isMuted = conversation.counterpartId in mutedUsers,
                             onClick = {
                                 navController.navigate("chat/${conversation.counterpartId}")
                             },
+                            onLongClick = { actionFor = ChatTarget.User(conversation.counterpartId) to conversation.name },
                         )
                     }
 
@@ -234,19 +288,112 @@ fun MessageScreen(
             }
         }
     }
+
+    actionFor?.let { (target, title) ->
+        val isPinned = target in pinned
+        val isMuted = when (target) {
+            is ChatTarget.User -> target.id in mutedUsers
+            is ChatTarget.Group -> groups.find { it.groupId == target.id }?.let { myUid != null && myUid in it.mutedBy } == true
+        }
+        ConversationActionsSheet(
+            title = title,
+            isPinned = isPinned,
+            isMuted = isMuted,
+            onTogglePin = {
+                actionFor = null
+                // Da du 4 -> bao ngay, khong goi server (server van chan neu lech)
+                if (!isPinned && pinned.size >= MAX_PINNED_CONVERSATIONS) {
+                    messenger.show("You can pin up to $MAX_PINNED_CONVERSATIONS chats. Unpin one first.")
+                } else {
+                    messageViewModel.setPinned(target, !isPinned)
+                }
+            },
+            onToggleMute = {
+                actionFor = null
+                messageViewModel.setConversationMuted(target, !isMuted)
+            },
+            onClearHistory = {
+                actionFor = null
+                clearConfirmFor = target to title
+            },
+            onDismiss = { actionFor = null },
+        )
+    }
+
+    clearConfirmFor?.let { (target, title) ->
+        ConfirmActionDialog(
+            title = "Delete chat history?",
+            text = "Messages in \"$title\" will be removed for you only. The other side will still see them.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                clearConfirmFor = null
+                messageViewModel.clearHistory(target, inOpenChat = false)
+            },
+            onDismiss = { clearConfirmFor = null },
+        )
+    }
+}
+
+/** 1 dong trong muc "Pinned": nhom hoac hoi thoai 1-1 (giu thu tu ghim). */
+private sealed interface PinnedRow {
+    val key: String
+
+    data class Group(val group: ChatGroupDto) : PinnedRow {
+        override val key: String get() = "g:" + group.groupId
+    }
+
+    data class User(val conversation: ConversationUi) : PinnedRow {
+        override val key: String get() = "u:" + conversation.counterpartId
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+/** Icon nho canh ten: 📌 da ghim · 🔕 da tat thong bao. */
+@Composable
+private fun ConversationBadges(isPinned: Boolean, isMuted: Boolean) {
+    if (isMuted) {
+        Icon(
+            imageVector = Icons.Outlined.NotificationsOff,
+            contentDescription = "Muted",
+            tint = SkinTheme.colors.textSecondary,
+            modifier = Modifier.size(14.dp),
+        )
+    }
+    if (isPinned) {
+        Icon(
+            imageVector = Icons.Outlined.PushPin,
+            contentDescription = "Pinned",
+            tint = SkinTheme.colors.textSecondary,
+            modifier = Modifier.size(14.dp),
+        )
+    }
 }
 
 /** 1 dong nhom chat: avatar nhom (icon nhom neu chua dat) + ten + so thanh vien. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GroupItem(
     group: ChatGroupDto,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    isPinned: Boolean = false,
+    isMuted: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            // (2026-11-30) Nhan giu -> menu Ghim / Tat thong bao / Xoa lich su
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -278,13 +425,20 @@ private fun GroupItem(
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = group.groupName,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = group.groupName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                ConversationBadges(isPinned = isPinned, isMuted = isMuted)
+            }
             Text(
                 text = "${group.memberIds.size} members",
                 style = MaterialTheme.typography.bodySmall,
@@ -307,6 +461,10 @@ private fun GroupItem(
 /**
  * Dialog tao nhom chat: dat ten + tick chon ban be (<=20 thanh vien
  * — server enforce, nguoi tao tu vao nhom).
+ *
+ * (2026-11-30) Gioi han chon [MAX_GROUP_SIZE] - 1 ban (nguoi tao chiem 1 cho) giong dialog
+ * Invite friends: truoc day chon duoc het 20 ban -> nhom 21 nguoi, bam Create moi bi server
+ * bao loi "at most 20 members".
  */
 @Composable
 private fun CreateGroupDialog(
@@ -316,6 +474,7 @@ private fun CreateGroupDialog(
 ) {
     var groupName by remember { mutableStateOf("") }
     val selected = remember { mutableStateListOf<String>() }
+    val maxPick = MAX_GROUP_SIZE - 1
 
     SkinAlertDialog(
         onDismissRequest = onDismiss,
@@ -334,7 +493,8 @@ private fun CreateGroupDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Pick members (${selected.size})",
+                    // +1 = chinh minh (nguoi tao tu vao nhom)
+                    text = "Pick members (${selected.size + 1}/$MAX_GROUP_SIZE including you)",
                     color = SkinTheme.colors.textSecondary,
                     style = MaterialTheme.typography.labelMedium,
                 )
@@ -347,23 +507,22 @@ private fun CreateGroupDialog(
                 }
                 LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
                     items(friends) { friend ->
+                        val checked = selected.contains(friend.id)
+                        val canSelectMore = selected.size < maxPick
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    if (selected.contains(friend.id)) {
-                                        selected.remove(friend.id)
-                                    } else {
-                                        selected.add(friend.id)
-                                    }
+                                .clickable(enabled = checked || canSelectMore) {
+                                    if (checked) selected.remove(friend.id) else selected.add(friend.id)
                                 }
                                 .padding(vertical = 4.dp),
                         ) {
                             Checkbox(
-                                checked = selected.contains(friend.id),
-                                onCheckedChange = { checked ->
-                                    if (checked) selected.add(friend.id) else selected.remove(friend.id)
+                                checked = checked,
+                                enabled = checked || canSelectMore,
+                                onCheckedChange = { isChecked ->
+                                    if (isChecked) selected.add(friend.id) else selected.remove(friend.id)
                                 },
                             )
                             Text(
@@ -394,21 +553,32 @@ private fun CreateGroupDialog(
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ConversationItem(
     conversation: ConversationUi,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    // (2026-11-30) Nhan giu -> menu Ghim / Tat thong bao / Xoa lich su
+    onLongClick: () -> Unit = {},
+    isPinned: Boolean = false,
+    isMuted: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.98f),
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interaction, pressedScale = 0.98f)
+            .clip(SkinTheme.shapes.input)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = SkinTheme.shapes.input,
-        onClick = onClick,
-        interactionSource = interaction,
     ) {
         Row(
             modifier = Modifier
@@ -449,6 +619,7 @@ fun ConversationItem(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    ConversationBadges(isPinned = isPinned, isMuted = isMuted)
 
                     Spacer(Modifier.weight(1f))
 

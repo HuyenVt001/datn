@@ -105,6 +105,26 @@ describe('Snapget API (e2e smoke)', () => {
     expect(res.body.success).toBe(false);
   });
 
+  it.each([
+    ['post', '/api/messages/m1/unsend'],
+    ['get', '/api/messages/prefs'],
+    ['post', '/api/messages/prefs/pins'],
+    ['get', '/api/messages/with/u1/search?q=hi'],
+    ['get', '/api/messages/with/u1/media'],
+    ['post', '/api/messages/with/u1/clear'],
+    ['patch', '/api/messages/with/u1/mute'],
+    ['get', '/api/messages/groups/g1/search?q=hi'],
+    ['get', '/api/messages/groups/g1/media'],
+    ['post', '/api/messages/groups/g1/clear'],
+    ['delete', '/api/messages/groups/g1'],
+  ] as const)(
+    '(2026-11-30) %s %s KHONG token: 401 (route nhan tin moi co guard)',
+    async (method, path) => {
+      const res = await request(app.getHttpServer())[method](path).expect(401);
+      expect(res.body.success).toBe(false);
+    },
+  );
+
   it('GET /api/topup/packages KHONG token: 401 (goi nap khong lo ra ngoai)', async () => {
     await request(app.getHttpServer()).get('/api/topup/packages').expect(401);
   });

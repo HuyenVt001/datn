@@ -229,6 +229,21 @@ object SettingDefaults {
         SettingIds.CHANGE_PHONE_NUMBER,
     )
 
+    /**
+     * Ca NHOM bi go khoi man Settings (user chot 2026-11-30) — section header cung bien mat
+     * vi SettingScreen chi ve header cho nhom con muc:
+     * - PRIVACY_SAFETY: Blocked Accounts / Account Visibility / Privacy Choices (chua lam, toan "Coming soon")
+     * - ABOUT: TikTok / Instagram / Twitter / Share / Rate / Terms / Privacy Policy.
+     *   Link moi van chia se o man Friends; Terms + Privacy van mo tu cuoi man Login.
+     */
+    private val hiddenTypes = setOf(
+        SettingType.PRIVACY_SAFETY,
+        SettingType.ABOUT,
+    )
+
     /** Danh sach thuc su hien thi tren man Settings. */
-    val visible: List<Setting> = defaults.filterNot { it.id in hiddenIds }
+    val visible: List<Setting> = defaults.filterNot { it.id in hiddenIds || it.type in hiddenTypes }
+
+    /** Setting [id] co dang hien tren man Settings khong. */
+    fun isVisible(id: String): Boolean = visible.any { it.id == id }
 }

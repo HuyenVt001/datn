@@ -16,7 +16,9 @@ import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { AddGroupMembersDto } from './dto/add-group-members.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { MuteGroupDto } from './dto/mute-group.dto';
+import { PinConversationDto } from './dto/pin-conversation.dto';
 import { ReactMessageDto } from './dto/react-message.dto';
+import { SearchMessagesDto } from './dto/search-messages.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { MessagesService } from './messages.service';
@@ -64,6 +66,76 @@ export class MessagesController {
     return this.messagesService.react(user.uid, messageId, dto.emoji);
   }
 
+  @Post(':id/unsend')
+  @ApiOperation({
+    summary: 'Unsend your own message within 5 minutes (everyone sees "Message unsent")',
+  })
+  async unsend(@CurrentUser() user: AuthUser, @Param('id') messageId: string) {
+    const message = await this.messagesService.unsend(user.uid, messageId);
+    return { message: 'Message unsent.', data: message };
+  }
+
+  // ==== Cai dat hoi thoai rieng (ghim / tat thong bao 1-1) — 2026-11-30 ====
+
+  @Get('prefs')
+  @ApiOperation({ summary: 'Your pinned chats (max 4) + 1-1 chats you muted' })
+  getPrefs(@CurrentUser() user: AuthUser) {
+    return this.messagesService.getPrefs(user.uid);
+  }
+
+  @Post('prefs/pins')
+  @ApiOperation({ summary: 'Pin / unpin a 1-1 or group chat at the top (max 4)' })
+  async setPinned(@CurrentUser() user: AuthUser, @Body() dto: PinConversationDto) {
+    const result = await this.messagesService.setPinned(user.uid, dto);
+    return { message: dto.pinned ? 'Chat pinned.' : 'Chat unpinned.', data: result };
+  }
+
+  // ==== Thao tac tren hoi thoai 1-1 (2026-11-30) ====
+
+  @Get('with/:friendUid/search')
+  @ApiOperation({ summary: 'Search text messages in a 1-1 chat (case/accent-insensitive)' })
+  searchThread(
+    @CurrentUser() user: AuthUser,
+    @Param('friendUid') friendUid: string,
+    @Query() query: SearchMessagesDto,
+  ) {
+    return this.messagesService.searchConversation(
+      user.uid,
+      { type: 'USER', id: friendUid },
+      query.q,
+    );
+  }
+
+  @Get('with/:friendUid/media')
+  @ApiOperation({ summary: 'Photos/videos in a 1-1 chat (newest first)' })
+  threadMedia(@CurrentUser() user: AuthUser, @Param('friendUid') friendUid: string) {
+    return this.messagesService.listConversationMedia(user.uid, { type: 'USER', id: friendUid });
+  }
+
+  @Post('with/:friendUid/clear')
+  @ApiOperation({ summary: 'Delete chat history for yourself only (the other person keeps it)' })
+  async clearThread(@CurrentUser() user: AuthUser, @Param('friendUid') friendUid: string) {
+    const result = await this.messagesService.clearHistory(user.uid, {
+      type: 'USER',
+      id: friendUid,
+    });
+    return { message: 'Chat history deleted.', data: result };
+  }
+
+  @Patch('with/:friendUid/mute')
+  @ApiOperation({ summary: 'Mute/unmute notifications of a 1-1 chat for yourself' })
+  async muteThread(
+    @CurrentUser() user: AuthUser,
+    @Param('friendUid') friendUid: string,
+    @Body() dto: MuteGroupDto,
+  ) {
+    const result = await this.messagesService.setUserMuted(user.uid, friendUid, dto.muted);
+    return {
+      message: dto.muted ? 'Notifications muted.' : 'Notifications unmuted.',
+      data: result,
+    };
+  }
+
   @Patch(':id/seen')
   @ApiOperation({ summary: 'Mark a message as seen (recipient only)' })
   async markSeen(@CurrentUser() user: AuthUser, @Param('id') messageId: string) {
@@ -92,6 +164,43 @@ export class MessagesController {
     @Query() pagination: PaginationDto,
   ) {
     return this.messagesService.getGroupThread(user.uid, groupId, pagination);
+  }
+
+  @Get('groups/:groupId/search')
+  @ApiOperation({ summary: 'Search text messages in a group chat (members only)' })
+  searchGroup(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Query() query: SearchMessagesDto,
+  ) {
+    return this.messagesService.searchConversation(
+      user.uid,
+      { type: 'GROUP', id: groupId },
+      query.q,
+    );
+  }
+
+  @Get('groups/:groupId/media')
+  @ApiOperation({ summary: 'Photos/videos in a group chat (members only, newest first)' })
+  groupMedia(@CurrentUser() user: AuthUser, @Param('groupId') groupId: string) {
+    return this.messagesService.listConversationMedia(user.uid, { type: 'GROUP', id: groupId });
+  }
+
+  @Post('groups/:groupId/clear')
+  @ApiOperation({ summary: 'Delete group chat history for yourself only' })
+  async clearGroup(@CurrentUser() user: AuthUser, @Param('groupId') groupId: string) {
+    const result = await this.messagesService.clearHistory(user.uid, {
+      type: 'GROUP',
+      id: groupId,
+    });
+    return { message: 'Chat history deleted.', data: result };
+  }
+
+  @Delete('groups/:groupId')
+  @ApiOperation({ summary: 'Delete a group chat and all its messages (group creator only)' })
+  async deleteGroup(@CurrentUser() user: AuthUser, @Param('groupId') groupId: string) {
+    await this.messagesService.deleteGroup(user.uid, groupId);
+    return { message: 'Group deleted.', data: { groupId } };
   }
 
   @Get('groups/:groupId/detail')

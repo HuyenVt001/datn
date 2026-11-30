@@ -225,14 +225,19 @@ class AuthRepository @Inject constructor(
 
     /**
      * Send a password reset email.
+     *
+     * (2026-11-30) NEM exception thay vi tra `false`: truoc day moi loi (mat mang, gui qua
+     * nhieu lan, email sai dinh dang...) deu bi nuot thanh `false` -> UI chi biet bao
+     * "Failed to send password reset". Gio AuthViewModel map exception ra cau cu the.
      */
-    suspend fun resetPassword(email: String): Boolean = try {
+    suspend fun resetPassword(email: String) {
         Log.d(tag, "Sending password reset email")
-        auth.sendPasswordResetEmail(email).await()
-        true
-    } catch (e: Exception) {
-        Log.e(tag, "Password reset failed: ${e.message}", e)
-        false
+        try {
+            auth.sendPasswordResetEmail(email).await()
+        } catch (e: Exception) {
+            Log.e(tag, "Password reset failed: ${e.message}", e)
+            throw e
+        }
     }
 
     /**

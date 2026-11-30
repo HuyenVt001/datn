@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +45,7 @@ import com.example.snapget.core.designsystem.component.celebration.StreakCelebra
 import com.example.snapget.core.designsystem.component.common.CommonTopBar
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.input.InputCaptionPill
+import com.example.snapget.core.designsystem.component.layout.KeyboardAwareColumn
 import com.example.snapget.core.designsystem.component.list.FriendList
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheet
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheetData
@@ -212,7 +212,9 @@ fun SubmitPhotoScreen(
             )
         }
 
-        Column(
+        // (2026-11-30) Go caption -> ban phim day noi dung len (anh + o caption hien tren ban phim,
+        // cuon duoc); dong ban phim -> SpaceEvenly nhu cu
+        KeyboardAwareColumn(
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
