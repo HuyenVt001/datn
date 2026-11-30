@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -77,6 +75,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.example.snapget.R
 import com.example.snapget.core.designsystem.component.button.ChunkyButton
+import com.example.snapget.core.designsystem.component.layout.KeyboardAwareColumn
 import com.example.snapget.core.designsystem.feedback.rememberFeedback
 import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.model.auth.AuthState
@@ -190,7 +189,6 @@ fun LoginScreenContent(
     var passwordVisible by rememberSaveable { mutableStateOf(uiState.passwordVisible) }
 
     val focusManager = LocalFocusManager.current
-    val scrollState = rememberScrollState()
 
     // ---- Validate phia client (them 2026-07-28) ----
     // Truoc day chi kiem tra isNotBlank(): go thieu dau @ hay thua khoang trang
@@ -272,11 +270,12 @@ fun LoginScreenContent(
                     ),
                 ),
         ) {
-            Column(
+            // (2026-11-30) Ban phim mo -> form co len tren ban phim + cuon duoc, o dang go tu hien
+            // (truoc: verticalScroll nhung KHONG imePadding -> ban phim che o mat khau + nut Sign in)
+            KeyboardAwareColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp)
-                    .verticalScroll(scrollState),
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {

@@ -1,6 +1,7 @@
 package com.example.snapget.feature.message
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +56,7 @@ import com.example.snapget.core.designsystem.skin.SkinLoading
 import com.example.snapget.core.designsystem.skin.skinChatWallpaper
 import com.example.snapget.core.network.dto.MessageDto
 import com.example.snapget.core.util.copyUriToCacheFile
+import com.example.snapget.feature.message.data.ChatTarget
 import kotlinx.coroutines.delay
 
 /**
@@ -98,6 +102,28 @@ fun GroupChatScreen(
 
     // Tin nhan dang duoc TRICH DAN de reply (thanh "Replying to" tren o nhap)
     var replyTarget by remember { mutableStateOf<MessageDto?>(null) }
+
+    // ==== (2026-11-30) Tim kiem / xem anh / thu hoi (xoa lich su + xoa nhom nam trong sheet cai dat) ====
+    val target = remember(groupId) { ChatTarget.Group(groupId) }
+    var searchMode by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val searchResults by messageViewModel.searchResults.collectAsState()
+    val searchStatus by messageViewModel.searchStatus.collectAsState()
+    val jumpTo by messageViewModel.jumpTo.collectAsState()
+    val jumping by messageViewModel.jumping.collectAsState()
+    var highlightedId by remember { mutableStateOf<String?>(null) }
+    var showGallery by remember { mutableStateOf(false) }
+    val media by messageViewModel.media.collectAsState()
+    val mediaStatus by messageViewModel.mediaStatus.collectAsState()
+    var unsendTarget by remember { mutableStateOf<MessageDto?>(null) }
+    val closeSearch: () -> Unit = {
+        searchMode = false
+        searchQuery = ""
+        messageViewModel.clearSearch()
+    }
+    val senderNameOf: (String) -> String = { uid ->
+        if (uid == myUid) "You" else friendsById[uid]?.name ?: "Snapget user"
+    }
 
     // Chon anh tu thu vien -> upload -> gui tin PHOTO vao nhom
     val photoPicker = rememberLauncherForActivityResult(
@@ -155,7 +181,27 @@ fun GroupChatScreen(
         }
     }
 
-    AutoScrollToBottom(listState = listState, itemCount = thread.size)
+    AutoScrollToBottom(listState = listState, itemCount = thread.size, newestKey = thread.lastOrNull()?.messageId)
+    // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
+    ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
+
+    BackHandler(enabled = searchMode, onBack = closeSearch)
+
+    LaunchedEffect(jumpTo) {
+        val id = jumpTo ?: return@LaunchedEffect
+        val index = messageViewModel.thread.value.indexOfFirst { it.messageId == id }
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+            highlightedId = id
+        }
+        messageViewModel.consumeJump()
+    }
+    LaunchedEffect(highlightedId) {
+        if (highlightedId != null) {
+            delay(2000)
+            highlightedId = null
+        }
+    }
 
     Scaffold(
         // Skin v2: nen trong suot -> thay backdrop cua skin (Navigation.kt)
@@ -164,46 +210,74 @@ fun GroupChatScreen(
         // Skin v2: hoa van particle + lop diu nen, ve TRUOC imePadding de phu ca man
         modifier = Modifier.skinChatWallpaper().imePadding(),
         topBar = {
-            GroupChatTopBar(
-                navController = navController,
-                // Ten tu detail (cap nhat ngay sau khi doi ten); nav arg lam fallback
-                groupName = groupDetail?.groupName ?: groupName,
-                groupAvatar = groupDetail?.avatar,
-                memberCount = groupDetail?.memberIds?.size,
-                onSettingsClick = {
-                    // Refresh detail truoc khi mo sheet (thanh vien co the vua doi)
-                    messageViewModel.loadGroupDetail(groupId)
-                    showGroupSettings = true
-                },
-            )
+            if (searchMode) {
+                ChatSearchTopBar(
+                    query = searchQuery,
+                    onQueryChange = {
+                        searchQuery = it
+                        messageViewModel.search(target, it)
+                    },
+                    onClose = closeSearch,
+                )
+            } else {
+                GroupChatTopBar(
+                    navController = navController,
+                    // Ten tu detail (cap nhat ngay sau khi doi ten); nav arg lam fallback
+                    groupName = groupDetail?.groupName ?: groupName,
+                    groupAvatar = groupDetail?.avatar,
+                    memberCount = groupDetail?.memberIds?.size,
+                    onSettingsClick = {
+                        // Refresh detail truoc khi mo sheet (thanh vien co the vua doi)
+                        messageViewModel.loadGroupDetail(groupId)
+                        showGroupSettings = true
+                    },
+                    onSearchClick = { searchMode = true },
+                    onGalleryClick = {
+                        showGallery = true
+                        messageViewModel.loadMedia(target)
+                    },
+                )
+            }
         },
         bottomBar = {
-            ChatInputPill(
-                messageText = messageText,
-                onTextChange = { messageText = it },
-                onSend = {
-                    messageViewModel.sendGroupMessage(
-                        groupId,
-                        messageText,
-                        replyToId = replyTarget?.messageId,
-                    )
-                    messageText = ""
-                    replyTarget = null
-                },
-                modifier = Modifier.padding(bottom = 15.dp),
-                onPhotoClick = { photoPicker.launch("image/*") },
-                onStickerSend = { url ->
-                    messageViewModel.sendGroupMessage(groupId, url, messageType = "STICKER")
-                },
-                voiceRecorder = voiceRecorder,
-                isSendingMedia = sendingMedia,
-                replyingTo = replyTarget,
-                replyingToName = when {
-                    replyTarget?.senderId == myUid -> "yourself"
-                    else -> replyTarget?.let { friendsById[it.senderId]?.name } ?: "Snapget user"
-                },
-                onCancelReply = { replyTarget = null },
-            )
+            if (!searchMode) {
+                ChatInputPill(
+                    messageText = messageText,
+                    onTextChange = { messageText = it },
+                    onSend = {
+                        val draft = messageText
+                        val draftReply = replyTarget
+                        messageViewModel.sendGroupMessage(
+                            groupId,
+                            messageText,
+                            replyToId = replyTarget?.messageId,
+                            // (2026-11-30) Gui loi -> tra lai chu + reply nhu chat 1-1 (neu chua go gi moi).
+                            // Truoc day o nhap bi xoa ngay, gui loi la mat chu.
+                            onFailed = {
+                                if (messageText.isEmpty()) {
+                                    messageText = draft
+                                    replyTarget = draftReply
+                                }
+                            },
+                        )
+                        messageText = ""
+                        replyTarget = null
+                    },
+                    modifier = Modifier.padding(bottom = 15.dp),
+                    onPhotoClick = { photoPicker.launch("image/*") },
+                    onStickerSend = { url ->
+                        messageViewModel.sendGroupMessage(groupId, url, messageType = "STICKER")
+                    },
+                    voiceRecorder = voiceRecorder,
+                    isSendingMedia = sendingMedia,
+                    replyingTo = replyTarget,
+                    replyingToName = when {
+                        replyTarget?.senderId == myUid -> "yourself"
+                        else -> replyTarget?.let { friendsById[it.senderId]?.name } ?: "Snapget user"
+                    },
+                    onCancelReply = { replyTarget = null },
+                )
+            }
         },
     ) { paddingValues ->
         Box(
@@ -295,13 +369,64 @@ fun GroupChatScreen(
                                         replyTarget = message
                                         selectedMessageId = null
                                     },
+                                    onUnsendClick = if (canUnsend(message, myUid, System.currentTimeMillis())) {
+                                        {
+                                            unsendTarget = message
+                                            selectedMessageId = null
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    isHighlighted = highlightedId == message.messageId,
                                 )
                             }
                         }
                     }
                 }
             }
+
+            if (jumping) {
+                SkinLoading(modifier = Modifier.align(Alignment.Center), size = 36.dp)
+            }
+
+            if (searchMode) {
+                SearchResultsPanel(
+                    query = searchQuery,
+                    status = searchStatus,
+                    results = searchResults,
+                    senderName = senderNameOf,
+                    onPick = { hit ->
+                        closeSearch()
+                        messageViewModel.jumpToMessage(target, hit.message.messageId, hit.indexFromEnd)
+                    },
+                )
+            }
         }
+    }
+
+    if (showGallery) {
+        MediaGallerySheet(
+            status = mediaStatus,
+            items = media,
+            onOpen = { item ->
+                showGallery = false
+                viewerMedia = item.url to item.isVideo
+            },
+            onDismiss = { showGallery = false },
+        )
+    }
+
+    unsendTarget?.let { message ->
+        ConfirmActionDialog(
+            title = "Unsend message?",
+            text = "This message will be removed for everyone in the group.",
+            confirmLabel = "Unsend",
+            onConfirm = {
+                unsendTarget = null
+                messageViewModel.unsendMessage(message.messageId)
+            },
+            onDismiss = { unsendTarget = null },
+        )
     }
 
     // Xem anh/video full-screen (khong bi crop vuong nhu trong bubble)
@@ -337,6 +462,11 @@ fun GroupChatScreen(
                 },
                 onMuteChange = { muted -> messageViewModel.setGroupMuted(groupId, muted) },
                 onLeave = { messageViewModel.leaveGroup(groupId) },
+                onClearHistory = {
+                    showGroupSettings = false
+                    messageViewModel.clearHistory(target, inOpenChat = true)
+                },
+                onDeleteGroup = { messageViewModel.deleteGroup(groupId) },
                 onDismiss = { showGroupSettings = false },
             )
         }
@@ -351,6 +481,8 @@ private fun GroupChatTopBar(
     groupAvatar: String? = null,
     memberCount: Int? = null,
     onSettingsClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
+    onGalleryClick: () -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -382,6 +514,13 @@ private fun GroupChatTopBar(
             }
         },
         actions = {
+            // (2026-11-30) Tim kiem + anh da gui (xoa lich su / xoa nhom nam trong sheet cai dat)
+            IconButton(onClick = onSearchClick) {
+                Icon(imageVector = Icons.Outlined.Search, contentDescription = "Search in chat")
+            }
+            IconButton(onClick = onGalleryClick) {
+                Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = "Photos and videos")
+            }
             // ⋯ mo sheet cai dat nhom (doi ten/avatar, thanh vien, mute, roi nhom)
             IconButton(onClick = onSettingsClick) {
                 Icon(

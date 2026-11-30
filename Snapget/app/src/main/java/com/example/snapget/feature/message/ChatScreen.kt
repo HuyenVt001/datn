@@ -1,9 +1,11 @@
 package com.example.snapget.feature.message
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,13 +14,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,12 +41,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,6 +107,7 @@ import com.example.snapget.core.network.dto.MessageDto
 import com.example.snapget.core.util.avatarOrDefault
 import com.example.snapget.core.util.copyUriToCacheFile
 import com.example.snapget.core.util.takeFirstNameOfUser
+import com.example.snapget.feature.message.data.ChatTarget
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
@@ -138,6 +152,26 @@ fun ChatScreen(
     // Tin nhan dang duoc TRICH DAN de reply (thanh "Replying to" tren o nhap)
     var replyTarget by remember { mutableStateOf<MessageDto?>(null) }
 
+    // ==== (2026-11-30) Tim kiem / xem anh / xoa lich su / thu hoi ====
+    val target = remember(recipientId) { ChatTarget.User(recipientId) }
+    var searchMode by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val searchResults by messageViewModel.searchResults.collectAsState()
+    val searchStatus by messageViewModel.searchStatus.collectAsState()
+    val jumpTo by messageViewModel.jumpTo.collectAsState()
+    val jumping by messageViewModel.jumping.collectAsState()
+    var highlightedId by remember { mutableStateOf<String?>(null) }
+    var showGallery by remember { mutableStateOf(false) }
+    val media by messageViewModel.media.collectAsState()
+    val mediaStatus by messageViewModel.mediaStatus.collectAsState()
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var unsendTarget by remember { mutableStateOf<MessageDto?>(null) }
+    val closeSearch: () -> Unit = {
+        searchMode = false
+        searchQuery = ""
+        messageViewModel.clearSearch()
+    }
+
     // Chon anh tu thu vien -> upload -> gui tin PHOTO
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -176,7 +210,29 @@ fun ChatScreen(
     }
 
     // Scroll to bottom when new messages arrive
-    AutoScrollToBottom(listState = listState, itemCount = thread.size)
+    AutoScrollToBottom(listState = listState, itemCount = thread.size, newestKey = thread.lastOrNull()?.messageId)
+    // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
+    ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
+
+    // Back khi dang tim kiem -> dong tim kiem (khong thoat man chat)
+    BackHandler(enabled = searchMode, onBack = closeSearch)
+
+    // Bam ket qua tim kiem -> VM tai du tin roi dat jumpTo -> cuon toi + lam noi bat
+    LaunchedEffect(jumpTo) {
+        val id = jumpTo ?: return@LaunchedEffect
+        val index = messageViewModel.thread.value.indexOfFirst { it.messageId == id }
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+            highlightedId = id
+        }
+        messageViewModel.consumeJump()
+    }
+    LaunchedEffect(highlightedId) {
+        if (highlightedId != null) {
+            delay(2000)
+            highlightedId = null
+        }
+    }
 
     Scaffold(
         // Skin v2: nen trong suot -> thay backdrop cua skin (Navigation.kt)
@@ -186,50 +242,70 @@ fun ChatScreen(
         // Skin v2: hoa van particle + lop diu nen, ve TRUOC imePadding de phu ca man
         modifier = Modifier.skinChatWallpaper().imePadding(),
         topBar = {
-            ChatTopBar(
-                navController = navController,
-                recipientId = recipientId,
-                recipientName = recipientName,
-                recipientAvatar = recipientAvatar,
-            )
+            if (searchMode) {
+                ChatSearchTopBar(
+                    query = searchQuery,
+                    onQueryChange = {
+                        searchQuery = it
+                        messageViewModel.search(target, it)
+                    },
+                    onClose = closeSearch,
+                )
+            } else {
+                ChatTopBar(
+                    navController = navController,
+                    recipientId = recipientId,
+                    recipientName = recipientName,
+                    recipientAvatar = recipientAvatar,
+                    onSearchClick = { searchMode = true },
+                    onGalleryClick = {
+                        showGallery = true
+                        messageViewModel.loadMedia(target)
+                    },
+                    onClearHistoryClick = { showClearConfirm = true },
+                )
+            }
         },
         bottomBar = {
-            ChatInputPill(
-                messageText = messageText,
-                onTextChange = { messageText = it },
-                onSend = {
-                    val draft = messageText
-                    val draftReply = replyTarget
-                    messageViewModel.sendMessage(
-                        recipientId,
-                        messageText,
-                        replyToId = replyTarget?.messageId,
-                        // Gui loi -> tra lai chu + reply (neu nguoi dung chua go gi moi)
-                        onFailed = {
-                            if (messageText.isEmpty()) {
-                                messageText = draft
-                                replyTarget = draftReply
-                            }
-                        },
-                    )
-                    messageText = ""
-                    replyTarget = null
-                },
-                modifier = Modifier.padding(bottom = 15.dp),
-                onPhotoClick = { photoPicker.launch("image/*") },
-                onStickerSend = { url ->
-                    messageViewModel.sendMessage(recipientId, url, messageType = "STICKER")
-                },
-                voiceRecorder = voiceRecorder,
-                isSendingMedia = sendingMedia,
-                replyingTo = replyTarget,
-                replyingToName = if (replyTarget?.senderId == myUid) {
-                    "yourself"
-                } else {
-                    takeFirstNameOfUser(recipientName)
-                },
-                onCancelReply = { replyTarget = null },
-            )
+            // Dang tim kiem -> an o nhap (giong Messenger), ket qua phu vung tin nhan
+            if (!searchMode) {
+                ChatInputPill(
+                    messageText = messageText,
+                    onTextChange = { messageText = it },
+                    onSend = {
+                        val draft = messageText
+                        val draftReply = replyTarget
+                        messageViewModel.sendMessage(
+                            recipientId,
+                            messageText,
+                            replyToId = replyTarget?.messageId,
+                            // Gui loi -> tra lai chu + reply (neu nguoi dung chua go gi moi)
+                            onFailed = {
+                                if (messageText.isEmpty()) {
+                                    messageText = draft
+                                    replyTarget = draftReply
+                                }
+                            },
+                        )
+                        messageText = ""
+                        replyTarget = null
+                    },
+                    modifier = Modifier.padding(bottom = 15.dp),
+                    onPhotoClick = { photoPicker.launch("image/*") },
+                    onStickerSend = { url ->
+                        messageViewModel.sendMessage(recipientId, url, messageType = "STICKER")
+                    },
+                    voiceRecorder = voiceRecorder,
+                    isSendingMedia = sendingMedia,
+                    replyingTo = replyTarget,
+                    replyingToName = if (replyTarget?.senderId == myUid) {
+                        "yourself"
+                    } else {
+                        takeFirstNameOfUser(recipientName)
+                    },
+                    onCancelReply = { replyTarget = null },
+                )
+            }
         },
     ) { paddingValues ->
         Box(
@@ -314,13 +390,80 @@ fun ChatScreen(
                                         replyTarget = message
                                         selectedMessageId = null
                                     },
+                                    onUnsendClick = if (canUnsend(message, myUid, System.currentTimeMillis())) {
+                                        {
+                                            unsendTarget = message
+                                            selectedMessageId = null
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    isHighlighted = highlightedId == message.messageId,
                                 )
                             }
                         }
                     }
                 }
             }
+
+            // Dang tai tin cu de nhay toi ket qua tim kiem
+            if (jumping) {
+                SkinLoading(modifier = Modifier.align(Alignment.Center), size = 36.dp)
+            }
+
+            // Ket qua tim kiem phu len vung tin nhan
+            if (searchMode) {
+                SearchResultsPanel(
+                    query = searchQuery,
+                    status = searchStatus,
+                    results = searchResults,
+                    senderName = { uid -> if (uid == myUid) "You" else recipientName },
+                    onPick = { hit ->
+                        closeSearch()
+                        messageViewModel.jumpToMessage(target, hit.message.messageId, hit.indexFromEnd)
+                    },
+                )
+            }
         }
+    }
+
+    if (showGallery) {
+        MediaGallerySheet(
+            status = mediaStatus,
+            items = media,
+            onOpen = { item ->
+                showGallery = false
+                viewerMedia = item.url to item.isVideo
+            },
+            onDismiss = { showGallery = false },
+        )
+    }
+
+    if (showClearConfirm) {
+        ConfirmActionDialog(
+            title = "Delete chat history?",
+            text = "Messages in this chat will be removed for you only. " +
+                "${takeFirstNameOfUser(recipientName)} will still see them.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                showClearConfirm = false
+                messageViewModel.clearHistory(target, inOpenChat = true)
+            },
+            onDismiss = { showClearConfirm = false },
+        )
+    }
+
+    unsendTarget?.let { message ->
+        ConfirmActionDialog(
+            title = "Unsend message?",
+            text = "This message will be removed for everyone in the chat.",
+            confirmLabel = "Unsend",
+            onConfirm = {
+                unsendTarget = null
+                messageViewModel.unsendMessage(message.messageId)
+            },
+            onDismiss = { unsendTarget = null },
+        )
     }
 
     // Xem anh/video full-screen (khong bi crop vuong nhu trong bubble)
@@ -352,18 +495,45 @@ internal val ChatTouchTarget = 44.dp
  * Tu cuon xuong tin moi NHAT — chi khi lan dau tai hoac nguoi dung DANG o gan cuoi.
  * (2026-11-15) Truoc day polling 5s co tin moi la giat ve day du nguoi dung dang keo
  * len doc tin cu.
+ * (2026-11-30) Kich hoat theo [newestKey] (id tin MOI NHAT) thay vi so luong tin: nhay toi ket
+ * qua tim kiem se tai them tin CU vao dau list — dem so luong thi tuong co tin moi va keo ve day.
  */
 @Composable
-internal fun AutoScrollToBottom(listState: LazyListState, itemCount: Int) {
+internal fun AutoScrollToBottom(listState: LazyListState, itemCount: Int, newestKey: String?) {
     var previousCount by remember { mutableIntStateOf(0) }
-    LaunchedEffect(itemCount) {
-        if (itemCount == 0) return@LaunchedEffect
+    LaunchedEffect(newestKey) {
+        if (itemCount == 0 || newestKey == null) return@LaunchedEffect
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
         val wasNearBottom = previousCount == 0 || lastVisible >= previousCount - 2
         if (wasNearBottom) listState.animateScrollToItem(itemCount - 1)
         previousCount = itemCount
     }
+    // Cap nhat moc dem khi list doi ma tin moi nhat giu nguyen (vd tai them tin cu)
+    LaunchedEffect(itemCount) { if (previousCount != 0) previousCount = itemCount }
 }
+
+/**
+ * (2026-11-30) Ban phim mo -> vung tin nhan co lai (imePadding) nhung LazyColumn giu tin DAU
+ * man hinh, nen tin moi nhat bi day xuong duoi ban phim. Neu luc mo ban phim nguoi dung dang o
+ * cuoi hoi thoai -> cho ban phim truot len xong roi cuon ve tin moi nhat. Dang doc tin cu thi
+ * khong dung vao.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ScrollToBottomWhenKeyboardOpens(listState: LazyListState, itemCount: Int) {
+    val imeVisible = WindowInsets.isImeVisible
+    LaunchedEffect(imeVisible) {
+        if (!imeVisible || itemCount == 0) return@LaunchedEffect
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        if (lastVisible >= itemCount - 2) {
+            delay(KEYBOARD_ANIMATION_MS)
+            listState.animateScrollToItem(itemCount - 1)
+        }
+    }
+}
+
+/** Thoi gian ban phim truot len (xap xi animation IME cua Android). */
+private const val KEYBOARD_ANIMATION_MS = 250L
 
 // Helper function to determine if avatar should be shown
 internal fun shouldShowAvatar(
@@ -400,6 +570,9 @@ fun ChatTopBar(
     recipientId: String,
     recipientName: String,
     recipientAvatar: String,
+    onSearchClick: () -> Unit = {},
+    onGalleryClick: () -> Unit = {},
+    onClearHistoryClick: () -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -437,12 +610,53 @@ fun ChatTopBar(
                 )
             }
         },
-        // Nut ⋮ "More options" DA XOA (2026-11-15): bam khong lam gi (nut chet)
+        // (2026-11-30) Tim kiem · Anh da gui · ⋮ (Xoa lich su) — nut ⋮ cu (2026-11-15) da xoa
+        // vi bam khong lam gi; nay co hanh dong that.
+        actions = { ChatTopBarActions(onSearchClick, onGalleryClick, onClearHistoryClick) },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surface,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     )
+}
+
+/** Nut tim kiem · anh da gui · menu ⋮ (Xoa lich su) tren top bar man chat (1-1 + nhom — 2026-11-30). */
+@Composable
+internal fun ChatTopBarActions(
+    onSearchClick: () -> Unit,
+    onGalleryClick: () -> Unit,
+    onClearHistoryClick: () -> Unit,
+    extraMenu: @Composable (closeMenu: () -> Unit) -> Unit = {},
+) {
+    IconButton(onClick = onSearchClick) {
+        Icon(imageVector = Icons.Outlined.Search, contentDescription = "Search in chat")
+    }
+    IconButton(onClick = onGalleryClick) {
+        Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = "Photos and videos")
+    }
+    Box {
+        var menuOpen by remember { mutableStateOf(false) }
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = "More options")
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            extraMenu { menuOpen = false }
+            DropdownMenuItem(
+                text = { Text(text = "Delete chat history", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onClearHistoryClick()
+                },
+            )
+        }
+    }
 }
 
 /**
@@ -704,6 +918,10 @@ fun MessageBubble(
     onReactClick: (() -> Unit)? = null,
     // Bam ↩ tren hang icon -> bat dau reply tin nay
     onReplyClick: (() -> Unit)? = null,
+    // (2026-11-30) Bam "thu hoi" tren hang icon — null = khong hien (khong phai tin minh / qua 5 phut)
+    onUnsendClick: (() -> Unit)? = null,
+    // (2026-11-30) Tin vua duoc nhay toi tu ket qua tim kiem -> nen accent mo trong chot lat
+    isHighlighted: Boolean = false,
 ) {
     val bubbleColor = if (isFromCurrentUser) {
         MaterialTheme.colorScheme.primary
@@ -735,8 +953,28 @@ fun MessageBubble(
         ?.format(DateTimeFormatter.ofPattern("HH:mm"))
         ?: "Now"
 
+    // (2026-11-30) Tin da thu hoi: bong bong vien mo, khong nhan giu / reaction / trich dan
+    if (message.unsent) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (isFromCurrentUser) Arrangement.End else Arrangement.Start,
+        ) {
+            if (!isFromCurrentUser) Spacer(modifier = Modifier.width(40.dp))
+            UnsentBubble(isFromCurrentUser = isFromCurrentUser, shape = bubbleShape)
+        }
+        return
+    }
+
+    val highlightColor by animateColorAsState(
+        targetValue = if (isHighlighted) SkinTheme.colors.accent.copy(alpha = 0.25f) else Color.Transparent,
+        label = "searchHighlight",
+    )
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            // background co shape (KHONG clip): khong cat khoi trich dan / reaction, khong tao layer moi cho moi tin
+            .background(highlightColor, SkinTheme.shapes.input),
         horizontalArrangement = if (isFromCurrentUser) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -745,6 +983,7 @@ fun MessageBubble(
             MessageActionRow(
                 onReactClick = onReactClick,
                 onReplyClick = onReplyClick,
+                onUnsendClick = onUnsendClick,
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .padding(end = 8.dp),
@@ -794,7 +1033,8 @@ fun MessageBubble(
             // Khoi TRICH DAN khi tin nay reply 1 tin khac (kieu Messenger):
             // tin goc mo/nho phia tren, bubble that duoc keo de nhe len duoi
             if (message.replyToId != null) {
-                val quoteType = message.replyToType ?: "TEXT"
+                // (2026-11-30) Tin goc da thu hoi -> trich dan dang chu "Message unsent"
+                val quoteType = if (message.replyToUnsent) "UNSENT" else (message.replyToType ?: "TEXT")
                 when (quoteType) {
                     // offset y+6: quote truot xuong duoi bubble (ve truoc = nam duoi)
                     // -> bubble that de nhe len, dung kieu overlap cua Messenger
@@ -818,8 +1058,10 @@ fun MessageBubble(
                     else -> Text(
                         text = when (quoteType) {
                             "VOICE" -> "🎤 Voice message"
+                            "UNSENT" -> "Message unsent"
                             else -> message.replyToContent.orEmpty()
                         },
+                        fontStyle = if (quoteType == "UNSENT") FontStyle.Italic else FontStyle.Normal,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -975,6 +1217,7 @@ fun MessageBubble(
             MessageActionRow(
                 onReactClick = onReactClick,
                 onReplyClick = onReplyClick,
+                onUnsendClick = null,
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .padding(start = 8.dp),
@@ -995,6 +1238,7 @@ fun MessageBubble(
 private fun MessageActionRow(
     onReactClick: (() -> Unit)?,
     onReplyClick: (() -> Unit)?,
+    onUnsendClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -1022,6 +1266,17 @@ private fun MessageActionRow(
                         imageVector = Icons.AutoMirrored.Outlined.Reply,
                         contentDescription = "Reply to message",
                         tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            // (2026-11-30) Thu hoi — chi tin cua minh trong 5 phut (man chat quyet dinh co truyen)
+            if (onUnsendClick != null) {
+                IconButton(onClick = onUnsendClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Undo,
+                        contentDescription = "Unsend message",
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp),
                     )
                 }

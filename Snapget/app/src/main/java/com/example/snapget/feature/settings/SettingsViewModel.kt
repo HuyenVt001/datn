@@ -51,7 +51,9 @@ class SettingsViewModel @Inject constructor(
     init {
         _settings.value = settingsPreferences.applyOverrides(SettingDefaults.visible)
         loadProfile()
-        reloadInviteLink()
+        // Chi tai link moi khi muc Share Snapget con hien (nhom About an tu 2026-11-30) —
+        // khong goi API thua moi lan mo Settings
+        if (SettingDefaults.isVisible(SettingIds.SHARE_SNAPGET)) reloadInviteLink()
     }
 
     private fun loadProfile() {

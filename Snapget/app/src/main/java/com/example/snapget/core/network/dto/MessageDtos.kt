@@ -26,6 +26,10 @@ data class MessageDto(
     val replyToType: String? = null,
     val replyToContent: String? = null,
     val replyToSenderId: String? = null,
+    // (2026-11-30) Tin da bi nguoi gui THU HOI — content rong, app ve "Message unsent"
+    val unsent: Boolean = false,
+    // (2026-11-30) Tin goc ma tin nay reply da bi thu hoi (replyToContent da bi xoa)
+    val replyToUnsent: Boolean = false,
 )
 
 /** 1 dong trong danh sach hoi thoai: tin moi nhat voi tung nguoi. */
@@ -103,4 +107,46 @@ data class AddGroupMembersRequest(
 /** Body PATCH /messages/groups/{id}/mute — bat/tat thong bao nhom cho rieng minh. */
 data class MuteGroupRequest(
     val muted: Boolean,
+)
+
+// ==== (2026-11-30) Thu hoi / tim kiem / xem anh / ghim / tat thong bao 1-1 / xoa lich su ====
+
+/** 1 hoi thoai ghim: type = USER (chat 1-1, id = uid ban) | GROUP (id = groupId). */
+data class PinnedConversationDto(
+    val type: String,
+    val id: String,
+)
+
+/** GET /messages/prefs — hoi thoai ghim (theo thu tu ghim, toi da 4) + uid da tat thong bao 1-1. */
+data class ChatPrefsDto(
+    val pinned: List<PinnedConversationDto> = emptyList(),
+    val mutedUsers: List<String> = emptyList(),
+)
+
+/** Body POST /messages/prefs/pins. */
+data class PinConversationRequest(
+    val type: String,
+    val id: String,
+    val pinned: Boolean,
+)
+
+/** Ket qua POST /messages/prefs/pins — danh sach ghim moi. */
+data class PinnedListDto(
+    val pinned: List<PinnedConversationDto> = emptyList(),
+)
+
+/** 1 ket qua tim kiem: tin khop + vi tri tinh tu CUOI thread (0 = tin moi nhat). */
+data class MessageSearchHitDto(
+    val message: MessageDto,
+    val indexFromEnd: Int,
+)
+
+/** 1 anh/video trong hoi thoai (GET .../media, moi nhat truoc). */
+data class ConversationMediaDto(
+    val messageId: String,
+    val url: String,
+    val isVideo: Boolean,
+    val senderId: String,
+    val sendTime: String,
+    val indexFromEnd: Int,
 )

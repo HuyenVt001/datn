@@ -28,6 +28,10 @@ export interface Message {
   replyToType?: MessageType;
   replyToContent?: string;
   replyToSenderId?: string;
+  /** (2026-11-30) Tin da bi nguoi gui THU HOI: content rong, khong con media/reaction — app hien "Message unsent". */
+  unsent?: boolean;
+  /** (2026-11-30) Tin GOC ma tin nay reply da bi thu hoi — replyToContent da bi xoa. */
+  replyToUnsent?: boolean;
 }
 
 /**
@@ -55,6 +59,41 @@ export interface GroupMemberSummary {
 /** Chi tiet nhom = nhom + ho so cong khai tung thanh vien. */
 export interface ChatGroupDetail extends ChatGroup {
   members: GroupMemberSummary[];
+}
+
+/** Khoa 1 hoi thoai trong chatPrefs: "u:<uid ban be>" (1-1) | "g:<groupId>" (nhom). */
+export type ConversationKey = `u:${string}` | `g:${string}`;
+
+/** Cai dat hoi thoai RIENG cua 1 user (collection chatPrefs, doc id = uid). */
+export interface ChatPrefs {
+  /** Hoi thoai ghim, theo thu tu ghim (cu -> moi), toi da MAX_PINNED_CONVERSATIONS. */
+  pinned: ConversationKey[];
+  /** uid ban be da tat thong bao chat 1-1 (nhom van dung chatGroups.mutedBy). */
+  mutedUsers: string[];
+  /** Moc "xoa lich su" theo hoi thoai: tin co sendTime <= moc nay bi an voi RIENG user nay. */
+  clearedAt: Record<string, string>;
+}
+
+/** 1 hoi thoai ghim tra ve cho app. */
+export interface PinnedConversation {
+  type: 'USER' | 'GROUP';
+  id: string;
+}
+
+/** 1 ket qua tim kiem: tin khop + vi tri tinh tu CUOI thread (0 = tin moi nhat) de app nhay toi. */
+export interface MessageSearchHit {
+  message: Message;
+  indexFromEnd: number;
+}
+
+/** 1 anh/video trong hoi thoai (tin PHOTO hoac media dinh kem tin reply bai dang). */
+export interface ConversationMediaItem {
+  messageId: string;
+  url: string;
+  isVideo: boolean;
+  senderId: string;
+  sendTime: string;
+  indexFromEnd: number;
 }
 
 /** 1 dong trong danh sach hoi thoai (tin nhan moi nhat voi tung nguoi). */
