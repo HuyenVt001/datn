@@ -1,7 +1,11 @@
-import type { AdminLoginResult } from '../types';
-import { post } from './client';
+import type { AdminMe } from '../types';
+import { get } from './client';
 
-/** Doi Firebase ID token lay JWT admin cua server. */
-export function adminLogin(idToken: string): Promise<AdminLoginResult> {
-  return post<AdminLoginResult>('/auth/admin/login', { idToken });
+/**
+ * Xac nhan tai khoan Firebase dang dang nhap co quyen admin (claim admin + chua bi khoa).
+ * Goi ngay sau signIn — server tra 401 neu khong phai admin. Thay POST /auth/admin/login cu
+ * (2026-11-30): server khong phat JWT nua, moi request gui thang Firebase ID token.
+ */
+export function fetchAdminMe(): Promise<AdminMe> {
+  return get<AdminMe>('/auth/admin/me');
 }

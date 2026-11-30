@@ -24,19 +24,19 @@ function friendlyError(err: unknown): string {
     case 'auth/network-request-failed':
       return 'Network error — check the connection to Firebase.';
     default:
-      // Loi tu server (adminLogin) da la tieng Viet
+      // Loi tu server (GET /auth/admin/me — vd khong co quyen admin) da la cau than thien
       return err instanceof Error ? err.message : 'Sign-in failed.';
   }
 }
 
 export function LoginPage() {
-  const { token, login } = useAuth();
+  const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
   const [loading, setLoading] = useState(false);
 
   // Da dang nhap roi thi khoi vao lai trang login
-  if (token) {
+  if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 

@@ -13,7 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@ne
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { AdminPurchasesDto } from './dto/admin-purchases.dto';
@@ -76,11 +76,11 @@ export class ShopController {
     );
   }
 
-  // ==== Luong ADMIN (JWT server) ====
+  // ==== Luong ADMIN (Firebase ID token + claim admin) ====
 
   @Get('items/admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] All items, including disabled ones' })
   listItemsAsAdmin() {
@@ -89,7 +89,7 @@ export class ShopController {
 
   @Get('history/admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] System-wide purchase history (filter by user / type / date)',
@@ -101,7 +101,7 @@ export class ShopController {
 
   @Post('items')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] List a new item (frame / skin / effect)',
@@ -120,7 +120,7 @@ export class ShopController {
 
   @Get('items/:id/owners')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] List users who own an item' })
   listItemOwners(@Param('id') itemId: string) {
@@ -129,7 +129,7 @@ export class ShopController {
 
   @Post('items/:id/grant/:uid')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] Gift an item to a user',
@@ -152,7 +152,7 @@ export class ShopController {
 
   @Patch('items/:id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Edit an item (name / price / image / on-off / order)' })
   async updateItem(
@@ -167,7 +167,7 @@ export class ShopController {
 
   @Delete('items/:id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] Remove an item from the Shop',

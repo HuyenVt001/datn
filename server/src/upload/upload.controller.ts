@@ -11,7 +11,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../common/decorators/roles.decorator';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { UploadService } from './upload.service';
@@ -52,11 +52,11 @@ export class UploadController {
     return this.doUpload(file);
   }
 
-  // ==== Luong ADMIN (JWT server) — upload anh khung tu trang admin ====
+  // ==== Luong ADMIN (Firebase ID token + claim admin) — upload anh khung tu trang admin ====
 
   @Post('admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')

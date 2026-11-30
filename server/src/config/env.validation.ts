@@ -13,10 +13,6 @@ export const envValidationSchema = Joi.object({
   FIREBASE_SERVICE_ACCOUNT: Joi.string().required(),
   FIREBASE_PROJECT_ID: Joi.string().optional().allow(''),
 
-  // JWT cho luong admin
-  JWT_SECRET: Joi.string().required(),
-  JWT_EXPIRES_IN: Joi.string().default('1d'),
-
   // Cloudinary (co the de trong o giai doan dau)
   CLOUDINARY_CLOUD_NAME: Joi.string().optional().allow(''),
   CLOUDINARY_API_KEY: Joi.string().optional().allow(''),

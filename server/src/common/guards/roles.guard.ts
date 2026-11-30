@@ -6,8 +6,8 @@ import { AuthUser } from '../decorators/current-user.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
 /**
- * Kiem tra role sau khi da xac thuc. Dung sau AdminJwtGuard/FirebaseAuthGuard.
- * admin xac dinh qua Firebase custom claims { admin: true } hoac role trong JWT admin.
+ * Kiem tra role sau khi da xac thuc. Dung sau FirebaseAdminGuard/FirebaseAuthGuard.
+ * admin xac dinh qua Firebase custom claims { admin: true } (guard truoc da gan user.admin).
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -24,7 +24,7 @@ export class RolesGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     const user = request.user;
-    const isAdmin = user?.admin === true || user?.role === 'admin';
+    const isAdmin = user?.admin === true;
 
     if (required.includes('admin') && !isAdmin) {
       throw new ForbiddenException("You don't have permission to access this feature.");

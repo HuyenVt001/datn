@@ -25,7 +25,7 @@ import { AuditService } from '../audit/audit.service';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { AdminJwtGuard } from '../common/guards/admin-jwt.guard';
+import { FirebaseAdminGuard } from '../common/guards/firebase-admin.guard';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { AdminTopupsDto } from './dto/admin-topups.dto';
@@ -140,11 +140,11 @@ export class TopupController {
     sendClosePage(res, 'Payment cancelled', 'You were not charged.');
   }
 
-  // ==== Luong ADMIN (JWT server) ====
+  // ==== Luong ADMIN (Firebase ID token + claim admin) ====
 
   @Get('packages/admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] All top-up packages, including disabled ones' })
   listPackagesAsAdmin() {
@@ -153,7 +153,7 @@ export class TopupController {
 
   @Get('history/admin')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] System-wide top-up history + revenue stats',
@@ -165,7 +165,7 @@ export class TopupController {
 
   @Post('packages')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Add a top-up package' })
   async createPackage(@CurrentUser() actor: AuthUser, @Body() dto: CreateTopupPackageDto) {
@@ -179,7 +179,7 @@ export class TopupController {
 
   @Patch('packages/:id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] Edit a top-up package',
@@ -198,7 +198,7 @@ export class TopupController {
 
   @Delete('packages/:id')
   @ApiBearerAuth('admin')
-  @UseGuards(AdminJwtGuard, RolesGuard)
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({
     summary: '[Admin] Delete a top-up package',

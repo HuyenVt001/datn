@@ -67,21 +67,32 @@ describe('Snapget API (e2e smoke)', () => {
     await request(app.getHttpServer()).get('/api/admin/logs').expect(401);
   });
 
-  it('POST /api/auth/admin/login body rong: 400 validation + envelope loi', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/api/auth/admin/login')
-      .send({})
-      .expect(400);
+  it('GET /api/auth/admin/me KHONG token: 401 + envelope loi', async () => {
+    const res = await request(app.getHttpServer()).get('/api/auth/admin/me').expect(401);
     expect(res.body.success).toBe(false);
-    expect(res.body.statusCode).toBe(400);
+    expect(res.body.statusCode).toBe(401);
   });
 
-  it('POST /api/auth/admin/login token rac: 401', async () => {
+  it('GET /api/auth/admin/me token rac: 401', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/auth/admin/login')
-      .send({ idToken: 'khong-phai-token' })
+      .get('/api/auth/admin/me')
+      .set('Authorization', 'Bearer khong-phai-token')
       .expect(401);
     expect(res.body.success).toBe(false);
+  });
+
+  it('GET /api/admin/users token rac: 401 (route admin verify Firebase ID token)', async () => {
+    await request(app.getHttpServer())
+      .get('/api/admin/users')
+      .set('Authorization', 'Bearer khong-phai-token')
+      .expect(401);
+  });
+
+  it('POST /api/auth/admin/login da bo (2026-11-30): 404', async () => {
+    await request(app.getHttpServer())
+      .post('/api/auth/admin/login')
+      .send({ idToken: 'x' })
+      .expect(404);
   });
 
   it('POST /api/topup/webhook chu ky rac: 401, KHONG cong tien', async () => {

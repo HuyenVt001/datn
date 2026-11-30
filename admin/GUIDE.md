@@ -5,11 +5,11 @@
 
 > ## 🔐 RULE BẮT BUỘC — SECURITY.md
 > **Mọi thay đổi liên quan BẢO MẬT phải cập nhật [`../SECURITY.md`](../SECURITY.md) NGAY trong cùng lần sửa** (song song với GUIDE này).
-> Tính là thay đổi bảo mật: luồng đăng nhập admin & nơi lưu JWT, `RequireAuth`/bảo vệ route, interceptor gắn token và xử lý 401/403, render dữ liệu người dùng (XSS, `href`/`src` do user kiểm soát), security headers & CSP trong `firebase.json`, biến `VITE_*` và `.gitignore`, thêm chức năng quản trị mới (khóa user, cấp quyền, xóa nội dung).
+> Tính là thay đổi bảo mật: luồng đăng nhập admin & nơi lưu phiên/token, `RequireAuth`/bảo vệ route, interceptor gắn token và xử lý 401/403, render dữ liệu người dùng (XSS, `href`/`src` do user kiểm soát), security headers & CSP trong `firebase.json`, biến `VITE_*` và `.gitignore`, thêm chức năng quản trị mới (khóa user, cấp quyền, xóa nội dung).
 > Cách cập nhật: sửa đúng mục trong SECURITY.md (đổi trạng thái ✅/⚠️/🔴 + đường dẫn:dòng), gạch việc đã làm khỏi lộ trình mục 14, đổi dòng "Cập nhật lần cuối". Sửa code bảo mật mà không cập nhật SECURITY.md = **chưa xong việc**.
 
 > Đọc `RULES.md` (luật) trước. File này là bản đồ: kiến trúc + cây thư mục + task + tiến độ.
-> Cập nhật lần cuối: **2026-11-27**.
+> Cập nhật lần cuối: **2026-11-30**.
 
 ---
 
@@ -26,16 +26,16 @@
 ### 1.1 Vị trí trong monorepo
 
 ```
-Admin (React SPA, web này) ──axios + Bearer JWT──► NestJS API (server/) ──► Firebase / Cloudinary
+Admin (React SPA, web này) ──axios + Bearer Firebase ID token──► NestJS API (server/) ──► Firebase / Cloudinary
         │
-        └── Firebase Web SDK: CHỈ dùng cho bước đăng nhập (lấy ID token đổi JWT server)
+        └── Firebase Web SDK: CHỈ dùng cho XÁC THỰC — đăng nhập, giữ phiên, cấp + tự làm mới ID token (giống app Android)
 ```
 
 Admin **không** chạm Firestore trực tiếp — mọi dữ liệu đi qua REST API của server (endpoint surface: `../server/GUIDE.md` mục 5). Thiếu endpoint → làm ở server trước, không tự bịa.
 
 ### 1.2 Tech stack
 
-Vite + React 18 + TS strict · AntD 5 (viVN, theme sáng #8C6239) · react-router v6 · axios + react-query · Firebase Web SDK (chỉ login). **Bảng stack đầy đủ + danh sách cấm thêm: `RULES.md` mục 2** (đã chốt — không đổi nếu chưa hỏi user).
+Vite + React 18 + TS strict · AntD 5 (viVN, theme sáng #8C6239) · react-router v6 · axios + react-query · Firebase Web SDK (chỉ xác thực). **Bảng stack đầy đủ + danh sách cấm thêm: `RULES.md` mục 2** (đã chốt — không đổi nếu chưa hỏi user).
 
 ### 1.3 Phân tầng frontend (bắt buộc, xem RULES.md mục 3)
 
@@ -43,27 +43,28 @@ Vite + React 18 + TS strict · AntD 5 (viVN, theme sáng #8C6239) · react-route
 Page/Component ──► hook react-query (useQuery/useMutation) ──► api/*.api.ts ──► api/client.ts (axios)
 ```
 
-- `api/client.ts` là **chốt chặn duy nhất** ra HTTP: gắn `Authorization: Bearer <JWT>`, **bóc envelope** `{success, statusCode, message, data}` (lỗi ném `Error(message)` — message server đã là tiếng Việt), **401 → xóa TOKEN/EMAIL/UID_KEY + đá về /login**.
+- `api/client.ts` là **chốt chặn duy nhất** ra HTTP: gắn `Authorization: Bearer <Firebase ID token>` (`await currentUser.getIdToken()` — SDK tự làm mới), **bóc envelope** `{success, statusCode, message, data}` (lỗi ném `Error(message)` — message server đã là tiếng Việt), **401/403 → `signOut(firebaseAuth)` + đá về /login**.
 - Quy ước code chi tiết (mutation/invalidate, confirm hành động nguy hiểm…): RULES.md mục 4.
 
-### 1.4 Luồng xác thực (2 bước — đừng làm tắt)
+### 1.4 Luồng xác thực (thống nhất với app — 2026-11-30)
 
 ```
 1. Admin nhập email/password ─► signInWithEmailAndPassword (Firebase Web SDK)
-2. getIdToken() ─► POST /auth/admin/login {idToken}
-      server: verify token → check claim admin HIỆN HÀNH + disabled → trả {accessToken, uid, email}
-3. AuthContext lưu JWT + email + uid (localStorage) — uid để trang Users biết "chính mình"
-4. Mọi request sau đó mang JWT server (KHÔNG gửi Firebase ID token cho route admin)
-5. 401/403 → logout; login fail → tự signOut phiên Firebase
+2. GET /auth/admin/me (interceptor tự gắn Bearer <Firebase ID token>)
+      server (FirebaseAdminGuard): verify token → check claim admin HIỆN HÀNH + disabled + mốc revoke → {uid, email}
+      lỗi (không phải admin…) → signOut Firebase, báo lỗi ở form
+3. AuthContext giữ {uid, email} trong state; PHIÊN do Firebase SDK giữ (IndexedDB) — không còn localStorage
+4. Mọi request sau đó: interceptor gắn Firebase ID token (SDK tự làm mới mỗi giờ)
+5. 401/403 → signOut + về /login. Mở lại tab: chờ onAuthStateChanged khôi phục phiên (spinner) rồi mới render route
 ```
 
-Server re-check quyền admin + disabled **mỗi request** → bị thu quyền/khóa là mất phiên NGAY, không đợi JWT hết hạn.
+Server re-check quyền admin + disabled + mốc revoke **mỗi request** → bị thu quyền/khóa là mất phiên NGAY. Lần đầu mở bản mới, key `snapget_admin_*` cũ trong localStorage bị dọn → admin đăng nhập lại 1 lần.
 
 ### 1.5 Cây route & guard
 
 ```
 /login                    ── public (LoginPage)
-<RequireAuth>             ── chưa có JWT → redirect /login
+<RequireAuth>             ── chưa có phiên admin → redirect /login
   └── / (AdminLayout: Sider menu + submenu "Cửa hàng" + Header email/đăng xuất + <Outlet/>)
         ├── /               DashboardPage     (stats + 2 biểu đồ cột 7 ngày)
         ├── /users          UsersPage         (khóa/mở, cấp/thu admin, cột Astrite)
@@ -109,21 +110,21 @@ admin/
 │   ├── main.tsx           # bootstrap: ConfigProvider viVN + theme sáng (#8C6239), react-query, router
 │   ├── App.tsx            # router: /login public; RequireAuth → AdminLayout → 11 trang; errorElement chống white-screen
 │   ├── api/
-│   │   ├── client.ts      # axios instance: baseURL từ env, Bearer JWT, bóc envelope, 401 → logout
-│   │   ├── auth.api.ts    # adminLogin(idToken) → POST /auth/admin/login (trả kèm uid)
+│   │   ├── client.ts      # axios instance: baseURL từ env, Bearer Firebase ID token, bóc envelope, 401/403 → signOut + /login
+│   │   ├── auth.api.ts    # fetchAdminMe() → GET /auth/admin/me (xác nhận quyền admin sau signIn)
 │   │   ├── admin.api.ts   # listUsers / getStats / getDailyStats / setUserDisabled / grantAdmin / revokeAdmin
 │   │   │                  #   + listMoments / deleteMoment / listLogs (kiểm duyệt + audit log)
 │   │   ├── frames.api.ts  # listFrames / createFrame / updateFrame (unlockType+unlockValue) / deleteFrame / grantFrame / listFrameOwners
 │   │   ├── shop.api.ts    # (2026-11-15) listShopItems / createShopItem / updateShopItem / deleteShopItem
 │   │   │                  #   / grantShopItem / listShopItemOwners / listShopPurchases (thay gacha.api.ts)
-│   │   └── upload.api.ts  # uploadImage(file) → POST /upload/admin (multipart, Admin JWT)
+│   │   └── upload.api.ts  # uploadImage(file) → POST /upload/admin (multipart, token admin)
 │   ├── auth/
-│   │   ├── firebase.ts    # init Firebase web app từ VITE_FIREBASE_*
-│   │   ├── AuthContext.tsx# giữ JWT + email + uid (localStorage) + login()/logout(); uid fallback decode từ payload JWT
+│   │   ├── firebase.ts    # init Firebase web app từ VITE_FIREBASE_* (giữ phiên admin)
+│   │   ├── AuthContext.tsx# phiên từ onAuthStateChanged (uid + email) + login()/logout(); spinner chờ khôi phục phiên; dọn key localStorage cũ
 │   │   └── RequireAuth.tsx# guard route, chưa đăng nhập → /login
 │   ├── layouts/AdminLayout.tsx  # Sider menu (nhóm "Cửa hàng" là submenu) + Header (email admin, đăng xuất) + <Outlet/>
 │   ├── pages/
-│   │   ├── LoginPage.tsx      # form email/password → Firebase → đổi JWT; fail → signOut Firebase
+│   │   ├── LoginPage.tsx      # form email/password → Firebase → GET /auth/admin/me; fail → signOut Firebase
 │   │   ├── DashboardPage.tsx  # thẻ thống kê GET /admin/stats + 2 biểu đồ cột 7 ngày (SVG thuần DailyBarChart,
 │   │   │                      #   màu #A85A1E / #0C7BB3 đã validate dataviz light+dark)
 │   │   ├── UsersPage.tsx      # bảng user: search, phân trang server-side, cột Vai trò/Đăng nhập cuối/**Astrite** (sort được),
@@ -157,7 +158,7 @@ admin/
 | Task | TT | Ghi chú |
 |---|---|---|
 | Scaffold Vite + React + TS + AntD (viVN, #8C6239) | ✅ | |
-| Auth 2 bước Firebase → JWT + AuthContext + RequireAuth + 401 auto-logout | ✅ | |
+| Auth Firebase ID token (thống nhất với app, 2026-11-30) + AuthContext + RequireAuth + 401/403 auto-logout | ✅ | Trước 2026-11-30: 2 bước Firebase → JWT server |
 | AdminLayout + router 7 trang + errorElement | ✅ | |
 | DashboardPage: stats + 2 biểu đồ cột 7 ngày (SVG thuần) | ✅ | |
 | UsersPage: search/phân trang/khóa/cấp + thu admin/chặn tự thao tác | ✅ | |
@@ -181,6 +182,8 @@ admin/
 ---
 
 ## 6. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
+
+- **2026-11-30 — Thống nhất xác thực với app (Firebase ID token)**: bỏ bước đổi JWT. `client.ts` gắn `await currentUser.getIdToken()` (SDK tự làm mới), 401/403 → `signOut` + `/login`; `auth.api.ts` `adminLogin` → `fetchAdminMe()` (`GET /auth/admin/me`); `AuthContext` lấy phiên từ `onAuthStateChanged` (spinner lúc khôi phục, cờ `loggingIn` để không vào dashboard trước khi server xác nhận quyền), bỏ `localStorage` + `uidFromToken`, dọn 3 key `snapget_admin_*` cũ; `token` → `isAuthenticated` (`RequireAuth`, `LoginPage`); type `AdminLoginResult` → `AdminMe`. Cần server bản 2026-11-30 (deploy server trước). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.
 
 - **2026-11-27 — Vá lỗi sau code review admin**. (1) Lọc theo ngày ở Lịch sử nạp / Lịch sử mua giờ là **ngày giờ VN (UTC+7)** — server đổi sang `vnDateKey` (trước so với ngày UTC nên lệch 7 tiếng); "Revenue by day" cũng theo ngày VN. (2) `GET /shop/history/admin` đổi contract → **`{rows, summary}`** (như topup): Purchases/Astrite spent/Buyers/đếm theo loại tính trên TOÀN BỘ tập đã lọc, không còn tụt khi chạm limit 200; topup `summary` thêm `totalCount`; footer bảng hiện "Showing newest N of M" khi bị cắt. (3) `MomentsPage` xóa bài cuối của trang cuối → tự lùi về trang còn dữ liệu (không kẹt "No posts yet"). (4) `FramesPage` bắt buộc có ảnh khi thêm/sửa khung. (5) `client.ts` xử lý **401 và 403** như nhau (khớp RULES.md mục 5). (6) Đăng xuất → `queryClient.clear()`. (7) `ShopItemsPage` đổi loại vật phẩm reset tên; chọn id ghi đè tên nếu tên đang là tên tự điền. (8) `UsersPage` bỏ sort cột Astrite (chỉ sort được trong 1 trang). (9) Select tìm user ở modal cấp/tặng giữ nhãn user đã chọn (`utils/selectedOption.ts`).
 
