@@ -10,6 +10,8 @@ import {
   CHAT_STICKER_URL_PREFIX,
   CONVERSATION_MEDIA_MAX_ITEMS,
   MAX_GROUP_SIZE,
+  MESSAGE_CHANGES_MAX_ITEMS,
+  MESSAGE_CHANGES_OVERLAP_SECONDS,
   MAX_PINNED_CONVERSATIONS,
   MESSAGE_SEARCH_MAX_RESULTS,
   MESSAGE_UNSEND_WINDOW_MINUTES,
@@ -33,7 +35,11 @@ import {
   Message,
   MessageSearchHit,
   PinnedConversation,
+  ThreadChanges,
 } from './entities/message.entity';
+
+/** (2026-12-01) FCM data.type cua tin nhan moi — app khop hang so cung ten (MessagePushEvents). */
+export const CHAT_MESSAGE_PUSH_TYPE = 'CHAT_MESSAGE';
 
 /** Doi tuong 1 hoi thoai: chat 1-1 voi ban (USER) hoac nhom (GROUP). */
 export interface ConversationTarget {
@@ -57,6 +63,9 @@ import { MessagesRepository } from './messages.repository';
 @Injectable()
 export class MessagesService {
   private readonly logger = new Logger(MessagesService.name);
+
+  /** Chi canh bao thieu index 1 lan / loai hoi thoai / instance (poll goi rat day). */
+  private readonly missingIndexWarned = new Set<ConversationTarget['type']>();
 
   constructor(
     private readonly repo: MessagesRepository,
@@ -170,6 +179,70 @@ export class MessagesService {
   ): Promise<PaginatedResult<Message>> {
     const visible = await this.visibleThread(uid, { type: 'GROUP', id: groupId });
     return this.paginateLatest(visible, pagination);
+  }
+
+  /**
+   * (2026-12-01) Poll DELTA: tin moi + tin vua bi sua (seen / reaction / thu hoi) tu [since].
+   * Thay cho viec poll lai ca trang thread moi 5s — truoc moi lan poll doc TOAN BO hoi thoai
+   * (500 tin x 12 lan/phut = 6.000 luot doc/phut), gio chi doc vai doc vua doi.
+   *
+   * Cung rao chan voi thread: nhom phai la thanh vien; bo tin truoc moc "xoa lich su" cua uid.
+   */
+  async getThreadChanges(
+    uid: string,
+    target: ConversationTarget,
+    since: string,
+  ): Promise<ThreadChanges> {
+    // Chot cursor TRUOC khi doc, lui OVERLAP giay (xem MESSAGE_CHANGES_OVERLAP_SECONDS).
+    const cursor = new Date(Date.now() - MESSAGE_CHANGES_OVERLAP_SECONDS * 1000).toISOString();
+    // Chuan hoa ve dang toISOString de so sanh chuoi khop voi updatedAt da luu.
+    const sinceIso = new Date(since).toISOString();
+
+    if (target.type === 'GROUP') {
+      await this.requireMembership(target.id, uid);
+    }
+    const [changed, prefs] = await Promise.all([
+      this.changedSince(uid, target, sinceIso),
+      this.repo.getChatPrefs(uid),
+    ]);
+    const clearedAt = prefs.clearedAt[keyOf(target)];
+    const items = (clearedAt ? changed.filter((m) => m.sendTime > clearedAt) : changed).sort(
+      (x, y) => x.sendTime.localeCompare(y.sendTime),
+    );
+    return { items, cursor, truncated: changed.length >= MESSAGE_CHANGES_MAX_ITEMS };
+  }
+
+  /**
+   * Query delta theo `updatedAt` (can composite index). Index chua tao -> Firestore nem
+   * FAILED_PRECONDITION (code 9, message kem link tao index): log 1 lan roi lui ve doc ca
+   * thread + loc trong bo nho — cham nhu cach cu nhung KHONG hong tinh nang.
+   */
+  private async changedSince(
+    uid: string,
+    target: ConversationTarget,
+    since: string,
+  ): Promise<Message[]> {
+    try {
+      return target.type === 'USER'
+        ? await this.repo.listBetweenChangedSince(uid, target.id, since, MESSAGE_CHANGES_MAX_ITEMS)
+        : await this.repo.listGroupChangedSince(target.id, since, MESSAGE_CHANGES_MAX_ITEMS);
+    } catch (e) {
+      if ((e as { code?: number }).code !== 9) {
+        throw e;
+      }
+      if (!this.missingIndexWarned.has(target.type)) {
+        this.missingIndexWarned.add(target.type);
+        this.logger.warn(
+          `Missing Firestore index for message delta polling (${target.type}) — falling back to ` +
+            `full thread scan. Create it from: ${(e as Error).message}`,
+        );
+      }
+      const all =
+        target.type === 'USER'
+          ? await this.repo.listBetween(uid, target.id)
+          : await this.repo.listByGroup(target.id);
+      return all.filter((m) => (m.updatedAt ?? m.sendTime) > since);
+    }
   }
 
   /**
@@ -739,7 +812,13 @@ export class MessagesService {
     }
     const sender = await this.usersRepo.findByUid(senderUid);
     const preview = dto.messageType === 'TEXT' ? dto.content.slice(0, 80) : this.previewOf(dto);
-    await this.usersService.pushToUids(uids, sender?.fullName ?? 'New message', preview);
+    // (2026-12-01) data.type de app DANG MO hoi thoai do tai delta ngay (khong doi chu ky poll)
+    // va khong hien thong bao cho chinh hoi thoai dang xem. Chi id — khong them noi dung.
+    const data: Record<string, string> = { type: CHAT_MESSAGE_PUSH_TYPE, senderId: senderUid };
+    if (dto.groupId) {
+      data.groupId = dto.groupId;
+    }
+    await this.usersService.pushToUids(uids, sender?.fullName ?? 'New message', preview, data);
   }
 
   private previewOf(dto: SendMessageDto): string {

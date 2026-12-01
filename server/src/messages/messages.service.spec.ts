@@ -363,7 +363,11 @@ describe('MessagesService', () => {
 
       await service.send(me, textDto({ groupId: 'g' }));
 
-      expect(usersService.pushToUids).toHaveBeenCalledWith(['a'], expect.any(String), 'hi');
+      expect(usersService.pushToUids).toHaveBeenCalledWith(['a'], expect.any(String), 'hi', {
+        type: 'CHAT_MESSAGE',
+        senderId: 'me',
+        groupId: 'g',
+      });
     });
   });
 
@@ -808,7 +812,133 @@ describe('MessagesService', () => {
     it('receiver who did not mute still gets the push', async () => {
       friendshipsRepo.findPair.mockResolvedValue({ status: 'ACCEPTED' } as never);
       await service.send(me, textDto({ receiverId: 'friend' }));
-      expect(usersService.pushToUids).toHaveBeenCalledWith(['friend'], expect.any(String), 'hi');
+      expect(usersService.pushToUids).toHaveBeenCalledWith(['friend'], expect.any(String), 'hi', {
+        type: 'CHAT_MESSAGE',
+        senderId: 'me',
+      });
+    });
+  });
+
+  // (2026-12-01) Poll delta: chi doc tin moi / vua sua, khong doc lai ca thread
+  describe('thread changes (delta polling)', () => {
+    const msg = (id: string, sendTime: string, extra: Record<string, unknown> = {}) =>
+      ({
+        messageId: id,
+        senderId: 'friend',
+        receiverId: 'me',
+        sendTime,
+        updatedAt: sendTime,
+        ...extra,
+      }) as never;
+    const SINCE = '2026-12-01T10:00:00.000Z';
+
+    beforeEach(() => {
+      repo.listBetweenChangedSince = jest.fn().mockResolvedValue([]);
+      repo.listGroupChangedSince = jest.fn().mockResolvedValue([]);
+    });
+
+    it('1-1: uses the indexed delta query — never scans the whole thread', async () => {
+      repo.listBetweenChangedSince.mockResolvedValue([
+        msg('m2', '2026-12-01T10:00:05.000Z'),
+        msg('m1', '2026-12-01T09:00:00.000Z', { updatedAt: '2026-12-01T10:00:03.000Z' }),
+      ]);
+
+      const res = await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE);
+
+      expect(repo.listBetweenChangedSince).toHaveBeenCalledWith('me', 'friend', SINCE, 200);
+      expect(repo.listBetween).not.toHaveBeenCalled();
+      // Tin cu vua bi sua (reaction/seen) cung tra ve, sap theo sendTime
+      expect(res.items.map((m) => m.messageId)).toEqual(['m1', 'm2']);
+      expect(res.truncated).toBe(false);
+    });
+
+    it('cursor is server time minus the overlap window (slow commits are not missed)', async () => {
+      const before = Date.now();
+      const res = await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE);
+      const cursorMs = Date.parse(res.cursor);
+
+      expect(cursorMs).toBeLessThanOrEqual(Date.now() - 10_000);
+      expect(cursorMs).toBeGreaterThanOrEqual(before - 10_000 - 50);
+    });
+
+    it('normalizes since to toISOString format before querying', async () => {
+      await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, '2026-12-01T10:00:00Z');
+
+      expect(repo.listBetweenChangedSince).toHaveBeenCalledWith(
+        'me',
+        'friend',
+        '2026-12-01T10:00:00.000Z',
+        200,
+      );
+    });
+
+    it('respects my "clear history" mark', async () => {
+      repo.getChatPrefs.mockResolvedValue({
+        pinned: [],
+        mutedUsers: [],
+        clearedAt: { 'u:friend': '2026-12-01T09:30:00.000Z' },
+      } as never);
+      repo.listBetweenChangedSince.mockResolvedValue([
+        msg('old', '2026-12-01T09:00:00.000Z', { updatedAt: '2026-12-01T10:00:03.000Z' }),
+        msg('new', '2026-12-01T10:00:05.000Z'),
+      ]);
+
+      const res = await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE);
+
+      expect(res.items.map((m) => m.messageId)).toEqual(['new']);
+    });
+
+    it('too many changes -> truncated (app reloads page 1)', async () => {
+      repo.listBetweenChangedSince.mockResolvedValue(
+        Array.from({ length: 200 }, (_, i) => msg(`m${i}`, SINCE)),
+      );
+
+      const res = await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE);
+
+      expect(res.truncated).toBe(true);
+    });
+
+    it('group: members only', async () => {
+      repo.findGroup.mockResolvedValue({ groupId: 'g', memberIds: ['a', 'b'] } as never);
+
+      await expect(
+        service.getThreadChanges('me', { type: 'GROUP', id: 'g' }, SINCE),
+      ).rejects.toThrow(ForbiddenException);
+      expect(repo.listGroupChangedSince).not.toHaveBeenCalled();
+    });
+
+    it('group member: uses the group delta query', async () => {
+      repo.findGroup.mockResolvedValue({ groupId: 'g', memberIds: ['me', 'a'] } as never);
+      repo.listGroupChangedSince.mockResolvedValue([msg('g1', '2026-12-01T10:00:05.000Z')]);
+
+      const res = await service.getThreadChanges('me', { type: 'GROUP', id: 'g' }, SINCE);
+
+      expect(repo.listGroupChangedSince).toHaveBeenCalledWith('g', SINCE, 200);
+      expect(res.items).toHaveLength(1);
+    });
+
+    it('missing Firestore index (code 9) -> falls back to full scan filtered by updatedAt', async () => {
+      repo.listBetweenChangedSince.mockRejectedValue(
+        Object.assign(new Error('The query requires an index. https://console...'), { code: 9 }),
+      );
+      repo.listBetween.mockResolvedValue([
+        msg('stale', '2026-12-01T09:00:00.000Z'),
+        msg('fresh', '2026-12-01T10:00:05.000Z'),
+      ]);
+
+      const res = await service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE);
+
+      expect(res.items.map((m) => m.messageId)).toEqual(['fresh']);
+    });
+
+    it('other Firestore errors are NOT swallowed', async () => {
+      repo.listBetweenChangedSince.mockRejectedValue(
+        Object.assign(new Error('boom'), { code: 14 }),
+      );
+
+      await expect(
+        service.getThreadChanges('me', { type: 'USER', id: 'friend' }, SINCE),
+      ).rejects.toThrow('boom');
     });
   });
 });

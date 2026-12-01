@@ -7,6 +7,14 @@ export const MAX_GROUP_SIZE = 20; // Thanh vien toi da 1 nhom chat
 export const MESSAGE_UNSEND_WINDOW_MINUTES = 5; // Thu hoi tin nhan da gui: chi nguoi gui, trong 5 phut (2026-11-30)
 export const MAX_PINNED_CONVERSATIONS = 4; // Ghim toi da 4 hoi thoai (nguoi + nhom) len dau danh sach (2026-11-30)
 export const MESSAGE_SEARCH_MAX_RESULTS = 50; // Tim kiem trong hoi thoai: tra toi da 50 tin khop moi nhat
+/**
+ * (2026-12-01) Poll DELTA thread (`GET .../changes?since=`): toi da 200 tin doi / lan (qua ->
+ * `truncated`, app tai lai trang 1). Cursor tra ve lui 10s so voi gio server: lenh ghi co
+ * `updatedAt` T nhung commit cham hon lan doc van nam trong cua so cua lan poll sau
+ * (app upsert theo messageId nen doc trung khong sao).
+ */
+export const MESSAGE_CHANGES_MAX_ITEMS = 200;
+export const MESSAGE_CHANGES_OVERLAP_SECONDS = 10;
 export const CONVERSATION_MEDIA_MAX_ITEMS = 200; // Xem lai anh trong hoi thoai: toi da 200 anh moi nhat
 export const MAX_VIDEO_SECONDS = 3; // Do dai "anh GIF" (clip ngan, lap vo han, khong tieng) toi da — chot 2026-08-03 (truoc la 5)
 export const DAILY_QUESTS_PER_DAY = 3; // 2 quest co dinh (LOGIN + POST_MOMENT) + 1 quest AI (AI_CHALLENGE) — nang tu 2 len 3 theo thiet ke goc (2026-08-15, QUEST_AI_PLAN.md)

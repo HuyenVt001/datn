@@ -32,6 +32,21 @@ export interface Message {
   unsent?: boolean;
   /** (2026-11-30) Tin GOC ma tin nay reply da bi thu hoi — replyToContent da bi xoa. */
   replyToUnsent?: boolean;
+  /**
+   * (2026-12-01) Moc thay doi cuoi (gui / seen / reaction / thu hoi) — poll DELTA doc theo field
+   * nay (`GET .../changes?since=`). Doc cu khong co field -> repo tra ve `sendTime`.
+   */
+  updatedAt?: string;
+}
+
+/** (2026-12-01) Ket qua poll delta 1 hoi thoai. */
+export interface ThreadChanges {
+  /** Tin MOI hoac vua BI SUA tu `since` (cu -> moi theo sendTime) — app upsert theo messageId. */
+  items: Message[];
+  /** Gui lai o lan poll sau lam `since`. */
+  cursor: string;
+  /** true = qua nhieu thay doi trong 1 lan -> app tai lai trang 1 thay vi upsert. */
+  truncated: boolean;
 }
 
 /**

@@ -19,6 +19,7 @@ import { MuteGroupDto } from './dto/mute-group.dto';
 import { PinConversationDto } from './dto/pin-conversation.dto';
 import { ReactMessageDto } from './dto/react-message.dto';
 import { SearchMessagesDto } from './dto/search-messages.dto';
+import { ThreadChangesDto } from './dto/thread-changes.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { MessagesService } from './messages.service';
@@ -52,6 +53,25 @@ export class MessagesController {
     @Query() pagination: PaginationDto,
   ) {
     return this.messagesService.getThread(user.uid, friendUid, pagination);
+  }
+
+  @Get('with/:friendUid/changes')
+  @ApiOperation({
+    summary: '1-1 thread changes since a cursor (new + edited messages)',
+    description:
+      'Delta polling: returns only messages created or changed (seen / reaction / unsent) after ' +
+      '`since`, plus the next `cursor`. `truncated` = too many changes, reload page 1 instead.',
+  })
+  getThreadChanges(
+    @CurrentUser() user: AuthUser,
+    @Param('friendUid') friendUid: string,
+    @Query() query: ThreadChangesDto,
+  ) {
+    return this.messagesService.getThreadChanges(
+      user.uid,
+      { type: 'USER', id: friendUid },
+      query.since,
+    );
   }
 
   @Post(':id/reactions')
@@ -164,6 +184,23 @@ export class MessagesController {
     @Query() pagination: PaginationDto,
   ) {
     return this.messagesService.getGroupThread(user.uid, groupId, pagination);
+  }
+
+  @Get('groups/:groupId/changes')
+  @ApiOperation({
+    summary: 'Group thread changes since a cursor (members only)',
+    description: 'Delta polling for group chats — same contract as `with/:friendUid/changes`.',
+  })
+  getGroupThreadChanges(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Query() query: ThreadChangesDto,
+  ) {
+    return this.messagesService.getThreadChanges(
+      user.uid,
+      { type: 'GROUP', id: groupId },
+      query.since,
+    );
   }
 
   @Get('groups/:groupId/search')

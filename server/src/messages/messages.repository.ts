@@ -30,10 +30,12 @@ export class MessagesRepository {
   }
 
   async createMessage(msg: Omit<Message, 'messageId'>): Promise<Message> {
+    // (2026-12-01) updatedAt = moc thay doi cuoi — poll delta doc theo field nay.
+    const full = { ...msg, updatedAt: msg.updatedAt ?? msg.sendTime };
     // Firestore khong nhan undefined -> loai field rong truoc khi ghi.
-    const data = Object.fromEntries(Object.entries(msg).filter(([, v]) => v !== undefined));
+    const data = Object.fromEntries(Object.entries(full).filter(([, v]) => v !== undefined));
     const ref = await this.messages.add(data);
-    return { messageId: ref.id, ...msg };
+    return { messageId: ref.id, ...full };
   }
 
   async findById(messageId: string): Promise<Message | null> {
@@ -69,6 +71,43 @@ export class MessagesRepository {
     return [...sentSnap.docs, ...receivedSnap.docs].map((d) => this.toMessage(d.id, d.data()));
   }
 
+  /**
+   * (2026-12-01) Tin 1-1 giua a va b co `updatedAt > since` — poll DELTA: moi lan chi doc
+   * vai doc vua doi thay vi ca thread. `orderBy + limit` de 1 lan poll khong bao gio doc
+   * qua [max] doc / chieu (service thay du max thi bao app tai lai toan bo).
+   *
+   * ⚠️ Can composite index (senderId, receiverId, updatedAt). Chua tao -> Firestore nem
+   * FAILED_PRECONDITION (code 9); service bat loi do va lui ve [listBetween] (cham nhung dung).
+   */
+  async listBetweenChangedSince(
+    a: string,
+    b: string,
+    since: string,
+    max: number,
+  ): Promise<Message[]> {
+    const query = (from: string, to: string) =>
+      this.messages
+        .where('senderId', '==', from)
+        .where('receiverId', '==', to)
+        .where('updatedAt', '>', since)
+        .orderBy('updatedAt')
+        .limit(max)
+        .get();
+    const [sentSnap, receivedSnap] = await Promise.all([query(a, b), query(b, a)]);
+    return [...sentSnap.docs, ...receivedSnap.docs].map((d) => this.toMessage(d.id, d.data()));
+  }
+
+  /** (2026-12-01) Tin nhom co `updatedAt > since`. Can composite index (groupId, updatedAt). */
+  async listGroupChangedSince(groupId: string, since: string, max: number): Promise<Message[]> {
+    const snap = await this.messages
+      .where('groupId', '==', groupId)
+      .where('updatedAt', '>', since)
+      .orderBy('updatedAt')
+      .limit(max)
+      .get();
+    return snap.docs.map((d) => this.toMessage(d.id, d.data()));
+  }
+
   async listByGroup(groupId: string): Promise<Message[]> {
     const snap = await this.messages.where('groupId', '==', groupId).get();
     return snap.docs
@@ -77,7 +116,7 @@ export class MessagesRepository {
   }
 
   async markSeen(messageId: string): Promise<void> {
-    await this.messages.doc(messageId).update({ isSeen: true });
+    await this.messages.doc(messageId).update({ isSeen: true, updatedAt: nowIso() });
   }
 
   /**
@@ -96,18 +135,23 @@ export class MessagesRepository {
       attachmentUrl: FieldValue.delete(),
       attachmentType: FieldValue.delete(),
       reactions: {},
+      updatedAt: unsentAt,
     });
     // Mot tin hiem khi co >400 reply; van chia lo cho an toan gioi han 500 thao tac/batch
     const replyDocs = replies.docs;
     replyDocs
       .slice(0, 400)
-      .forEach((d) => batch.update(d.ref, { replyToContent: '', replyToUnsent: true }));
+      .forEach((d) =>
+        batch.update(d.ref, { replyToContent: '', replyToUnsent: true, updatedAt: unsentAt }),
+      );
     await batch.commit();
     for (let i = 400; i < replyDocs.length; i += 450) {
       const more = db.batch();
       replyDocs
         .slice(i, i + 450)
-        .forEach((d) => more.update(d.ref, { replyToContent: '', replyToUnsent: true }));
+        .forEach((d) =>
+          more.update(d.ref, { replyToContent: '', replyToUnsent: true, updatedAt: unsentAt }),
+        );
       await more.commit();
     }
   }
@@ -148,6 +192,7 @@ export class MessagesRepository {
   async setReaction(messageId: string, uid: string, emoji: string | null): Promise<void> {
     await this.messages.doc(messageId).update({
       [`reactions.${uid}`]: emoji === null ? FieldValue.delete() : emoji,
+      updatedAt: nowIso(),
     });
   }
 
@@ -267,6 +312,16 @@ export class MessagesRepository {
       replyToSenderId: data.replyToSenderId,
       unsent: data.unsent === true ? true : undefined,
       replyToUnsent: data.replyToUnsent === true ? true : undefined,
+      // Doc truoc 2026-12-01 khong co updatedAt -> coi nhu thay doi luc gui
+      updatedAt: data.updatedAt ?? data.sendTime ?? data.createdAt ?? '',
     };
   }
+}
+
+/**
+ * Moc `updatedAt` cho moi lan SUA tin (seen / reaction) — ISO de so sanh chuoi duoc voi
+ * `since` ma app gui len (cung dinh dang voi `sendTime`).
+ */
+function nowIso(): string {
+  return new Date().toISOString();
 }
