@@ -6,8 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,6 +78,7 @@ import coil3.compose.AsyncImage
 import com.example.snapget.R
 import com.example.snapget.core.designsystem.component.button.ChunkyButton
 import com.example.snapget.core.designsystem.component.layout.KeyboardAwareColumn
+import com.example.snapget.core.designsystem.component.layout.bringIntoViewOnKeyboardOpen
 import com.example.snapget.core.designsystem.feedback.rememberFeedback
 import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.model.auth.AuthState
@@ -261,6 +264,8 @@ fun LoginScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                // imePadding ben trong khong tru TRUNG thanh dieu huong Scaffold da cong
+                .consumeWindowInsets(paddingValues)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
@@ -273,9 +278,9 @@ fun LoginScreenContent(
             // (2026-11-30) Ban phim mo -> form co len tren ban phim + cuon duoc, o dang go tu hien
             // (truoc: verticalScroll nhung KHONG imePadding -> ban phim che o mat khau + nut Sign in)
             KeyboardAwareColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
+                modifier = Modifier.fillMaxSize(),
+                // Le nam TRONG vung cuon -> mep noi dung sat ban phim (test may ao: le ngoai = dai trong ~100px)
+                contentPadding = PaddingValues(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -326,7 +331,10 @@ fun LoginScreenContent(
 
                 // Auth Card with different content based on authMode
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    // Ban phim mo -> cuon hien CA form (email + mat khau + Sign In), khong chi o dang go
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnKeyboardOpen(),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface,
