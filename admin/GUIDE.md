@@ -9,7 +9,7 @@
 > Cách cập nhật: sửa đúng mục trong SECURITY.md (đổi trạng thái ✅/⚠️/🔴 + đường dẫn:dòng), gạch việc đã làm khỏi lộ trình mục 14, đổi dòng "Cập nhật lần cuối". Sửa code bảo mật mà không cập nhật SECURITY.md = **chưa xong việc**.
 
 > Đọc `RULES.md` (luật) trước. File này là bản đồ: kiến trúc + cây thư mục + task + tiến độ.
-> Cập nhật lần cuối: **2026-11-30**.
+> Cập nhật lần cuối: **2026-12-01**.
 
 ---
 
@@ -139,7 +139,8 @@ admin/
 │   │   ├── TopupPackagesPage.tsx # (2026-08-05 — G6) GÓI NẠP: CRUD, công tắc hiện-trong-app, cột "Astrite / 1.000đ"
 │   │   │                      #   để so gói to có đáng tiền hơn gói nhỏ không; banner cảnh báo TIỀN THẬT
 │   │   ├── TopupHistoryPage.tsx  # (2026-08-05 — G6) LỊCH SỬ NẠP: lọc uid/trạng thái/ngày, 4 ô doanh thu + theo ngày;
-│   │   │                      #   hiện orderCode + mã giao dịch ngân hàng để đối soát với dashboard PayOS
+│   │   │                      #   hiện orderCode + mã giao dịch ngân hàng để đối soát với dashboard PayOS;
+│   │   │                      #   (2026-12-01) nút Reconcile (Popconfirm) cho đơn chưa PAID → POST /topup/orders/:code/reconcile
 │   │   └── LogsPage.tsx       # NHẬT KÝ admin: bảng audit log từ GET /admin/logs
 │   ├── types/index.ts     # AdminUser, AdminStats, DailyStat, Frame, FrameOwner, AdminMoment, AdminLog, Paginated<T>,
 │   │                      #   ShopItem, ShopItemType, ShopItemOwnersResult, AdminPurchase, AdminPurchasesResult,
@@ -169,7 +170,7 @@ admin/
 | **ShopHistoryPage**: lịch sử mua + lọc uid/loại/ngày + tổng hợp | ✅ | 2026-11-15 — thay GachaHistoryPage |
 | UsersPage cột Astrite · Dashboard ô lượt mua | ✅ | 2026-08-05; ô lượt quay → lượt mua 2026-11-15 |
 | **TopupPackagesPage**: CRUD gói nạp + bật-tắt hiện trong app | ✅ | 2026-08-05 — G6. Sửa giá KHÔNG hồi tố đơn đã tạo |
-| **TopupHistoryPage**: lịch sử nạp + doanh thu (tổng · theo ngày) | ✅ | 2026-08-05 — G6. Doanh thu tính trên toàn bộ tập đã lọc |
+| **TopupHistoryPage**: lịch sử nạp + doanh thu (tổng · theo ngày) | ✅ | 2026-08-05 — G6. Doanh thu tính trên toàn bộ tập đã lọc. 2026-12-01: nút **Reconcile** đối soát đơn với PayOS |
 | Alert khi query GET lỗi (cả 4 trang list) | ✅ | |
 | Deploy Firebase Hosting (site riêng) | ✅ config | file sẵn, cần chạy lệnh deploy (../DEPLOY.md) |
 | **Test end-to-end** (seed admin → đăng nhập → thao tác từng trang) | ⬜ | key đã có; còn chạy `npm run seed:admin` + login thử |
@@ -182,6 +183,8 @@ admin/
 ---
 
 ## 6. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
+
+- **2026-12-01 — Lịch sử nạp: nút Reconcile đối soát với PayOS**. `TopupHistoryPage` thêm cột hành động: đơn chưa `PAID` và không phải giả lập có nút **Reconcile** (bọc `Popconfirm` — có thể cộng Astrite thật) gọi `reconcileTopupOrder` → `POST /topup/orders/:orderCode/reconcile` (route server mới cùng ngày); kết quả hiện bằng `message` theo `outcome` (`CREDITED` = đã bù Astrite cho user, `AMOUNT_MISMATCH` = lỗi đỏ, xem dashboard PayOS) rồi invalidate `['topup-orders']`. Type mới `ReconcileTopupOutcome`/`ReconcileTopupResult`, `AdminAction` + nhãn `LogsPage` thêm `TOPUP_ORDER_RECONCILE`. Sửa comment `TopupFilter.date` (ngày VN, không phải UTC). ⚠️ Deploy **server trước** (route mới), admin sau.
 
 - **2026-11-30 — Thống nhất xác thực với app (Firebase ID token)**: bỏ bước đổi JWT. `client.ts` gắn `await currentUser.getIdToken()` (SDK tự làm mới), 401/403 → `signOut` + `/login`; `auth.api.ts` `adminLogin` → `fetchAdminMe()` (`GET /auth/admin/me`); `AuthContext` lấy phiên từ `onAuthStateChanged` (spinner lúc khôi phục, cờ `loggingIn` để không vào dashboard trước khi server xác nhận quyền), bỏ `localStorage` + `uidFromToken`, dọn 3 key `snapget_admin_*` cũ; `token` → `isAuthenticated` (`RequireAuth`, `LoginPage`); type `AdminLoginResult` → `AdminMe`. Cần server bản 2026-11-30 (deploy server trước). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.
 

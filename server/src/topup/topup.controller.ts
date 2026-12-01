@@ -133,10 +133,20 @@ export class TopupController {
     sendClosePage(res, 'Payment successful', 'Astrite will be added to your wallet in a moment.');
   }
 
+  /**
+   * PayOS chuyen ve day khi nguoi dung bam Huy (`?orderCode=...&status=CANCELLED`).
+   * `orderCode` chi la GOI Y: service hoi lai PayOS roi moi chuyen don sang
+   * CANCELLED — query string thi ai cung sua duoc. Nho vay app dang poll nhan
+   * `CANCELLED` ngay, khong phai doi het han 30 phut.
+   */
   @Get('cancel')
   @Public()
   @ApiExcludeEndpoint()
-  paymentCancel(@Res() res: Response): void {
+  async paymentCancel(
+    @Query('orderCode') orderCode: string | undefined,
+    @Res() res: Response,
+  ): Promise<void> {
+    await this.topupService.handleCancelReturn(orderCode);
     sendClosePage(res, 'Payment cancelled', 'You were not charged.');
   }
 
@@ -161,6 +171,29 @@ export class TopupController {
   })
   listOrdersAsAdmin(@Query() query: AdminTopupsDto) {
     return this.topupService.listAllOrders(query);
+  }
+
+  @Post('orders/:orderCode/reconcile')
+  @ApiBearerAuth('admin')
+  @UseGuards(FirebaseAdminGuard, RolesGuard)
+  @Roles('admin')
+  @ApiOperation({
+    summary: '[Admin] Reconcile an order with PayOS',
+    description:
+      'Asks the PayOS API for the real status of the payment link. PAID → credits Astrite once ' +
+      '(same idempotent transaction as the webhook); CANCELLED/EXPIRED → updates the order. ' +
+      'Use when a user paid but the webhook was missed.',
+  })
+  async reconcileOrder(
+    @CurrentUser() actor: AuthUser,
+    @Param('orderCode', ParseIntPipe) orderCode: number,
+  ) {
+    const result = await this.topupService.reconcileOrderAsAdmin(orderCode);
+    await this.auditService.log(actor, 'TOPUP_ORDER_RECONCILE', {
+      id: String(orderCode),
+      label: result.outcome,
+    });
+    return { message: `Reconciled: ${result.outcome}`, data: result };
   }
 
   @Post('packages')

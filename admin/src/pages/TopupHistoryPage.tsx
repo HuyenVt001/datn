@@ -1,8 +1,10 @@
-import { ReloadOutlined } from '@ant-design/icons';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
+  App as AntApp,
   Button,
+  Popconfirm,
   Card,
   Col,
   DatePicker,
@@ -19,8 +21,22 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
-import { listTopupOrders } from '../api/topup.api';
-import type { AdminTopupOrder, TopupOrderStatus } from '../types';
+import { listTopupOrders, reconcileTopupOrder } from '../api/topup.api';
+import type { AdminTopupOrder, ReconcileTopupOutcome, TopupOrderStatus } from '../types';
+
+/** Câu báo kết quả đối soát — CREDITED là ca quan trọng nhất (bù tiền cho user). */
+const RECONCILE_MESSAGE: Record<ReconcileTopupOutcome, { type: 'success' | 'info' | 'warning' | 'error'; text: string }> = {
+  CREDITED: { type: 'success', text: 'PayOS confirmed payment — Astrite credited to the user.' },
+  ALREADY_PAID: { type: 'info', text: 'Order was already paid and credited.' },
+  AMOUNT_MISMATCH: {
+    type: 'error',
+    text: 'PayOS reports a different amount than the order — NOT credited. Check the PayOS dashboard.',
+  },
+  CANCELLED: { type: 'info', text: 'PayOS confirmed the payment link was cancelled.' },
+  EXPIRED: { type: 'info', text: 'PayOS confirmed the payment link expired unpaid.' },
+  STILL_PENDING: { type: 'warning', text: 'PayOS has not received the money yet.' },
+  SKIPPED: { type: 'warning', text: 'Nothing to reconcile for this order.' },
+};
 
 const vnd = (n: number) => `${n.toLocaleString('en-US')} VND`;
 
@@ -38,7 +54,7 @@ const STATUS_META: Record<TopupOrderStatus, { color: string; label: string; hint
   CANCELLED: {
     color: 'default',
     label: 'Cancelled',
-    hint: 'The user cancelled, or creating the payment link failed.',
+    hint: 'The user cancelled on PayOS (confirmed with PayOS), or creating the payment link failed.',
   },
   EXPIRED: {
     color: 'warning',
@@ -72,6 +88,19 @@ export function TopupHistoryPage() {
     queryKey: ['topup-orders', filter],
     queryFn: () => listTopupOrders(filter),
     placeholderData: keepPreviousData,
+  });
+
+  const { message } = AntApp.useApp();
+  const queryClient = useQueryClient();
+
+  const reconcileMutation = useMutation({
+    mutationFn: reconcileTopupOrder,
+    onSuccess: (result) => {
+      const meta = RECONCILE_MESSAGE[result.outcome];
+      message[meta.type](meta.text);
+      void queryClient.invalidateQueries({ queryKey: ['topup-orders'] });
+    },
+    onError: (err: Error) => message.error(err.message),
   });
 
   const rows = data?.rows ?? [];
@@ -148,6 +177,29 @@ export function TopupHistoryPage() {
           </Typography.Text>
         </Space>
       ),
+    },
+    {
+      // Đối soát: dùng khi user báo "đã trả tiền mà chưa nhận Astrite" (webhook bị lỡ)
+      title: '',
+      key: 'actions',
+      width: 120,
+      render: (_, row) =>
+        row.status !== 'PAID' && !row.isSimulated ? (
+          <Popconfirm
+            title="Reconcile with PayOS?"
+            description="If PayOS confirms the payment, Astrite is credited to this user (once)."
+            okText="Reconcile"
+            onConfirm={() => reconcileMutation.mutate(row.orderCode)}
+          >
+            <Button
+              size="small"
+              icon={<SyncOutlined />}
+              loading={reconcileMutation.isPending && reconcileMutation.variables === row.orderCode}
+            >
+              Reconcile
+            </Button>
+          </Popconfirm>
+        ) : null,
     },
   ];
 

@@ -153,13 +153,32 @@ export class TopupRepository {
    * Tra ve true neu that su doi trang thai.
    */
   async expireOrderIfPending(orderCode: number): Promise<boolean> {
+    return this.transitionIfPending(orderCode, 'EXPIRED');
+  }
+
+  /**
+   * Danh dau don bi HUY — cung co che voi [expireOrderIfPending]: chi doi khi
+   * doc VAN con `PENDING` (kiem tra trong transaction), nen khong bao gio keo
+   * mot don vua `PAID` ve `CANCELLED`.
+   *
+   * Chi goi sau khi DA hoi PayOS xac nhan link bi huy — khong tin query string
+   * cua trang `/topup/cancel` (ai cung go duoc).
+   */
+  async cancelOrderIfPending(orderCode: number): Promise<boolean> {
+    return this.transitionIfPending(orderCode, 'CANCELLED');
+  }
+
+  private async transitionIfPending(
+    orderCode: number,
+    status: Extract<TopupOrderStatus, 'EXPIRED' | 'CANCELLED'>,
+  ): Promise<boolean> {
     const ref = this.orders.doc(String(orderCode));
     return this.firebase.firestore().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists || snap.data()?.status !== 'PENDING') {
         return false;
       }
-      tx.set(ref, { status: 'EXPIRED' satisfies TopupOrderStatus }, { merge: true });
+      tx.set(ref, { status }, { merge: true });
       return true;
     });
   }

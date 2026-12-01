@@ -1,6 +1,12 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PayOS, type CreatePaymentLinkResponse, type Webhook, type WebhookData } from '@payos/node';
+import {
+  PayOS,
+  type CreatePaymentLinkResponse,
+  type PaymentLink,
+  type Webhook,
+  type WebhookData,
+} from '@payos/node';
 
 /** Tham so tao 1 link thanh toan (chi nhung gi Snapget dung toi). */
 export interface CreateLinkParams {
@@ -91,6 +97,21 @@ export class PayosService {
       cancelUrl: this.cancelUrl,
       expiredAt: params.expiresAtUnixSeconds,
     });
+  }
+
+  /**
+   * Hoi PayOS trang thai THAT cua link thanh toan theo `orderCode` — dung de
+   * doi soat khi webhook bi lo (server ngu, loi mang) va de xac nhan nguoi dung
+   * bam Huy. Ket qua di thang tu API PayOS (HTTPS + API key) nen tin duoc nhu
+   * webhook da verify.
+   */
+  async getPaymentLink(orderCode: number): Promise<PaymentLink> {
+    return this.requireClient().paymentRequests.get(orderCode);
+  }
+
+  /** true = co du return/cancel URL — thieu thi khong tao duoc link. */
+  get hasRedirectUrls(): boolean {
+    return Boolean(this.returnUrl && this.cancelUrl);
   }
 
   /**

@@ -32,6 +32,7 @@ const ACTION_META: Record<AdminAction, { label: string; color: string }> = {
   TOPUP_PACKAGE_CREATE: { label: 'Add top-up package', color: 'green' },
   TOPUP_PACKAGE_UPDATE: { label: 'Edit top-up package', color: 'gold' },
   TOPUP_PACKAGE_DELETE: { label: 'Delete top-up package', color: 'volcano' },
+  TOPUP_ORDER_RECONCILE: { label: 'Reconcile top-up order', color: 'geekblue' },
 };
 
 function actionMeta(action: AdminAction) {

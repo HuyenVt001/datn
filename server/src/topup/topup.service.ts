@@ -1,15 +1,23 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Webhook, WebhookData } from '@payos/node';
 import { AstriteRepository } from '../astrite/astrite.repository';
-import { PAYOS_DESCRIPTION_MAX, TOPUP_ORDER_TTL_MINUTES, vnDateKey } from '../common/constants';
+import {
+  PAYOS_DESCRIPTION_MAX,
+  TOPUP_ORDER_TTL_MINUTES,
+  TOPUP_RECONCILE_INTERVAL_SECONDS,
+  TOPUP_RECONCILE_MIN_AGE_SECONDS,
+  vnDateKey,
+} from '../common/constants';
 import { UsersRepository } from '../users/users.repository';
 import { AdminTopupsDto } from './dto/admin-topups.dto';
 import { CreateTopupPackageDto } from './dto/create-package.dto';
@@ -37,9 +45,38 @@ export type WebhookOutcome =
   | 'AMOUNT_MISMATCH' // so tien bao ve khac so tien cua don -> KHONG cong
   | 'NOT_SUCCESS'; // PayOS bao giao dich khong thanh cong
 
+/**
+ * Ket qua doi soat 1 don voi API PayOS ([TopupService.reconcileOrder]).
+ * Gom cac ket qua cong tien cua webhook + cac trang thai chi doi soat moi co.
+ */
+export type ReconcileOutcome =
+  | 'CREDITED' // PayOS bao PAID ma server chua cong (webhook bi lo) -> da cong bu
+  | 'ALREADY_PAID' // don da PAID tu truoc
+  | 'AMOUNT_MISMATCH' // PayOS bao PAID nhung so tien khac don -> KHONG cong
+  | 'CANCELLED' // PayOS xac nhan link bi huy -> don chuyen CANCELLED
+  | 'EXPIRED' // PayOS xac nhan link het han -> don chuyen EXPIRED
+  | 'STILL_PENDING' // PayOS van cho tien (PENDING / PROCESSING / UNDERPAID / FAILED)
+  | 'SKIPPED'; // khong doi soat duoc: don gia lap, chua cau hinh PayOS, don khong ton tai
+
+/** Du lieu toi thieu de cong Astrite — chung cho webhook va doi soat. */
+interface PaidReport {
+  orderCode: number;
+  /** So tien PayOS bao da nhan (VND). */
+  amount: number;
+  reference?: string;
+  paymentLinkId?: string;
+}
+
 @Injectable()
 export class TopupService {
   private readonly logger = new Logger(TopupService.name);
+
+  /**
+   * Moc lan cuoi hoi PayOS cho tung don (bo nho, theo instance). App poll moi
+   * 3 giay — khong chan thi moi lan poll la 1 request PayOS. Mat khi restart
+   * cung khong sao: chi la toi uu so lan goi, khong anh huong dung/sai.
+   */
+  private readonly lastReconcileAt = new Map<number, number>();
 
   constructor(
     private readonly repo: TopupRepository,
@@ -102,6 +139,13 @@ export class TopupService {
     if (!pkg.isActive) {
       throw new BadRequestException('This top-up package is not available right now.');
     }
+    // Kiem tra cau hinh TRUOC khi ghi don: thieu khoa/URL thi chac chan khong
+    // tao duoc link -> khong sinh don CANCELLED rac moi lan nguoi dung bam.
+    if (!this.payos.isConfigured || !this.payos.hasRedirectUrls) {
+      throw new ServiceUnavailableException(
+        'Astrite top-up is not configured on the server. Please try again later.',
+      );
+    }
 
     const order = await this.insertOrder(uid, pkg);
 
@@ -143,8 +187,32 @@ export class TopupService {
     };
   }
 
-  /** Trang thai don — app poll ham nay sau khi nguoi dung dong trang thanh toan. */
+  /**
+   * Trang thai don — app poll ham nay sau khi nguoi dung dong trang thanh toan.
+   *
+   * Don con `PENDING` qua [TOPUP_RECONCILE_MIN_AGE_SECONDS] thi hoi lai PayOS
+   * (toi da 1 lan / [TOPUP_RECONCILE_INTERVAL_SECONDS]): neu webhook bi lo ma
+   * nguoi dung DA tra tien, Astrite duoc cong bu ngay trong luc app dang poll.
+   * PayOS loi thi bo qua, tra trang thai hien co — lan poll sau thu lai.
+   */
   async getOrderForUser(uid: string, orderCode: number): Promise<TopupOrder> {
+    const order = await this.findOwnOrder(uid, orderCode);
+    if (order.status !== 'PENDING' || !this.shouldAutoReconcile(order)) {
+      return order;
+    }
+    try {
+      const outcome = await this.reconcileOrder(orderCode);
+      if (outcome === 'STILL_PENDING' || outcome === 'SKIPPED') {
+        return order;
+      }
+    } catch (e) {
+      this.logger.warn(`Reconcile on poll failed for order ${orderCode}: ${describe(e)}`);
+      return order;
+    }
+    return (await this.repo.findOrder(orderCode)) ?? order;
+  }
+
+  private async findOwnOrder(uid: string, orderCode: number): Promise<TopupOrder> {
     const order = await this.repo.findOrder(orderCode);
     if (!order) {
       throw new NotFoundException('Top-up order not found.');
@@ -154,6 +222,130 @@ export class TopupService {
       throw new ForbiddenException("This top-up order isn't yours.");
     }
     return order;
+  }
+
+  /** Don du tuoi + chua hoi PayOS gan day + khong phai don gia lap. */
+  private shouldAutoReconcile(order: TopupOrder): boolean {
+    if (order.isSimulated || !this.payos.isConfigured) {
+      return false;
+    }
+    const now = Date.now();
+    if (now - Date.parse(order.createdAt) < TOPUP_RECONCILE_MIN_AGE_SECONDS * 1000) {
+      return false;
+    }
+    const last = this.lastReconcileAt.get(order.orderCode) ?? 0;
+    return now - last >= TOPUP_RECONCILE_INTERVAL_SECONDS * 1000;
+  }
+
+  // ==================== Doi soat voi PayOS (V1/V2 — 2026-12-01) ====================
+
+  /**
+   * Hoi API PayOS trang thai THAT cua don va dong bo ve Firestore.
+   *
+   * Day la duong thu hai (ngoai webhook) de cong Astrite — **dung chung
+   * [creditOrderOnce]** nen van idempotent: webhook va doi soat chay dong thoi
+   * cung chi cong 1 lan. Ket qua tu API PayOS (HTTPS + API key cua minh) tin
+   * duoc ngang webhook da verify chu ky.
+   *
+   * Duoc goi tu: app poll ([getOrderForUser]), trang `/topup/cancel`
+   * ([handleCancelReturn]) va nut "Reconcile" cua admin.
+   *
+   * Nem loi neu goi PayOS that bai — noi goi tu quyet dinh nuot hay bao.
+   */
+  async reconcileOrder(orderCode: number): Promise<ReconcileOutcome> {
+    const order = await this.repo.findOrder(orderCode);
+    if (!order || order.isSimulated || !this.payos.isConfigured) {
+      return 'SKIPPED';
+    }
+    if (order.status === 'PAID') {
+      return 'ALREADY_PAID';
+    }
+
+    this.lastReconcileAt.set(orderCode, Date.now());
+    const link = await this.payos.getPaymentLink(orderCode);
+
+    switch (link.status) {
+      case 'PAID': {
+        const lastTx = link.transactions.at(-1);
+        const outcome = await this.creditOrderOnce({
+          orderCode,
+          amount: link.amountPaid,
+          reference: lastTx?.reference,
+          paymentLinkId: link.id,
+        });
+        if (outcome === 'CREDITED') {
+          this.lastReconcileAt.delete(orderCode);
+          this.logger.warn(
+            `Order ${orderCode}: credited via PayOS reconciliation (webhook was missed).`,
+          );
+        } else if (outcome === 'AMOUNT_MISMATCH') {
+          this.logger.error(
+            `Order ${orderCode}: PayOS reports paid ${link.amountPaid} VND, order is ${order.amountVnd} VND.` +
+              ' Astrite NOT credited — manual reconciliation needed.',
+          );
+        }
+        // UNKNOWN_ORDER khong the xay ra o day (vua doc thay don).
+        return outcome === 'UNKNOWN_ORDER' ? 'SKIPPED' : outcome;
+      }
+      case 'CANCELLED':
+        if (await this.repo.cancelOrderIfPending(orderCode)) {
+          this.logger.log(`Order ${orderCode}: cancelled (confirmed with PayOS).`);
+        }
+        this.lastReconcileAt.delete(orderCode);
+        return 'CANCELLED';
+      case 'EXPIRED':
+        await this.repo.expireOrderIfPending(orderCode);
+        this.lastReconcileAt.delete(orderCode);
+        return 'EXPIRED';
+      default:
+        // PENDING / PROCESSING / UNDERPAID / FAILED: PayOS chua chot -> giu nguyen.
+        return 'STILL_PENDING';
+    }
+  }
+
+  /**
+   * PayOS chuyen trinh duyet ve `/topup/cancel?orderCode=...&status=CANCELLED`.
+   *
+   * ⚠️ KHONG tin query string (nguoi dung go tay duoc): chi lay `orderCode` lam
+   * goi y roi hoi lai PayOS qua [reconcileOrder]. Ai go ma don cua nguoi khac
+   * vao day cung chi lam don do khop voi su that tren PayOS — vo hai.
+   * Moi loi deu nuot: trang HTML luon phai hien ra.
+   */
+  async handleCancelReturn(orderCodeRaw: unknown): Promise<void> {
+    const orderCode = Number(orderCodeRaw);
+    if (!Number.isSafeInteger(orderCode) || orderCode <= 0) {
+      return;
+    }
+    try {
+      await this.reconcileOrder(orderCode);
+    } catch (e) {
+      this.logger.warn(`Reconcile on cancel failed for order ${orderCode}: ${describe(e)}`);
+    }
+  }
+
+  /** Nut "Reconcile with PayOS" cua admin — loi PayOS duoc bao ra cho admin thay. */
+  async reconcileOrderAsAdmin(
+    orderCode: number,
+  ): Promise<{ outcome: ReconcileOutcome; order: TopupOrder }> {
+    const existing = await this.repo.findOrder(orderCode);
+    if (!existing) {
+      throw new NotFoundException('Top-up order not found.');
+    }
+    if (existing.isSimulated) {
+      throw new BadRequestException('Simulated orders have no PayOS payment link.');
+    }
+    if (!this.payos.isConfigured) {
+      throw new ServiceUnavailableException('PayOS is not configured on the server.');
+    }
+    let outcome: ReconcileOutcome;
+    try {
+      outcome = await this.reconcileOrder(orderCode);
+    } catch (e) {
+      this.logger.warn(`Admin reconcile failed for order ${orderCode}: ${describe(e)}`);
+      throw new BadGatewayException("Couldn't reach PayOS. Please try again.");
+    }
+    const order = (await this.repo.findOrder(orderCode)) ?? existing;
+    return { outcome, order };
   }
 
   /**
@@ -244,7 +436,7 @@ export class TopupService {
    * (het TTL), con webhook la su that tu PayOS — tien da vao tai khoan that roi.
    * Tha cong muon con hon nguoi dung mat tien ma khong nhan duoc gi.
    */
-  private async creditOrderOnce(data: WebhookData): Promise<WebhookOutcome> {
+  private async creditOrderOnce(data: PaidReport): Promise<Exclude<WebhookOutcome, 'NOT_SUCCESS'>> {
     return this.repo.runTransaction(async (tx) => {
       const order = await this.repo.getOrderInTransaction(tx, data.orderCode);
       if (!order) {

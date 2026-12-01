@@ -9,7 +9,7 @@
 > Cách cập nhật: sửa đúng mục trong SECURITY.md (đổi trạng thái ✅/⚠️/🔴 + đường dẫn:dòng), gạch việc đã làm khỏi lộ trình mục 14, đổi dòng "Cập nhật lần cuối". Sửa code bảo mật mà không cập nhật SECURITY.md = **chưa xong việc**.
 
 > Bản đồ **sống** của server: đọc trước khi sửa. Luật/quy ước đầy đủ ở `RULES.md`. File này = "đang có gì, ở đâu, làm tới đâu".
-> Cập nhật lần cuối: **2026-11-30**.
+> Cập nhật lần cuối: **2026-12-01**.
 
 ---
 
@@ -21,7 +21,7 @@
 | Đã verify | `npm run lint` + `tsc --noEmit` sạch · unit test **13 suite / 251 test pass** (astrite 8 + **shop 27** + topup 21 + frames 18 + quests 35 + ai 9 + ai-quest-templates 7 + admin …) · e2e smoke **12 test pass** (`test/app.e2e-spec.ts`, có case webhook PayOS chữ ký rác → 401, cron secret sai → 401/503) · Cloudinary OK · service account key **đã có** trên máy (`snapget-d8693-firebase-adminsdk-fbsvc-d08b18f0f5.json`, `.env` trỏ qua `FIREBASE_SERVICE_ACCOUNT`) |
 | Deploy | Đã chạy trên Render: `https://datn-8810.onrender.com/api` (gói free ngủ sau 15 phút — gọi `/api/health` để đánh thức trước demo). Hướng dẫn: `../DEPLOY.md` |
 | Việc kế tiếp | **AI Daily Quest — code server/Space/app xong M0–M5 (2026-08-15)** (kế hoạch: `QUEST_AI_PLAN.md`, checklist việc user ở mục 17 của plan). Còn lại **việc của user**: train model trên Colab (y1: `ml/notebooks/snapget_yolo_train.ipynb`; v0 cũ đã chuyển vào `ml/notebooks/legacy_v0/`) → tạo HF Space + upload model → điền `AI_SERVICE_URL`/`AI_SERVICE_API_KEY`/`CRON_SECRET` → tạo 2 cron trên cron-job.org (generate 00:05 UTC + keep-warm /health 10') → M6 (Snapget-12, v1, ablation). PayOS: điền 3 khoá `PAYOS_*` → đăng ký webhook (SHOP_PLAN phụ lục PayOS). **Shop (2026-11-15)**: deploy → `npm run seed:shop` → `npm run cleanup:gacha -- --confirm` |
-| Blocker | ⚠️ Luồng nạp tiền TẮT cho tới khi có 3 khoá `PAYOS_*` — `POST /topup/orders` trả 503. ⚠️ Quest AI TẮT cho tới khi có `AI_SERVICE_URL` + `AI_SERVICE_API_KEY` — `GET /quests/today` vẫn trả 2 quest như cũ. Toàn bộ phần còn lại chạy bình thường |
+| Blocker | ⚠️ Luồng nạp tiền TẮT cho tới khi có 3 khoá `PAYOS_*` — `POST /topup/orders` trả 503 (cấu hình: `npm run payos:check` → `npm run payos:setup`, các bước ghi trong `.env.example`). ⚠️ Quest AI TẮT cho tới khi có `AI_SERVICE_URL` + `AI_SERVICE_API_KEY` — `GET /quests/today` vẫn trả 2 quest như cũ. Toàn bộ phần còn lại chạy bình thường |
 
 ---
 
@@ -156,7 +156,8 @@ server/
 │   │                           `ShopService.syncFrameListing` cho FramesService tự niêm yết khung SHOP
 │   ├── topup/              ✅ **(2026-08-05 — G6)** nạp Astrite qua PayOS (TIỀN THẬT): GET packages · POST orders ·
 │   │                           GET orders/:orderCode · GET history · POST webhook (@Public, verify chữ ký, idempotent)
-│   │                           · POST simulate (chỉ dev) · GET return|cancel (trang HTML PayOS chuyển về) · CRUD gói + lịch sử admin.
+│   │                           · POST simulate (chỉ dev) · GET return|cancel (trang HTML PayOS chuyển về; cancel hỏi PayOS → CANCELLED)
+│   │                           · CRUD gói + lịch sử admin · POST orders/:orderCode/reconcile (admin đối soát — 2026-12-01).
 │   │                           `payos.service.ts` = NƠI DUY NHẤT gọi SDK; thiếu khoá → luồng nạp tắt, server vẫn boot
 │   ├── audit/               ✅ AuditService.log (best-effort) + AuditRepository (collection adminLogs)
 │   └── admin/               ✅ users list/search (kèm astrite), stats (+ lượt mua Shop) + stats/daily, disabled,
@@ -168,6 +169,7 @@ server/
 │   ├── seed-shop.ts         ✅ npm run seed:shop — mặt hàng Shop (khung SHOP + 2 skin + 4 hiệu ứng) + chuẩn hóa GACHA→SHOP
 │   ├── cleanup-gacha.ts     ✅ npm run cleanup:gacha [-- --confirm] — dọn gachaItems/gachaRolls/gachaPity/sổ cái GACHA_* (mặc định chạy thử)
 │   ├── seed-topup.ts        ✅ npm run seed:topup — 5 gói nạp (SHOP_PLAN phụ lục PayOS), idempotent theo `seedKey`
+│   ├── payos-setup.ts       ✅ (2026-12-01) npm run payos:check (kiểm tra .env) | payos:setup (+ đăng ký webhook với PayOS)
 │   └── dev-streak.ts        ✅ npm run dev:streak — DEV TOOL set streak / mở-khóa khung để test
 └── test/
     └── app.e2e-spec.ts      ✅ e2e smoke (supertest boot AppModule thật: envelope/validation/guard/404, không cần emulator;
@@ -222,7 +224,7 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | audit | ✅ | ghi best-effort, không chặn hành động chính | — | ✅ |
 | **astrite** | ✅ | **(2026-08-05 — G0)** ví Astrite: credit/debit trong transaction + sổ cái luôn khớp số dư; thưởng tân thủ 1600 idempotent | ✅ 8 test | ✅ |
 | **shop** | ✅ | **(2026-11-15 — thay gacha)** body mua chỉ `itemId` (giá tra ở server); đã sở hữu → 409, thiếu Astrite → 400, mặt hàng tắt / khung không còn SHOP → 400; ownership + số dư kiểm tra trên snapshot MỚI NHẤT trong transaction (bấm 2 lần không trừ 2 lần); SKIN/EFFECT mở khóa dạng SỐ, FRAME dạng chuỗi; admin niêm yết SKIN/EFFECT theo id ≥1 có sẵn trong APK, FRAME phải là khung SHOP; chống niêm yết trùng (itemType, refId); đồng bộ khung SHOP không ghi đè giá admin | ✅ 27 test | ✅ |
-| **topup** | ✅ | **(2026-08-05 — G6)** body chỉ nhận `packageId` (giá tra ở server); ghi đơn TRƯỚC khi gọi PayOS; webhook sai chữ ký → 401; **idempotent theo `orderCode`** (gọi 3 lần cộng đúng 1 lần); số tiền lệch → KHÔNG cộng, giữ PENDING để đối soát tay; đơn EXPIRED **vẫn cộng** nếu PayOS báo đã trả; dọn đơn quá hạn bằng **transaction có điều kiện**; lưu checkoutUrl bằng `patchOrder` (không đụng `status`); `/topup/simulate` chỉ cộng vào ví CHÍNH MÌNH và chặn hẳn ở production | ✅ 21 test | ✅ |
+| **topup** | ✅ | **(2026-08-05 — G6)** body chỉ nhận `packageId` (giá tra ở server); ghi đơn TRƯỚC khi gọi PayOS; webhook sai chữ ký → 401; **idempotent theo `orderCode`** (gọi 3 lần cộng đúng 1 lần); số tiền lệch → KHÔNG cộng, giữ PENDING để đối soát tay; đơn EXPIRED **vẫn cộng** nếu PayOS báo đã trả; dọn đơn quá hạn bằng **transaction có điều kiện**; lưu checkoutUrl bằng `patchOrder` (không đụng `status`); `/topup/simulate` chỉ cộng vào ví CHÍNH MÌNH và chặn hẳn ở production; **(2026-12-01)** đối soát chủ động với PayOS khi poll/huỷ/admin (webhook lỡ vẫn cộng, vẫn idempotent), huỷ có xác nhận PayOS → CANCELLED, kiểm tra cấu hình trước khi ghi đơn | ✅ 39 test | ✅ |
 
 ---
 
@@ -299,11 +301,12 @@ Hạ tầng (config/firebase/common/auth/Swagger/health): ✅ **XONG toàn bộ*
 | ~~`/api/gacha/*`~~ | — | ❌ **Đã xoá 2026-11-15** (thay bằng `/api/shop/*`) — APK cũ gọi sẽ 404 | — |
 | GET | `/api/topup/packages` | **(2026-08-05)** Gói nạp đang bật | Firebase |
 | POST | `/api/topup/orders` | **(2026-08-05)** Tạo đơn + link PayOS. Body **chỉ** `{packageId}` — giá tra ở server. Chưa cấu hình khoá → 503 | Firebase |
-| GET | `/api/topup/orders/:orderCode` | **(2026-08-05)** Trạng thái đơn của mình (đơn người khác → 403) | Firebase |
+| GET | `/api/topup/orders/:orderCode` | **(2026-08-05)** Trạng thái đơn của mình (đơn người khác → 403). **(2026-12-01)** Đơn `PENDING` ≥ 20s → hỏi PayOS (≤ 1 lần/10s/đơn): PayOS báo PAID mà webhook lỡ → cộng bù ngay; CANCELLED/EXPIRED → cập nhật đơn. PayOS lỗi → trả trạng thái hiện có | Firebase |
 | GET | `/api/topup/history` | **(2026-08-05)** Lịch sử nạp của mình (`?limit`) | Firebase |
 | POST | `/api/topup/simulate` | **(2026-08-05)** [DEV] Giả lập PayOS báo đã trả — `{packageId}` (tạo + trả luôn) hoặc `{orderCode}` (phát lại). **403 ở production** | Firebase |
 | POST | `/api/topup/webhook` | **(2026-08-05)** PayOS gọi. Verify chữ ký (sai → 401) · idempotent theo `orderCode` · mã đơn lạ vẫn trả 200 (payload thử lúc đăng ký webhook) | **Public** |
-| GET | `/api/topup/return` · `/api/topup/cancel` | **(2026-08-05)** Trang HTML PayOS chuyển trình duyệt về. App KHÔNG đọc trang này để biết kết quả | **Public** |
+| GET | `/api/topup/return` · `/api/topup/cancel` | **(2026-08-05)** Trang HTML PayOS chuyển trình duyệt về. App KHÔNG đọc trang này để biết kết quả. **(2026-12-01)** `/cancel?orderCode=` hỏi lại PayOS — xác nhận huỷ thì đơn → `CANCELLED` (KHÔNG tin query string) | **Public** |
+| POST | `/api/topup/orders/:orderCode/reconcile` | **(2026-12-01)** [Admin] Đối soát đơn với API PayOS → `{outcome, order}`; PAID → cộng Astrite 1 lần (chung transaction với webhook). Audit `TOPUP_ORDER_RECONCILE`. PayOS lỗi → 502; đơn giả lập → 400 | Admin |
 | GET | `/api/topup/packages/admin` | **(2026-08-05)** [Admin] Toàn bộ gói nạp, kể cả đang tắt | Admin |
 | GET | `/api/topup/history/admin` | **(2026-08-05)** [Admin] `{rows, summary}` — lọc `?uid&status&date&limit`; doanh thu tính trên TOÀN BỘ tập đã lọc, không phải trên `rows` đã cắt; `date` + `byDate` theo ngày giờ VN; `summary.totalCount` (2026-11-27) | Admin |
 | POST/PATCH/DELETE | `/api/topup/packages[/:id]` | **(2026-08-05)** [Admin] CRUD gói nạp — mọi thao tác ghi audit log (`TOPUP_PACKAGE_*`) | Admin |
@@ -365,12 +368,16 @@ npm run seed:frames               # seed 8 khung ảnh mẫu (Cloudinary + Fires
 npm run seed:shop                 # seed mặt hàng Shop: khung SHOP + 2 skin + 4 hiệu ứng; chuẩn hóa GACHA/QUEST_RANDOM → SHOP; mang tên/ảnh từ gachaItems cũ (idempotent, không ghi đè giá)
 npm run cleanup:gacha             # CHẠY THỬ: đếm dữ liệu gacha cũ. Thêm `-- --confirm` để xoá thật (gachaItems, gachaRolls, gachaPity, sổ cái GACHA_*) — chạy SAU seed:shop
 npm run seed:topup                # seed 5 gói nạp Astrite (idempotent theo seedKey) — chạy 1 lần sau khi có .env Firebase
+npm run payos:check               # kiểm tra 3 khoá + 3 URL PayOS trong .env (không gọi PayOS)
+npm run payos:setup               # kiểm tra + đăng ký URL webhook với PayOS (server ở URL đó phải đang chạy, cùng bộ khoá)
 npm run dev:streak -- --email <email> [--streak N | --unlock-all | --lock-all]   # dev tool test khung/streak
 ```
 
 ---
 
 ## 9. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
+
+- **2026-12-01 — Nạp tiền: đối soát chủ động với PayOS (V1) + xử lý Huỷ (V2) + script cấu hình**. `TopupService.reconcileOrder` gọi `PayosService.getPaymentLink` (`paymentRequests.get`) — **đường thứ hai cộng Astrite ngoài webhook, dùng CHUNG `creditOrderOnce`** nên vẫn idempotent (webhook về sau → `ALREADY_PAID`). Gọi ở: poll `GET /topup/orders/:orderCode` (đơn PENDING ≥ `TOPUP_RECONCILE_MIN_AGE_SECONDS`=20, ≤ 1 lần/`TOPUP_RECONCILE_INTERVAL_SECONDS`=10 mỗi đơn, map bộ nhớ), `/topup/cancel` (orderCode chỉ là gợi ý, PayOS xác nhận mới đổi) và route admin mới `POST /topup/orders/:orderCode/reconcile` (audit `TOPUP_ORDER_RECONCILE`). Repo thêm `cancelOrderIfPending` (transaction có điều kiện như `expireOrderIfPending`). `createOrder` kiểm tra cấu hình PayOS TRƯỚC khi ghi đơn (hết đơn CANCELLED rác — V5). Script `payos-setup.ts` + env tuỳ chọn `PAYOS_WEBHOOK_URL`. Contract cũ không đổi (chỉ THÊM route); app Android không cần sửa — nhánh `!isWaiting` sẵn có hiện "Payment wasn't completed.". +17 unit (topup 39, toàn suite 348). Báo cáo: `docs/bao-cao/kiem-tra-chuc-nang-nap-tien.md`.
 
 - **2026-11-30 — Nhắn tin: thu hồi 5 phút · xoá lịch sử phía mình · tìm kiếm · xem lại ảnh · xoá nhóm · ghim (≤4) · tắt thông báo 1-1**. 11 route mới (`MessagesController`), collection mới `chatPrefs/{uid}` (1 doc/user: `pinned[]`, `mutedUsers[]`, `clearedAt{}`), field `unsent/unsentAt/replyToUnsent` trên `messages`. `visibleThread()` gom thread + lọc `clearedAt` dùng chung cho thread / tìm kiếm / ảnh để `indexFromEnd` khớp phân trang (app nhảy tới kết quả). Hội thoại 1-1 cũng bỏ tin trước mốc xoá. Gửi 1-1 đọc `chatPrefs` người nhận → đã tắt thông báo thì không push. Xoá nhóm dùng `mutateGroupInTransaction` + `deleteGroupMessages`. Hằng mới `MESSAGE_UNSEND_WINDOW_MINUTES=5`, `MAX_PINNED_CONVERSATIONS=4`, `MESSAGE_SEARCH_MAX_RESULTS=50`, `CONVERSATION_MEDIA_MAX_ITEMS=200`. Không cần index mới (query `replyToId ==` 1 field). ⚠️ Mỗi lần poll thread (5s) thêm 1 lần đọc `chatPrefs/{uid}`. +19 unit (`messages.service.spec.ts` 65, toàn suite 331), +11 e2e (25). Contract cũ không đổi — chỉ THÊM route/field. Báo cáo: `docs/bao-cao/tinh-nang-nhan-tin-moi.md`.
 

@@ -26,6 +26,8 @@ export const envValidationSchema = Joi.object({
   PAYOS_CHECKSUM_KEY: Joi.string().optional().allow(''),
   PAYOS_RETURN_URL: Joi.string().optional().allow(''),
   PAYOS_CANCEL_URL: Joi.string().optional().allow(''),
+  // (2026-12-01) chi script `payos:setup` doc — server khong dung.
+  PAYOS_WEBHOOK_URL: Joi.string().optional().allow(''),
 
   // AI Daily Quest (2026-08-15, QUEST_AI_PLAN.md muc 6.3).
   // Deu optional: thieu URL/API key -> quest AI TAT (moi ngay 2 quest nhu cu),

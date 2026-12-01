@@ -19,6 +19,9 @@ export const ADMIN_ACTIONS = [
   'TOPUP_PACKAGE_CREATE',
   'TOPUP_PACKAGE_UPDATE',
   'TOPUP_PACKAGE_DELETE',
+  // (2026-12-01) admin bam doi soat don nap voi PayOS — co the CONG Astrite
+  // that (webhook bi lo) nen phai co dau vet.
+  'TOPUP_ORDER_RECONCILE',
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];

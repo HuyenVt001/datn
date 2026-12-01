@@ -125,7 +125,8 @@ export type AdminAction =
   | 'GACHA_ITEM_GRANT'
   | 'TOPUP_PACKAGE_CREATE'
   | 'TOPUP_PACKAGE_UPDATE'
-  | 'TOPUP_PACKAGE_DELETE';
+  | 'TOPUP_PACKAGE_DELETE'
+  | 'TOPUP_ORDER_RECONCILE';
 
 // ==================== Shop (2026-11-15 — thay gacha) ====================
 
@@ -206,6 +207,21 @@ export interface TopupPackage {
 
 /** Trang thai don nap (khop TOPUP_ORDER_STATUSES cua server). */
 export type TopupOrderStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED';
+
+/** Ket qua doi soat don voi PayOS (POST /topup/orders/:orderCode/reconcile). */
+export type ReconcileTopupOutcome =
+  | 'CREDITED'
+  | 'ALREADY_PAID'
+  | 'AMOUNT_MISMATCH'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'STILL_PENDING'
+  | 'SKIPPED';
+
+export interface ReconcileTopupResult {
+  outcome: ReconcileTopupOutcome;
+  order: Omit<AdminTopupOrder, 'fullName'>;
+}
 
 /** 1 dong lich su nap cua admin (GET /topup/history/admin). */
 export interface AdminTopupOrder {

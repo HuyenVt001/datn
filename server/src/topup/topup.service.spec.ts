@@ -1,6 +1,12 @@
-import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { WebhookData } from '@payos/node';
+import type { PaymentLink, WebhookData } from '@payos/node';
 import { AstriteRepository } from '../astrite/astrite.repository';
 import { NewAstriteTransaction } from '../astrite/entities/astrite-transaction.entity';
 import { UsersRepository } from '../users/users.repository';
@@ -47,6 +53,44 @@ const webhookData = (over: Partial<WebhookData> = {}): WebhookData => ({
   desc: 'success',
   ...over,
 });
+
+/** Ket qua `paymentRequests.get` cua PayOS — mac dinh link van cho tien. */
+const paymentLink = (over: Partial<PaymentLink> = {}): PaymentLink => ({
+  id: 'link-1',
+  orderCode: 111,
+  amount: 5_000,
+  amountPaid: 0,
+  amountRemaining: 5_000,
+  status: 'PENDING',
+  createdAt: '2026-08-05T00:00:00.000Z',
+  transactions: [],
+  cancellationReason: null,
+  canceledAt: null,
+  ...over,
+});
+
+const paidLink = (over: Partial<PaymentLink> = {}): PaymentLink =>
+  paymentLink({
+    status: 'PAID',
+    amountPaid: 5_000,
+    amountRemaining: 0,
+    transactions: [
+      {
+        reference: 'FT-RECON',
+        amount: 5_000,
+        accountNumber: '0000000000',
+        description: 'SNAPGET 600',
+        transactionDateTime: '2026-08-05T00:01:00.000Z',
+        virtualAccountName: null,
+        virtualAccountNumber: null,
+        counterAccountBankId: null,
+        counterAccountBankName: null,
+        counterAccountName: null,
+        counterAccountNumber: null,
+      },
+    ],
+    ...over,
+  });
 
 describe('TopupService', () => {
   let service: TopupService;
@@ -128,6 +172,14 @@ describe('TopupService', () => {
         orders.set(code, { ...cur, status: 'EXPIRED' });
         return true;
       }),
+      cancelOrderIfPending: jest.fn(async (code: number) => {
+        const cur = orders.get(code);
+        if (cur?.status !== 'PENDING') {
+          return false;
+        }
+        orders.set(code, { ...cur, status: 'CANCELLED' });
+        return true;
+      }),
       listOrdersByUid: jest.fn(async () => [...orders.values()]),
       listAllOrders: jest.fn(async () => [...orders.values()]),
       listStalePendingOrders: jest.fn(async () => []),
@@ -153,6 +205,8 @@ describe('TopupService', () => {
     payos = {
       isConfigured: true,
       canSign: true,
+      hasRedirectUrls: true,
+      getPaymentLink: jest.fn(async (orderCode: number) => paymentLink({ orderCode })),
       createPaymentLink: jest.fn(async () => ({
         checkoutUrl: 'https://pay.payos.vn/web/link-1',
         paymentLinkId: 'link-1',
@@ -313,6 +367,175 @@ describe('TopupService', () => {
       putOrder({ uid: 'someone-else' });
 
       await expect(service.getOrderForUser('u1', 111)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(payos.getPaymentLink).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create order — configuration', () => {
+    it('PayOS not configured -> 503 BEFORE writing any order (no junk CANCELLED orders)', async () => {
+      Object.defineProperty(payos, 'isConfigured', { get: () => false });
+
+      await expect(service.createOrder('u1', PKG.packageId)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(repo.createOrder).not.toHaveBeenCalled();
+    });
+
+    it('missing return/cancel URL -> 503 before writing any order', async () => {
+      Object.defineProperty(payos, 'hasRedirectUrls', { get: () => false });
+
+      await expect(service.createOrder('u1', PKG.packageId)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(repo.createOrder).not.toHaveBeenCalled();
+    });
+  });
+
+  // V1 (2026-12-01): webhook bi lo -> doi soat chu dong voi API PayOS
+  describe('reconcile with PayOS (missed webhook)', () => {
+    it('PayOS reports PAID but webhook never came -> credited once on poll', async () => {
+      putOrder(); // createdAt 2026-08-05 -> du tuoi doi soat
+      payos.getPaymentLink.mockResolvedValue(paidLink());
+
+      const order = await service.getOrderForUser('u1', 111);
+
+      expect(order.status).toBe('PAID');
+      expect(order.payosReference).toBe('FT-RECON');
+      expect(balance).toBe(1_000 + PKG.astrite);
+      expect(ledger).toHaveLength(1);
+    });
+
+    it('webhook arriving AFTER reconciliation does not credit again', async () => {
+      putOrder();
+      payos.getPaymentLink.mockResolvedValue(paidLink());
+
+      await service.reconcileOrder(111);
+      const late = await callWebhook(webhookData());
+
+      expect(late.outcome).toBe('ALREADY_PAID');
+      expect(balance).toBe(1_000 + PKG.astrite);
+      expect(ledger).toHaveLength(1);
+    });
+
+    it('PayOS reports a different paid amount -> NOT credited', async () => {
+      putOrder();
+      payos.getPaymentLink.mockResolvedValue(paidLink({ amountPaid: 1_000 }));
+
+      expect(await service.reconcileOrder(111)).toBe('AMOUNT_MISMATCH');
+      expect(balance).toBe(1_000);
+      expect(orders.get(111)?.status).toBe('PENDING');
+    });
+
+    it('an EXPIRED order paid on PayOS is still credited (admin reconcile)', async () => {
+      putOrder({ status: 'EXPIRED' });
+      payos.getPaymentLink.mockResolvedValue(paidLink());
+
+      const res = await service.reconcileOrderAsAdmin(111);
+
+      expect(res.outcome).toBe('CREDITED');
+      expect(res.order.status).toBe('PAID');
+      expect(balance).toBe(1_000 + PKG.astrite);
+    });
+
+    it('PayOS still waiting -> order unchanged', async () => {
+      putOrder();
+
+      const order = await service.getOrderForUser('u1', 111);
+
+      expect(order.status).toBe('PENDING');
+      expect(balance).toBe(1_000);
+    });
+
+    it('PayOS error during poll -> returns current status, no throw', async () => {
+      putOrder();
+      payos.getPaymentLink.mockRejectedValue(new Error('PayOS down'));
+
+      await expect(service.getOrderForUser('u1', 111)).resolves.toMatchObject({
+        status: 'PENDING',
+      });
+    });
+
+    it('PayOS error on admin reconcile -> 502 shown to the admin', async () => {
+      putOrder();
+      payos.getPaymentLink.mockRejectedValue(new Error('PayOS down'));
+
+      await expect(service.reconcileOrderAsAdmin(111)).rejects.toBeInstanceOf(BadGatewayException);
+    });
+
+    it('fresh order (< min age) -> does not ask PayOS yet', async () => {
+      putOrder({ createdAt: new Date().toISOString() });
+
+      await service.getOrderForUser('u1', 111);
+
+      expect(payos.getPaymentLink).not.toHaveBeenCalled();
+    });
+
+    it('polls in quick succession hit PayOS at most once per interval', async () => {
+      putOrder();
+
+      await service.getOrderForUser('u1', 111);
+      await service.getOrderForUser('u1', 111);
+      await service.getOrderForUser('u1', 111);
+
+      expect(payos.getPaymentLink).toHaveBeenCalledTimes(1);
+    });
+
+    it('simulated orders are never sent to PayOS', async () => {
+      putOrder({ isSimulated: true });
+
+      expect(await service.reconcileOrder(111)).toBe('SKIPPED');
+      await expect(service.reconcileOrderAsAdmin(111)).rejects.toBeInstanceOf(BadRequestException);
+      expect(payos.getPaymentLink).not.toHaveBeenCalled();
+    });
+  });
+
+  // V2 (2026-12-01): bam Huy tren PayOS -> don CANCELLED (da xac nhan voi PayOS)
+  describe('cancel return page', () => {
+    it('PayOS confirms cancellation -> order CANCELLED, app poll sees it', async () => {
+      putOrder();
+      payos.getPaymentLink.mockResolvedValue(
+        paymentLink({ status: 'CANCELLED', canceledAt: '2026-08-05T00:02:00.000Z' }),
+      );
+
+      await service.handleCancelReturn('111');
+
+      expect(orders.get(111)?.status).toBe('CANCELLED');
+    });
+
+    it('query string alone is NOT trusted — PayOS says still pending -> order stays PENDING', async () => {
+      putOrder();
+
+      await service.handleCancelReturn('111');
+
+      expect(payos.getPaymentLink).toHaveBeenCalledWith(111);
+      expect(orders.get(111)?.status).toBe('PENDING');
+    });
+
+    it('a PAID order is never moved to CANCELLED', async () => {
+      putOrder({ status: 'PAID' });
+      payos.getPaymentLink.mockResolvedValue(paymentLink({ status: 'CANCELLED' }));
+
+      await service.handleCancelReturn('111');
+
+      expect(orders.get(111)?.status).toBe('PAID');
+    });
+
+    it('garbage / missing orderCode or PayOS error -> silently ignored', async () => {
+      putOrder();
+      payos.getPaymentLink.mockRejectedValue(new Error('PayOS down'));
+
+      await expect(service.handleCancelReturn(undefined)).resolves.toBeUndefined();
+      await expect(service.handleCancelReturn('abc')).resolves.toBeUndefined();
+      await expect(service.handleCancelReturn('111')).resolves.toBeUndefined();
+      expect(orders.get(111)?.status).toBe('PENDING');
+    });
+
+    it('PayOS reports EXPIRED -> order EXPIRED', async () => {
+      putOrder();
+      payos.getPaymentLink.mockResolvedValue(paymentLink({ status: 'EXPIRED' }));
+
+      expect(await service.reconcileOrder(111)).toBe('EXPIRED');
+      expect(orders.get(111)?.status).toBe('EXPIRED');
     });
   });
 

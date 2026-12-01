@@ -51,6 +51,14 @@ export const TOPUP_ORDER_TTL_MINUTES = 30;
  */
 export const PAYOS_DESCRIPTION_MAX = 25;
 
+/**
+ * Doi soat don nap voi API PayOS khi app poll (2026-12-01): chi hoi khi don da
+ * tao it nhat MIN_AGE giay (webhook thuong ve trong vai giay — khong can hoi),
+ * va moi don toi da 1 lan / INTERVAL giay (app poll moi 3s).
+ */
+export const TOPUP_RECONCILE_MIN_AGE_SECONDS = 20;
+export const TOPUP_RECONCILE_INTERVAL_SECONDS = 10;
+
 export const QUEST_DAILY_ASTRITE = 60; // Thuong khi xong 2/2 quest CO DINH trong ngay (THAY cho mo khung ngau nhien) — quest AI KHONG tinh vao moc nay
 
 // ==== AI Daily Quest (2026-08-15 — xem QUEST_AI_PLAN.md) ====

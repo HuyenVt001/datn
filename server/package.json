@@ -21,6 +21,8 @@
     "seed:shop": "ts-node scripts/seed-shop.ts",
     "cleanup:gacha": "ts-node scripts/cleanup-gacha.ts",
     "seed:topup": "ts-node scripts/seed-topup.ts",
+    "payos:check": "ts-node scripts/payos-setup.ts --check",
+    "payos:setup": "ts-node scripts/payos-setup.ts",
     "export:schema": "ts-node scripts/export-schema.ts",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",

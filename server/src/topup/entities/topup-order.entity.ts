@@ -8,7 +8,7 @@
 export const TOPUP_ORDER_STATUSES = [
   'PENDING', // vua tao link, chua tra tien
   'PAID', // webhook da xac nhan + da cong Astrite
-  'CANCELLED', // nguoi dung bam huy o trang PayOS / tao link that bai
+  'CANCELLED', // nguoi dung bam huy o trang PayOS (da hoi lai PayOS xac nhan) / tao link that bai
   'EXPIRED', // qua han TOPUP_ORDER_TTL_MINUTES ma chua tra
 ] as const;
 
@@ -51,6 +51,6 @@ export interface TopupRevenueSummary {
   pendingCount: number;
   /** Tong Astrite da phat ra qua nap (doi chieu voi so cai). */
   paidAstrite: number;
-  /** Doanh thu theo ngay UTC, moi nhat truoc — cho bieu do/bang o trang admin. */
+  /** Doanh thu theo ngay Viet Nam (UTC+7), moi nhat truoc — cho bieu do/bang o trang admin. */
   byDate: { date: string; revenueVnd: number; count: number }[];
 }
