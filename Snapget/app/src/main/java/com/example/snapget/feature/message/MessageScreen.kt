@@ -77,7 +77,6 @@ import com.example.snapget.core.designsystem.component.common.CommonTopBar
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.state.EmptyState
 import com.example.snapget.core.designsystem.component.state.ErrorState
-import com.example.snapget.core.designsystem.component.state.SkeletonList
 import com.example.snapget.core.designsystem.motion.popOnChange
 import com.example.snapget.core.designsystem.motion.pressScale
 import com.example.snapget.core.designsystem.motion.staggerEnter
@@ -129,6 +128,10 @@ fun MessageScreen(
     var clearConfirmFor by remember { mutableStateOf<Pair<ChatTarget, String>?>(null) }
     val context = LocalContext.current
     val messenger = rememberMessenger()
+
+    // (2026-12-01) true = nguoi dung vua keo de lam moi; tat khi tai xong
+    var userRefreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(status) { if (status !is LoadStatus.Loading) userRefreshing = false }
 
     // Dialog tao nhom chat (chon ban + dat ten)
     var showCreateGroupDialog by remember { mutableStateOf(false) }
@@ -200,16 +203,9 @@ fun MessageScreen(
         }
 
         when {
-            status is LoadStatus.Loading && conversations.isEmpty() && groups.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SkeletonList() // P5: skeleton hang hoi thoai thay spinner
-                }
-            }
+            // (2026-12-01) An hieu ung load (truoc la SkeletonList): dang tai lan dau thi de trong —
+            // KHONG roi xuong nhanh "No chats yet" de tranh loe man trong.
+            status is LoadStatus.Loading && conversations.isEmpty() && groups.isEmpty() -> Unit
 
             // Loi tai -> Error + Retry (2026-11-15: truoc hien duoi chu "No messages yet")
             conversations.isEmpty() && groups.isEmpty() && status is LoadStatus.Error -> {
@@ -229,8 +225,13 @@ fun MessageScreen(
 
             // Keo xuong de tai lai (2026-11-15)
             else -> PullToRefreshBox(
-                isRefreshing = status is LoadStatus.Loading,
-                onRefresh = reload,
+                // (2026-12-01) Chi hien vong xoay khi nguoi dung TU keo de lam moi — truoc day
+                // moi lan mo man (reload dat Loading) deu hien vong xoay tren dau danh sach.
+                isRefreshing = userRefreshing && status is LoadStatus.Loading,
+                onRefresh = {
+                    userRefreshing = true
+                    reload()
+                },
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
             ) {
                 // (2026-11-30) Muc ghim tren cung (thu tu ghim) — phan con lai bo cac muc da ghim

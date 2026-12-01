@@ -388,18 +388,6 @@ fun SubmitPhotoScreen(
                     )
                 }
             }
-
-            // Giai thich hanh vi theo lua chon hien tai
-            Text(
-                text = when (selectedUser?.id) {
-                    null -> "Posts to the feed — pick a friend or Everyone to also send it in chat (optional)"
-                    "everyone" -> "Posts to the feed + sends to ALL friends in chat"
-                    else -> "Posts to the feed + sends to ${selectedUser?.username ?: "a friend"} in chat"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = SkinTheme.colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
         }
     }
 
