@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -181,7 +179,15 @@ fun GroupChatScreen(
         }
     }
 
-    AutoScrollToBottom(listState = listState, itemCount = thread.size, newestKey = thread.lastOrNull()?.messageId)
+    AutoScrollToBottom(
+        listState = listState,
+        itemCount = thread.size,
+        newestKey = thread.lastOrNull()?.messageId,
+        // (2026-12-01) Gui tin xong -> luon cuon toi tin vua gui
+        newestIsMine = thread.lastOrNull()?.senderId == myUid,
+    )
+    // (2026-12-01) Keo danh sach -> an hang icon cua tin dang chon
+    DismissSelectionOnDrag(listState) { selectedMessageId = null }
     // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
     ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
 
@@ -231,11 +237,6 @@ fun GroupChatScreen(
                         messageViewModel.loadGroupDetail(groupId)
                         showGroupSettings = true
                     },
-                    onSearchClick = { searchMode = true },
-                    onGalleryClick = {
-                        showGallery = true
-                        messageViewModel.loadMedia(target)
-                    },
                 )
             }
         },
@@ -283,7 +284,9 @@ fun GroupChatScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                // (2026-12-01) Cham ra ngoai (vung trong, khong trung bubble/nut) -> an hang icon
+                .dismissOnOutsideTap(enabled = selectedMessageId != null) { selectedMessageId = null },
         ) {
             when {
                 threadStatus is LoadStatus.Loading && thread.isEmpty() -> {
@@ -467,6 +470,16 @@ fun GroupChatScreen(
                     messageViewModel.clearHistory(target, inOpenChat = true)
                 },
                 onDeleteGroup = { messageViewModel.deleteGroup(groupId) },
+                // (2026-12-01) Tim kiem + anh & video chuyen tu top bar vao sheet
+                onSearch = {
+                    showGroupSettings = false
+                    searchMode = true
+                },
+                onGallery = {
+                    showGroupSettings = false
+                    showGallery = true
+                    messageViewModel.loadMedia(target)
+                },
                 onDismiss = { showGroupSettings = false },
             )
         }
@@ -481,8 +494,6 @@ private fun GroupChatTopBar(
     groupAvatar: String? = null,
     memberCount: Int? = null,
     onSettingsClick: () -> Unit = {},
-    onSearchClick: () -> Unit = {},
-    onGalleryClick: () -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -514,13 +525,6 @@ private fun GroupChatTopBar(
             }
         },
         actions = {
-            // (2026-11-30) Tim kiem + anh da gui (xoa lich su / xoa nhom nam trong sheet cai dat)
-            IconButton(onClick = onSearchClick) {
-                Icon(imageVector = Icons.Outlined.Search, contentDescription = "Search in chat")
-            }
-            IconButton(onClick = onGalleryClick) {
-                Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = "Photos and videos")
-            }
             // ⋯ mo sheet cai dat nhom (doi ten/avatar, thanh vien, mute, roi nhom)
             IconButton(onClick = onSettingsClick) {
                 Icon(

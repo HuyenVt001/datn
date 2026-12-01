@@ -148,7 +148,10 @@ class SnapgetMessagingService : FirebaseMessagingService() {
                 groupId = message.data["groupId"],
             )
             MessagePushEvents.emit(event)
-            if (!MessagePushEvents.isViewing(event)) showNotification(title, body)
+            if (!MessagePushEvents.isViewing(event)) {
+                // Bam thong bao -> mo thang cuoc chat do (truoc day chi mo app o man mac dinh)
+                showNotification(title, body, route = MessagePushEvents.routeFor(event.senderId, event.groupId))
+            }
             return
         }
 

@@ -63,6 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import coil3.compose.AsyncImage
 import com.example.snapget.core.common.LoadStatus
@@ -82,6 +85,7 @@ import com.example.snapget.core.designsystem.skin.SkinAlertDialog
 import com.example.snapget.core.designsystem.skin.SkinIcon
 import com.example.snapget.core.designsystem.skin.SkinIconSize
 import com.example.snapget.core.designsystem.skin.SkinTheme
+import com.example.snapget.core.fcm.MessagePushEvents
 import com.example.snapget.core.model.FriendUi
 import com.example.snapget.core.network.dto.ChatGroupDto
 import com.example.snapget.core.util.avatarOrDefault
@@ -90,6 +94,15 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * (2026-12-01) Chu ky lam moi danh sach hoi thoai DU PHONG khi dang o man Messages. Tin moi
+ * thuong cap nhat ngay qua push; vong nay chi bat ca push loi / hoi thoai da tat thong bao.
+ * De dai vi `GET /messages/conversations` doc toan bo tin cua user.
+ */
+private const val CONVERSATIONS_REFRESH_MS = 60_000L
 
 /**
  * Danh sach hoi thoai 1-1 — doc tu API /messages/conversations (da migrate
@@ -126,7 +139,31 @@ fun MessageScreen(
         messageViewModel.loadGroups()
         messageViewModel.loadPrefs()
     }
-    LaunchedEffect(Unit) { reload() }
+    // (2026-12-01) Truoc day CHI tai 1 lan khi mo man: dang dung o Messages ma co tin moi, hoac
+    // quay lai app tu nen, danh sach van dung yen (preview + cham "chua doc" cu). Nay lam moi ngam
+    // khi: co push tin nhan · man quay lai foreground · dinh ky du phong (push loi / hoi thoai da
+    // tat thong bao). Chi chay khi man o foreground.
+    val silentReload: () -> Unit = {
+        messageViewModel.loadConversations(silent = true)
+        messageViewModel.loadGroups()
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        var firstStart = true
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (firstStart) {
+                firstStart = false
+                reload()
+            } else {
+                silentReload()
+            }
+            launch { MessagePushEvents.events.collect { silentReload() } }
+            while (true) {
+                delay(CONVERSATIONS_REFRESH_MS)
+                silentReload()
+            }
+        }
+    }
 
     // Loi tao nhom / gui tin -> Toast message cua server
     LaunchedEffect(sendError) {

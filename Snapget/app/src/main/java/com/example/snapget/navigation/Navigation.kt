@@ -35,6 +35,7 @@ import com.example.snapget.core.designsystem.motion.rememberReducedMotion
 import com.example.snapget.core.designsystem.skin.SkinBackdrop
 import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.fcm.CoopPushEvents
+import com.example.snapget.core.fcm.MessagePushEvents
 import com.example.snapget.core.fcm.SnapgetMessagingService
 import com.example.snapget.core.model.auth.AuthState
 import com.example.snapget.core.ui.MainViewModel
@@ -130,6 +131,11 @@ fun Navigation(
                     // nam o do) + bao the tai lai ngay (Camera co the dang mo san)
                     navController.navigate(Screen.Camera.route) { launchSingleTop = true }
                     CoopPushEvents.emit(CoopPushEvents.TYPE_COOP_INVITE, null)
+                    return@let
+                }
+                if (MessagePushEvents.isChatRoute(route)) {
+                    // (2026-12-01) Bam thong bao tin nhan -> mo dung cuoc chat (1-1 / nhom)
+                    navController.navigate(route) { launchSingleTop = true }
                     return@let
                 }
                 val target = if (route == "camera") Screen.Camera.route else Screen.Post.route

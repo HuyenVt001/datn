@@ -517,11 +517,6 @@ private fun EditProfileDialog(
                         )
                     }
                 }
-                Text(
-                    text = "Tap the photo to change your avatar",
-                    color = SkinTheme.colors.textSecondary,
-                    style = MaterialTheme.typography.labelSmall,
-                )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(30) },

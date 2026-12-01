@@ -136,11 +136,6 @@ fun WidgetSettingsScreenContent(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Text(
-                            text = "Show your streak on the home screen widget",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                     Switch(
                         checked = streakOnWidget,

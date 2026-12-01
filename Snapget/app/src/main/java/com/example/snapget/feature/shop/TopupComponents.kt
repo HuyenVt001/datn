@@ -65,11 +65,6 @@ internal fun AstriteTab(
                     color = SkinTheme.colors.textPrimary,
                     style = MaterialTheme.typography.titleLarge,
                 )
-                Text(
-                    text = "Pay with your banking app via PayOS.",
-                    color = SkinTheme.colors.textSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
         }
 
@@ -101,16 +96,6 @@ internal fun AstriteTab(
                     onClick = { onBuy(pkg.packageId) },
                 )
             }
-        }
-
-        item {
-            Text(
-                text = "Astrite is added automatically once the payment is confirmed. " +
-                    "It can take a few seconds.\nFree Astrite: finish your daily quests.",
-                color = SkinTheme.colors.textSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 6.dp),
-            )
         }
     }
 }

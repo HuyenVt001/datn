@@ -126,10 +126,14 @@ class MessageViewModel @Inject constructor(
     private val _leftGroup = MutableStateFlow(false)
     val leftGroup: StateFlow<Boolean> = _leftGroup.asStateFlow()
 
-    /** Tai danh sach hoi thoai + ban be (goi khi mo man Messages). */
-    fun loadConversations() {
+    /**
+     * Tai danh sach hoi thoai + ban be (goi khi mo man Messages).
+     * (2026-12-01) [silent] = lam moi ngam (co push tin moi / quay lai app / dinh ky): khong bat
+     * spinner keo-de-refresh, loi thi giu danh sach cu.
+     */
+    fun loadConversations(silent: Boolean = false) {
         viewModelScope.launch {
-            _conversationsStatus.value = LoadStatus.Loading()
+            if (!silent) _conversationsStatus.value = LoadStatus.Loading()
             try {
                 // Ban be truoc de co ten/avatar (nhan tin chi voi ban be)
                 val friends = friendsRepository.listFriends().associate { dto ->
@@ -177,7 +181,10 @@ class MessageViewModel @Inject constructor(
                 _conversations.value = withMessages + newFriends
                 _conversationsStatus.value = LoadStatus.Success()
             } catch (e: Exception) {
-                _conversationsStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load conversations."))
+                // Lam moi ngam ma loi (mat mang thoang qua) -> giu danh sach dang hien, khong bao
+                if (!silent || _conversations.value.isEmpty()) {
+                    _conversationsStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load conversations."))
+                }
             }
         }
     }

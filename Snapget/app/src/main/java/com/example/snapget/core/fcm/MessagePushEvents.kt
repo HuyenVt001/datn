@@ -56,6 +56,19 @@ object MessagePushEvents {
         if (activeConversation == key) activeConversation = null
     }
 
+    /**
+     * Route Navigation mo dung hoi thoai khi BAM thong bao (khop `Screen.Chat` / `Screen.GroupChat`).
+     * Thieu ca 2 id (server cu) -> null = chi mo app nhu truoc.
+     */
+    fun routeFor(senderId: String?, groupId: String?): String? = when {
+        !groupId.isNullOrBlank() -> "group_chat/$groupId"
+        !senderId.isNullOrBlank() -> "chat/$senderId"
+        else -> null
+    }
+
+    /** true = route la mot man chat (Navigation dieu huong thang toi route do). */
+    fun isChatRoute(route: String): Boolean = route.startsWith("chat/") || route.startsWith("group_chat/")
+
     /** true = tin thuoc hoi thoai dang xem -> khong can thong bao he thong. */
     fun isViewing(event: Event): Boolean = event.conversationKey != null && event.conversationKey == activeConversation
 }

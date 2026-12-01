@@ -43,17 +43,12 @@ import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -165,6 +160,9 @@ fun ChatScreen(
     val media by messageViewModel.media.collectAsState()
     val mediaStatus by messageViewModel.mediaStatus.collectAsState()
     var showClearConfirm by remember { mutableStateOf(false) }
+    // (2026-12-01) Sheet ⋮ (Tim kiem · Anh & video · Tat thong bao · Xoa lich su)
+    var showOptions by remember { mutableStateOf(false) }
+    val mutedUsers by messageViewModel.mutedUsers.collectAsState()
     var unsendTarget by remember { mutableStateOf<MessageDto?>(null) }
     val closeSearch: () -> Unit = {
         searchMode = false
@@ -210,7 +208,15 @@ fun ChatScreen(
     }
 
     // Scroll to bottom when new messages arrive
-    AutoScrollToBottom(listState = listState, itemCount = thread.size, newestKey = thread.lastOrNull()?.messageId)
+    AutoScrollToBottom(
+        listState = listState,
+        itemCount = thread.size,
+        newestKey = thread.lastOrNull()?.messageId,
+        // (2026-12-01) Gui tin xong -> luon cuon toi tin vua gui
+        newestIsMine = thread.lastOrNull()?.senderId == myUid,
+    )
+    // (2026-12-01) Keo danh sach -> an hang icon cua tin dang chon
+    DismissSelectionOnDrag(listState) { selectedMessageId = null }
     // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
     ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
 
@@ -257,12 +263,11 @@ fun ChatScreen(
                     recipientId = recipientId,
                     recipientName = recipientName,
                     recipientAvatar = recipientAvatar,
-                    onSearchClick = { searchMode = true },
-                    onGalleryClick = {
-                        showGallery = true
-                        messageViewModel.loadMedia(target)
+                    onMoreClick = {
+                        // Lay trang thai tat thong bao moi nhat cho cong tac trong sheet
+                        messageViewModel.loadPrefs()
+                        showOptions = true
                     },
-                    onClearHistoryClick = { showClearConfirm = true },
                 )
             }
         },
@@ -311,7 +316,9 @@ fun ChatScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                // (2026-12-01) Cham ra ngoai (vung trong, khong trung bubble/nut) -> an hang icon
+                .dismissOnOutsideTap(enabled = selectedMessageId != null) { selectedMessageId = null },
         ) {
             when {
                 threadStatus is LoadStatus.Loading && thread.isEmpty() -> {
@@ -427,6 +434,29 @@ fun ChatScreen(
         }
     }
 
+    if (showOptions) {
+        ChatOptionsSheet(
+            name = recipientName,
+            avatar = recipientAvatar,
+            muted = recipientId in mutedUsers,
+            onSearch = {
+                showOptions = false
+                searchMode = true
+            },
+            onGallery = {
+                showOptions = false
+                showGallery = true
+                messageViewModel.loadMedia(target)
+            },
+            onMuteChange = { muted -> messageViewModel.setConversationMuted(target, muted) },
+            onClearHistory = {
+                showOptions = false
+                showClearConfirm = true
+            },
+            onDismiss = { showOptions = false },
+        )
+    }
+
     if (showGallery) {
         MediaGallerySheet(
             status = mediaStatus,
@@ -497,15 +527,22 @@ internal val ChatTouchTarget = 44.dp
  * len doc tin cu.
  * (2026-11-30) Kich hoat theo [newestKey] (id tin MOI NHAT) thay vi so luong tin: nhay toi ket
  * qua tim kiem se tai them tin CU vao dau list — dem so luong thi tuong co tin moi va keo ve day.
+ * (2026-12-01) [newestIsMine] = tin moi nhat do CHINH MINH vua gui -> LUON cuon xuong, ke ca khi
+ * dang keo len doc tin cu (kieu Messenger: gui xong thay ngay tin vua gui).
  */
 @Composable
-internal fun AutoScrollToBottom(listState: LazyListState, itemCount: Int, newestKey: String?) {
+internal fun AutoScrollToBottom(
+    listState: LazyListState,
+    itemCount: Int,
+    newestKey: String?,
+    newestIsMine: Boolean = false,
+) {
     var previousCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(newestKey) {
         if (itemCount == 0 || newestKey == null) return@LaunchedEffect
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
         val wasNearBottom = previousCount == 0 || lastVisible >= previousCount - 2
-        if (wasNearBottom) listState.animateScrollToItem(itemCount - 1)
+        if (newestIsMine || wasNearBottom) listState.animateScrollToItem(itemCount - 1)
         previousCount = itemCount
     }
     // Cap nhat moc dem khi list doi ma tin moi nhat giu nguyen (vd tai them tin cu)
@@ -570,9 +607,7 @@ fun ChatTopBar(
     recipientId: String,
     recipientName: String,
     recipientAvatar: String,
-    onSearchClick: () -> Unit = {},
-    onGalleryClick: () -> Unit = {},
-    onClearHistoryClick: () -> Unit = {},
+    onMoreClick: () -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -610,53 +645,17 @@ fun ChatTopBar(
                 )
             }
         },
-        // (2026-11-30) Tim kiem · Anh da gui · ⋮ (Xoa lich su) — nut ⋮ cu (2026-11-15) da xoa
-        // vi bam khong lam gi; nay co hanh dong that.
-        actions = { ChatTopBarActions(onSearchClick, onGalleryClick, onClearHistoryClick) },
+        // (2026-12-01) Chi con nut ⋮ — Tim kiem / Anh & video / Tat thong bao / Xoa lich su nam trong sheet
+        actions = {
+            IconButton(onClick = onMoreClick) {
+                Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = "More options")
+            }
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surface,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     )
-}
-
-/** Nut tim kiem · anh da gui · menu ⋮ (Xoa lich su) tren top bar man chat (1-1 + nhom — 2026-11-30). */
-@Composable
-internal fun ChatTopBarActions(
-    onSearchClick: () -> Unit,
-    onGalleryClick: () -> Unit,
-    onClearHistoryClick: () -> Unit,
-    extraMenu: @Composable (closeMenu: () -> Unit) -> Unit = {},
-) {
-    IconButton(onClick = onSearchClick) {
-        Icon(imageVector = Icons.Outlined.Search, contentDescription = "Search in chat")
-    }
-    IconButton(onClick = onGalleryClick) {
-        Icon(imageVector = Icons.Outlined.PhotoLibrary, contentDescription = "Photos and videos")
-    }
-    Box {
-        var menuOpen by remember { mutableStateOf(false) }
-        IconButton(onClick = { menuOpen = true }) {
-            Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = "More options")
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            extraMenu { menuOpen = false }
-            DropdownMenuItem(
-                text = { Text(text = "Delete chat history", color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                },
-                onClick = {
-                    menuOpen = false
-                    onClearHistoryClick()
-                },
-            )
-        }
-    }
 }
 
 /**
@@ -1015,6 +1014,10 @@ fun MessageBubble(
         }
 
         Column(
+            // (2026-12-01) weight(fill = false): cot bubble chi lay phan CON LAI sau avatar + hang
+            // icon 😊|↩. Truoc day tin dai (bubble 280dp) + avatar chiem het chieu ngang -> hang
+            // icon bi day ra ngoai man hinh, mat nut Reply. Tin ngan van gon nhu cu (khong fill).
+            modifier = Modifier.weight(1f, fill = false),
             horizontalAlignment = if (isFromCurrentUser) Alignment.End else Alignment.Start,
         ) {
             // Sender name for first message in group (only for non-current user)

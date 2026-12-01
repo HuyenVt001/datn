@@ -716,12 +716,6 @@ fun CoopFriendPickerDialog(
         },
         text = {
             Column {
-                Text(
-                    text = "Pick a friend to shoot with — invites expire after 5 minutes.",
-                    color = SkinTheme.colors.textSecondary,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
                 if (friends.isEmpty()) {
                     if (loading) {
                         CircularProgressIndicator(

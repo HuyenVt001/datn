@@ -47,6 +47,7 @@ import com.example.snapget.core.designsystem.effect.TouchEffectOverlay
 import com.example.snapget.core.designsystem.theme.AppTheme
 import com.example.snapget.core.fcm.CoopPushEvents
 import com.example.snapget.core.fcm.FriendPushEvents
+import com.example.snapget.core.fcm.MessagePushEvents
 import com.example.snapget.core.fcm.SnapgetMessagingService
 import com.example.snapget.core.model.auth.AuthState
 import com.example.snapget.core.ui.MainViewModel
@@ -134,6 +135,11 @@ class MainActivity : ComponentActivity() {
         // Bam thong bao loi moi chup chung (app o nen) -> ve Camera, the loi moi hien o do
         if (pushType == CoopPushEvents.TYPE_COOP_INVITE) {
             PendingRouteStore.set(SnapgetMessagingService.ROUTE_COOP_INVITE)
+        }
+        // (2026-12-01) Bam thong bao tin nhan (app o nen) -> mo dung cuoc chat
+        if (pushType == MessagePushEvents.TYPE_CHAT_MESSAGE) {
+            MessagePushEvents.routeFor(intent.getStringExtra("senderId"), intent.getStringExtra("groupId"))
+                ?.let { PendingRouteStore.set(it) }
         }
     }
 

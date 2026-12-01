@@ -27,7 +27,6 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -39,8 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -54,10 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +93,9 @@ fun GroupSettingsSheet(
     // (2026-11-30) Xoa lich su phia minh (moi thanh vien) + xoa nhom (chi nguoi lap nhom)
     onClearHistory: () -> Unit = {},
     onDeleteGroup: () -> Unit = {},
+    // (2026-12-01) Tim kiem + anh & video (truoc la icon tren top bar)
+    onSearch: () -> Unit = {},
+    onGallery: () -> Unit = {},
 ) {
     var showRenameDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf(false) }
@@ -171,6 +169,10 @@ fun GroupSettingsSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            ConversationToolsCard(onSearch = onSearch, onGallery = onGallery)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             // ==== Hang Invite (vong tron net dut + dau cong, kieu Messenger) ====
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -204,18 +206,11 @@ fun GroupSettingsSheet(
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Invite",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "New members can see previous messages",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "Invite",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
 
             // ==== Danh sach thanh vien (<=20 — Column thuong, khong can lazy) ====
@@ -283,79 +278,32 @@ fun GroupSettingsSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ==== Card Mute notifications + Leave group ====
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(SkinTheme.shapes.image)
-                    .background(SkinTheme.colors.surfaceVariant),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Mute notifications",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // Toggle trung tinh trang/xam theo anh mau (accent vang chi cho capture)
-                    Switch(
-                        checked = muted,
-                        onCheckedChange = { if (!busy) onMuteChange(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = SkinTheme.colors.textPrimary,
-                            checkedTrackColor = Color(0xFF6E6E6E),
-                            uncheckedThumbColor = SkinTheme.colors.textSecondary,
-                            uncheckedTrackColor = Color(0xFF3A3A3A),
-                        ),
-                    )
-                }
-                HorizontalDivider(color = Color(0xFF3A3A3A))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showLeaveConfirm = true }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Logout,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Leave group",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                HorizontalDivider(color = Color(0xFF3A3A3A))
+            // ==== Card Mute notifications + Leave group + xoa ====
+            SheetCard {
+                SheetMuteRow(muted = muted, enabled = !busy, onMuteChange = onMuteChange)
+                HorizontalDivider(color = SheetDividerColor)
+                CardActionRow(
+                    icon = Icons.AutoMirrored.Outlined.Logout,
+                    label = "Leave group",
+                    onClick = { showLeaveConfirm = true },
+                    danger = true,
+                )
+                HorizontalDivider(color = SheetDividerColor)
                 // (2026-11-30) Xoa lich su PHIA MINH — thanh vien khac van thay
-                GroupDangerRow(
+                CardActionRow(
                     icon = Icons.Outlined.DeleteSweep,
                     label = "Delete chat history",
                     onClick = { showClearConfirm = true },
+                    danger = true,
                 )
                 // (2026-11-30) Xoa nhom — CHI nguoi lap nhom thay (server cung chan)
                 if (isCreator) {
-                    HorizontalDivider(color = Color(0xFF3A3A3A))
-                    GroupDangerRow(
+                    HorizontalDivider(color = SheetDividerColor)
+                    CardActionRow(
                         icon = Icons.Outlined.DeleteForever,
                         label = "Delete group",
                         onClick = { if (!busy) showDeleteConfirm = true },
+                        danger = true,
                     )
                 }
             }
@@ -663,29 +611,4 @@ private fun InviteMembersDialog(
             }
         },
     )
-}
-
-/** Hang hanh dong mau error trong card cuoi sheet cai dat nhom (cung kieu hang Leave group). */
-@Composable
-private fun GroupDangerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
 }
