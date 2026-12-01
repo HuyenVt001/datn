@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 
 /** 1 dong hoi thoai da resolve ten/avatar (tu danh sach ban be). */
@@ -37,8 +39,9 @@ data class ConversationUi(
 
 /**
  * ViewModel cua feature message — thay phan message trong MainViewModel (god-VM).
- * Nguon du lieu: API /messages. Tin moi lay bang POLLING (ChatScreen goi
- * refreshThread ~5s/lan) vi server la REST thuan.
+ * Nguon du lieu: API /messages. Tin moi: mo man tai trang 1 ([refreshThread]), sau do
+ * POLL DELTA ([pollThread] ~10s/lan + ngay khi co push FCM) — chi lay tin moi / vua sua
+ * tu cursor, khong tai lai ca trang (2026-12-01).
  */
 @HiltViewModel
 class MessageViewModel @Inject constructor(
@@ -185,19 +188,99 @@ class MessageViewModel @Inject constructor(
      */
     fun refreshThread(friendUid: String, showLoading: Boolean = false) {
         viewModelScope.launch {
-            if (showLoading) _threadStatus.value = LoadStatus.Loading()
-            try {
-                val messages = messageRepository.getThread(friendUid)
-                _thread.value = mergeThread(messages)
-                if (showLoading) _threadStatus.value = LoadStatus.Success()
-                markUnseenAsSeen(messages)
-            } catch (e: Exception) {
-                if (showLoading) {
-                    _threadStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load messages."))
+            pollMutex.withLock {
+                if (showLoading) _threadStatus.value = LoadStatus.Loading()
+                try {
+                    loadFirstPage(ChatTarget.User(friendUid))
+                    _threadStatus.value = LoadStatus.Success()
+                } catch (e: Exception) {
+                    if (showLoading) {
+                        _threadStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load messages."))
+                    }
+                    // Polling loi (mat mang thoang qua) -> giu thread cu, khong bao
                 }
-                // Polling loi (mat mang thoang qua) -> giu thread cu, khong bao
             }
         }
+    }
+
+    // ==== Poll delta (2026-12-01) ====
+
+    /**
+     * Hoi thoai + cursor cua lan poll delta ke tiep. Doi hoi thoai / tai lai trang 1 -> dat lai.
+     * Chi doc/ghi trong [pollMutex] nen khong can dong bo them.
+     */
+    private var deltaTarget: ChatTarget? = null
+    private var deltaCursor: String? = null
+
+    /**
+     * Xep hang cac lan tai thread: vong poll 10s, push FCM va tai trang 1 co the trung nhau —
+     * chay song song thi 2 lan cung doc cursor cu va ghi de thread cua nhau.
+     */
+    private val pollMutex = Mutex()
+
+    /**
+     * Poll DELTA hoi thoai dang mo: chi lay tin moi + tin vua bi sua (seen / reaction / thu hoi)
+     * tu cursor roi upsert theo messageId. Goi tu vong poll cua man chat va khi co push FCM.
+     *
+     * Chua tai trang 1 cho hoi thoai nay (hoac lan truoc loi) -> tai trang 1. Server bao
+     * truncated (qua nhieu thay doi) -> cung tai lai trang 1.
+     */
+    fun pollThread(target: ChatTarget) {
+        viewModelScope.launch {
+            pollMutex.withLock {
+                // Lan tai dau chua chay / dang chay (spinner) -> de refreshThread lo, tranh tai 2 lan
+                val status = _threadStatus.value
+                if (status is LoadStatus.Init || status is LoadStatus.Loading) return@withLock
+                try {
+                    val cursor = deltaCursor
+                    if (deltaTarget != target || cursor == null || _threadStatus.value is LoadStatus.Error) {
+                        loadFirstPage(target)
+                        _threadStatus.value = LoadStatus.Success()
+                        return@withLock
+                    }
+                    val changes = messageRepository.getChanges(target, cursor)
+                    if (changes.truncated) {
+                        loadFirstPage(target)
+                        return@withLock
+                    }
+                    _thread.value = applyChanges(_thread.value, changes.items)
+                    deltaCursor = changes.cursor
+                    if (target is ChatTarget.User) markUnseenAsSeen(changes.items)
+                } catch (e: Exception) {
+                    if (target is ChatTarget.Group) handleGroupGone(e)
+                    // Loi mang thoang qua -> giu thread + cursor, lan poll sau thu lai
+                }
+            }
+        }
+    }
+
+    /** Tai trang 1 (50 tin moi nhat), gop voi thread hien tai, dat cursor delta. Nem loi. */
+    private suspend fun loadFirstPage(target: ChatTarget) {
+        val messages = when (target) {
+            is ChatTarget.User -> messageRepository.getThread(target.id)
+            is ChatTarget.Group -> messageRepository.getGroupThread(target.id)
+        }
+        _thread.value = mergeThread(messages)
+        deltaTarget = target
+        // Moc thay doi moi nhat da thay; hoi thoai trong -> tu dau (delta cung chi tra vai tin)
+        deltaCursor = newestChangeStamp(_thread.value) ?: EPOCH_ISO
+        if (target is ChatTarget.User) markUnseenAsSeen(messages)
+    }
+
+    /**
+     * (2026-11-30) 404 = nhom da bi xoa, 403 = minh bi xoa khoi nhom -> thoat man chat.
+     * Tra ve true neu da xu ly.
+     */
+    private fun handleGroupGone(e: Exception): Boolean {
+        if (e is HttpException && (e.code() == 404 || e.code() == 403)) {
+            if (!_leftGroup.value) {
+                _sendError.value = "This group is no longer available."
+                _leftGroup.value = true
+                loadGroups()
+            }
+            return true
+        }
+        return false
     }
 
     /**
@@ -277,20 +360,16 @@ class MessageViewModel @Inject constructor(
     /** Tai/lam moi thread NHOM (dung chung state thread voi chat 1-1). */
     fun refreshGroupThread(groupId: String, showLoading: Boolean = false) {
         viewModelScope.launch {
-            if (showLoading) _threadStatus.value = LoadStatus.Loading()
-            try {
-                _thread.value = mergeThread(messageRepository.getGroupThread(groupId))
-                if (showLoading) _threadStatus.value = LoadStatus.Success()
-            } catch (e: Exception) {
-                // (2026-11-30) 404 = nhom da bi xoa, 403 = minh bi xoa khoi nhom -> thoat man chat
-                if (e is HttpException && (e.code() == 404 || e.code() == 403) && !_leftGroup.value) {
-                    _sendError.value = "This group is no longer available."
-                    _leftGroup.value = true
-                    loadGroups()
-                    return@launch
-                }
-                if (showLoading) {
-                    _threadStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load messages."))
+            pollMutex.withLock {
+                if (showLoading) _threadStatus.value = LoadStatus.Loading()
+                try {
+                    loadFirstPage(ChatTarget.Group(groupId))
+                    _threadStatus.value = LoadStatus.Success()
+                } catch (e: Exception) {
+                    if (handleGroupGone(e)) return@withLock
+                    if (showLoading) {
+                        _threadStatus.value = LoadStatus.Error(e.serverMessage("Couldn't load messages."))
+                    }
                 }
             }
         }
@@ -564,6 +643,9 @@ class MessageViewModel @Inject constructor(
     fun clearThread() {
         _thread.value = emptyList()
         _threadStatus.value = LoadStatus.Init()
+        // Mo lai (cung hoac khac nguoi) -> tai trang 1 truoc khi poll delta
+        deltaTarget = null
+        deltaCursor = null
     }
 
     // ==== Quan ly nhom chat (sheet cai dat nhom — 2026-08-02) ====
@@ -707,6 +789,9 @@ class MessageViewModel @Inject constructor(
 
         /** Trang toi da server cho phep (PaginationDto max 100) — dung khi nhay toi tin cu. */
         const val JUMP_PAGE_SIZE = 100
+
+        /** Cursor cho hoi thoai chua co tin nao — moi thay doi deu "sau" moc nay. */
+        const val EPOCH_ISO = "1970-01-01T00:00:00.000Z"
     }
 
     private fun previewOf(message: MessageDto): String = when {

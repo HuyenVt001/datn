@@ -140,6 +140,18 @@ class SnapgetMessagingService : FirebaseMessagingService() {
             return
         }
 
+        // Tin nhan moi (2026-12-01): bao man chat dang mo poll delta ngay; dang xem dung hoi
+        // thoai do thi khong hien thong bao (tin da hien tren man hinh).
+        if (type == MessagePushEvents.TYPE_CHAT_MESSAGE) {
+            val event = MessagePushEvents.Event(
+                senderId = message.data["senderId"],
+                groupId = message.data["groupId"],
+            )
+            MessagePushEvents.emit(event)
+            if (!MessagePushEvents.isViewing(event)) showNotification(title, body)
+            return
+        }
+
         showNotification(title, body)
     }
 

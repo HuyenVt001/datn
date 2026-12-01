@@ -30,6 +30,19 @@ data class MessageDto(
     val unsent: Boolean = false,
     // (2026-11-30) Tin goc ma tin nay reply da bi thu hoi (replyToContent da bi xoa)
     val replyToUnsent: Boolean = false,
+    // (2026-12-01) Moc thay doi cuoi (gui / seen / reaction / thu hoi) — cursor poll delta.
+    // Server cu khong tra field nay -> null, app dung sendTime thay.
+    val updatedAt: String? = null,
+)
+
+/**
+ * (2026-12-01) Ket qua poll delta `GET .../changes?since=`: tin MOI + tin vua BI SUA.
+ * [truncated] = qua nhieu thay doi -> tai lai trang 1 thay vi upsert.
+ */
+data class MessageChangesDto(
+    val items: List<MessageDto> = emptyList(),
+    val cursor: String = "",
+    val truncated: Boolean = false,
 )
 
 /** 1 dong trong danh sach hoi thoai: tin moi nhat voi tung nguoi. */

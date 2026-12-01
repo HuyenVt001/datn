@@ -9,6 +9,7 @@ import com.example.snapget.core.network.dto.ChatPrefsDto
 import com.example.snapget.core.network.dto.ConversationMediaDto
 import com.example.snapget.core.network.dto.ConversationSummaryDto
 import com.example.snapget.core.network.dto.CreateGroupRequest
+import com.example.snapget.core.network.dto.MessageChangesDto
 import com.example.snapget.core.network.dto.MessageDto
 import com.example.snapget.core.network.dto.MessageSearchHitDto
 import com.example.snapget.core.network.dto.MuteGroupRequest
@@ -43,6 +44,23 @@ interface MessageApi {
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 50,
     ): ApiResponse<PaginatedData<MessageDto>>
+
+    /**
+     * (2026-12-01) Poll DELTA 1-1: chi tin moi / vua sua sau [since] (cursor lan truoc).
+     * Thay cho poll lai ca trang [getThread] — server chi doc vai doc vua doi.
+     */
+    @GET("messages/with/{friendUid}/changes")
+    suspend fun getThreadChanges(
+        @Path("friendUid") friendUid: String,
+        @Query("since") since: String,
+    ): ApiResponse<MessageChangesDto>
+
+    /** (2026-12-01) Poll DELTA thread nhom (member-only). */
+    @GET("messages/groups/{groupId}/changes")
+    suspend fun getGroupThreadChanges(
+        @Path("groupId") groupId: String,
+        @Query("since") since: String,
+    ): ApiResponse<MessageChangesDto>
 
     /** Danh dau da xem (chi nguoi nhan goi duoc). */
     @PATCH("messages/{id}/seen")

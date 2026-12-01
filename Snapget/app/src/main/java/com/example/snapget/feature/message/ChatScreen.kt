@@ -113,7 +113,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Chat 1-1 — doc/gui qua API /messages (da migrate khoi Firestore 2026-07-12).
- * Tin moi lay bang POLLING ~5s (server REST thuan, khong websocket).
+ * Tin moi: poll DELTA ~10s khi o foreground + ngay khi co push FCM (ThreadPollingEffect, 2026-12-01).
  * Ho tro TEXT + EMOJI (emoji hien to, khong bubble).
  */
 @RequiresApi(Build.VERSION_CODES.O)
@@ -186,14 +186,14 @@ fun ChatScreen(
         messageViewModel.sendMedia(recipientId, null, file, "audio/mp4", "VOICE")
     }
 
-    // Lan dau: tai ban be (ten/avatar — chi khi chua co) + thread; sau do polling 5s/lan
+    // Lan dau: tai ban be (ten/avatar — chi khi chua co) + trang 1 cua thread
     LaunchedEffect(recipientId) {
         messageViewModel.loadFriendsIfNeeded()
         messageViewModel.refreshThread(recipientId, showLoading = true)
-        while (true) {
-            delay(5000)
-            messageViewModel.refreshThread(recipientId)
-        }
+    }
+    // (2026-12-01) Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan
+    ThreadPollingEffect(ChatTarget.User(recipientId)) {
+        messageViewModel.pollThread(ChatTarget.User(recipientId))
     }
 
     // Roi man -> xoa thread de khong loe tin cu khi mo chat nguoi khac

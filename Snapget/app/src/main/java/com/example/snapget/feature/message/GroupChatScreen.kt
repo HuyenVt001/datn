@@ -62,7 +62,7 @@ import kotlinx.coroutines.delay
 /**
  * Chat NHOM (<=20 thanh vien) — dung chung MessageBubble/ChatInputPill voi chat 1-1.
  * Ten nguoi gui resolve tu danh sach ban be (khong phai ban -> "Snapget user").
- * Tin moi lay bang POLLING ~5s nhu chat 1-1.
+ * Tin moi: poll DELTA nhu chat 1-1 (ThreadPollingEffect, 2026-12-01).
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -149,15 +149,15 @@ fun GroupChatScreen(
     }
 
     // Lan dau: tai ban be (resolve ten — chi khi chua co) + detail nhom (ten/avatar/
-    // thanh vien cho sheet cai dat) + thread nhom; polling 5s/lan
+    // thanh vien cho sheet cai dat) + trang 1 cua thread nhom
     LaunchedEffect(groupId) {
         messageViewModel.loadFriendsIfNeeded()
         messageViewModel.loadGroupDetail(groupId)
         messageViewModel.refreshGroupThread(groupId, showLoading = true)
-        while (true) {
-            delay(5000)
-            messageViewModel.refreshGroupThread(groupId)
-        }
+    }
+    // (2026-12-01) Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan nhom
+    ThreadPollingEffect(ChatTarget.Group(groupId)) {
+        messageViewModel.pollThread(ChatTarget.Group(groupId))
     }
 
     // Roi nhom thanh cong -> thoat man chat (MessageScreen tu refresh khi quay lai)

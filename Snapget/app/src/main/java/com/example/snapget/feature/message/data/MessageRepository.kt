@@ -9,6 +9,7 @@ import com.example.snapget.core.network.dto.ChatPrefsDto
 import com.example.snapget.core.network.dto.ConversationMediaDto
 import com.example.snapget.core.network.dto.ConversationSummaryDto
 import com.example.snapget.core.network.dto.CreateGroupRequest
+import com.example.snapget.core.network.dto.MessageChangesDto
 import com.example.snapget.core.network.dto.MessageDto
 import com.example.snapget.core.network.dto.MessageSearchHitDto
 import com.example.snapget.core.network.dto.MuteGroupRequest
@@ -94,6 +95,15 @@ class MessageRepository @Inject constructor(
 
     /** Thread 1-1 — trang 1 = 50 tin moi nhat, items theo thu tu cu -> moi. */
     suspend fun getThread(friendUid: String, page: Int = 1, limit: Int = 50): List<MessageDto> = messageApi.getThread(friendUid, page, limit).unwrap().items
+
+    /**
+     * (2026-12-01) Poll DELTA 1 hoi thoai: tin moi + tin vua bi sua sau [since].
+     * Thay cho poll lai ca trang 1 moi lan (server doc toan bo hoi thoai).
+     */
+    suspend fun getChanges(target: ChatTarget, since: String): MessageChangesDto = when (target) {
+        is ChatTarget.User -> messageApi.getThreadChanges(target.id, since)
+        is ChatTarget.Group -> messageApi.getGroupThreadChanges(target.id, since)
+    }.unwrap()
 
     /** Danh dau da xem (fire-and-forget o tang tren). */
     suspend fun markSeen(messageId: String) {
