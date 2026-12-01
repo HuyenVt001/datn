@@ -134,6 +134,27 @@ export const SIGNUP_BONUS_ASTRITE = 1600; // Tang 1 lan khi tao tai khoan (du mu
 export const dateKey = (date: Date = new Date()): string => date.toISOString().slice(0, 10);
 
 /**
+ * (2026-12-01) Streak ca nhan CON HIEU LUC tai thoi diem doc.
+ *
+ * `personalStreak` chi duoc GHI khi dang bai (UsersService.registerActivityForStreakDetailed) —
+ * bo 1 ngay khong dang thi khong co gi ghi ve 0, doc len van la so cu (bug "gay streak nhung
+ * khong ve 0"). Chuoi chi con song neu lan dang cuoi la HOM NAY hoac HOM QUA (hom nay chua dang
+ * van con toi het ngay); cu hon -> 0. Dung cung `dateKey` (UTC) voi luc ghi + daily quest.
+ */
+export const activePersonalStreak = (
+  storedStreak: number,
+  lastStreakDate: string | undefined,
+  now: Date = new Date(),
+): number => {
+  if (!lastStreakDate || storedStreak <= 0) {
+    return 0;
+  }
+  const today = dateKey(now);
+  const yesterday = dateKey(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+  return lastStreakDate === today || lastStreakDate === yesterday ? storedStreak : 0;
+};
+
+/**
  * Ngay lich Viet Nam (YYYY-MM-DD, Asia/Ho_Chi_Minh = UTC+7, khong DST) cua 1 moc ISO.
  * Dung cho bo loc / thong ke theo ngay o trang admin — admin chon ngay theo gio VN,
  * so voi `slice(0, 10)` cua ISO UTC se lech 7 tieng.

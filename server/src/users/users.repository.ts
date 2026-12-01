@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { FieldValue } from 'firebase-admin/firestore';
-import { Collections } from '../common/constants';
+import { activePersonalStreak, Collections } from '../common/constants';
 import { FirebaseService } from '../firebase/firebase.service';
 import { PublicUser, User } from './entities/user.entity';
 
@@ -135,7 +135,9 @@ export class UsersRepository {
       fullName: data.fullName ?? data.name ?? '',
       avatar: data.avatar ?? data.avatarUrl,
       joinDate: data.joinDate ?? '',
-      personalStreak: data.personalStreak ?? 0,
+      // (2026-12-01) Streak da DUT (lan dang cuoi truoc hom qua) -> 0, khong tra so cu nua.
+      // Moi cho doc user (ho so, ban be, admin, tang streak khi dang bai) deu di qua day.
+      personalStreak: activePersonalStreak(data.personalStreak ?? 0, data.lastStreakDate),
       lastStreakDate: data.lastStreakDate,
       birthday: data.birthday,
       inviteCode: data.inviteCode,
