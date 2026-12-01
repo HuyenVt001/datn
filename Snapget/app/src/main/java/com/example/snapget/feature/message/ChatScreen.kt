@@ -208,7 +208,7 @@ fun ChatScreen(
     }
 
     // Scroll to bottom when new messages arrive
-    AutoScrollToBottom(
+    val listPositioned = AutoScrollToBottom(
         listState = listState,
         itemCount = thread.size,
         newestKey = thread.lastOrNull()?.messageId,
@@ -354,6 +354,8 @@ fun ChatScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
+                            // (2026-12-01) An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
+                            .alpha(if (listPositioned) 1f else 0f)
                             .padding(horizontal = 16.dp),
                         state = listState,
                         contentPadding = PaddingValues(vertical = 16.dp),
@@ -529,6 +531,8 @@ internal val ChatTouchTarget = 44.dp
  * qua tim kiem se tai them tin CU vao dau list — dem so luong thi tuong co tin moi va keo ve day.
  * (2026-12-01) [newestIsMine] = tin moi nhat do CHINH MINH vua gui -> LUON cuon xuong, ke ca khi
  * dang keo len doc tin cu (kieu Messenger: gui xong thay ngay tin vua gui).
+ * Tra ve true khi list da duoc dat o tin moi nhat lan dau — man chat dung de an list o khung
+ * hinh dau tien (neu khong se loe doan DAU hoi thoai truoc khi nhay xuong).
  */
 @Composable
 internal fun AutoScrollToBottom(
@@ -536,17 +540,27 @@ internal fun AutoScrollToBottom(
     itemCount: Int,
     newestKey: String?,
     newestIsMine: Boolean = false,
-) {
+): Boolean {
     var previousCount by remember { mutableIntStateOf(0) }
+    // (2026-12-01) Da dat list o tin moi nhat lan dau chua — man chat an list toi luc nay
+    var positioned by remember { mutableStateOf(false) }
     LaunchedEffect(newestKey) {
         if (itemCount == 0 || newestKey == null) return@LaunchedEffect
-        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        val wasNearBottom = previousCount == 0 || lastVisible >= previousCount - 2
-        if (newestIsMine || wasNearBottom) listState.animateScrollToItem(itemCount - 1)
+        if (previousCount == 0) {
+            // (2026-12-01) Lan dau mo chat: NHAY thang toi tin moi nhat (khong animation).
+            // Truoc day animateScrollToItem tu dau hoi thoai -> thay ro list cuon tu tren xuong.
+            listState.scrollToItem(itemCount - 1)
+            positioned = true
+        } else {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            val wasNearBottom = lastVisible >= previousCount - 2
+            if (newestIsMine || wasNearBottom) listState.animateScrollToItem(itemCount - 1)
+        }
         previousCount = itemCount
     }
     // Cap nhat moc dem khi list doi ma tin moi nhat giu nguyen (vd tai them tin cu)
     LaunchedEffect(itemCount) { if (previousCount != 0) previousCount = itemCount }
+    return positioned
 }
 
 /**

@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -179,7 +180,7 @@ fun GroupChatScreen(
         }
     }
 
-    AutoScrollToBottom(
+    val listPositioned = AutoScrollToBottom(
         listState = listState,
         itemCount = thread.size,
         newestKey = thread.lastOrNull()?.messageId,
@@ -328,6 +329,8 @@ fun GroupChatScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
+                            // (2026-12-01) An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
+                            .alpha(if (listPositioned) 1f else 0f)
                             .padding(horizontal = 16.dp),
                         state = listState,
                         contentPadding = PaddingValues(vertical = 16.dp),
