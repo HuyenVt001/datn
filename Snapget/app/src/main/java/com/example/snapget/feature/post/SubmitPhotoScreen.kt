@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ import com.example.snapget.core.designsystem.component.common.CommonTopBar
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.input.InputCaptionPill
 import com.example.snapget.core.designsystem.component.layout.KeyboardAwareColumn
+import com.example.snapget.core.designsystem.component.layout.bringIntoViewOnKeyboardOpen
 import com.example.snapget.core.designsystem.component.list.FriendList
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheet
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheetData
@@ -219,7 +221,9 @@ fun SubmitPhotoScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                // imePadding khong tru TRUNG phan Scaffold da cong
+                .consumeWindowInsets(paddingValues),
         ) {
             // Show camera view or post image based on the localCameraMode state
 
@@ -269,7 +273,9 @@ fun SubmitPhotoScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = 24.dp)
+                            // Ban phim mo -> cuon cho o caption (nam o day anh) hien tren ban phim
+                            .bringIntoViewOnKeyboardOpen(),
                     ) {
                         InputCaptionPill(
                             text = caption.orEmpty(),
