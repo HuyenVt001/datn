@@ -106,11 +106,6 @@ venv/
 Thumbs.db
 desktop.ini
 
-# Công cụ AI / MCP: cấu hình + ghi chú làm việc chỉ dùng trên máy, không commit.
-.mcp.json
-/skills-lock.json
-RULES.md
-
 # Sơ đồ PlantUML/ảnh xuất ra khi viết báo cáo — không commit.
 /docs/diagrams/
 
