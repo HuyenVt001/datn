@@ -34,7 +34,9 @@ import {
   listShopItems,
   updateShopItem,
 } from '../api/shop.api';
+import { AstriteAmount, AstriteIcon } from '../components/AstriteAmount';
 import { ImageUploadField } from '../components/ImageUploadField';
+import { PageHeader } from '../components/PageHeader';
 import { withSelectedUser } from '../utils/selectedOption';
 import type { ShopItem, ShopItemType } from '../types';
 
@@ -74,8 +76,6 @@ interface ItemForm {
   isActive: boolean;
   sortOrder?: number;
 }
-
-const formatAstrite = (n: number) => `${n.toLocaleString('en-US')} ⭐`;
 
 /**
  * Trang quản lý mặt hàng Shop (2026-11-15 — thay Kho vật phẩm gacha).
@@ -253,7 +253,7 @@ export function ShopItemsPage() {
       width: 90,
       render: (url: string | undefined, item) =>
         url ? (
-          <Image src={url} width={48} height={48} style={{ objectFit: 'contain' }} />
+          <Image src={url} alt={item.itemName} width={48} height={48} style={{ objectFit: 'contain' }} />
         ) : item.itemType === 'FRAME' ? (
           <Tooltip title="This frame has no image — click Edit to upload one.">
             <Tag color="red">Missing image</Tag>
@@ -278,7 +278,7 @@ export function ShopItemsPage() {
       dataIndex: 'price',
       width: 120,
       sorter: (a, b) => a.price - b.price,
-      render: (price: number) => <b>{formatAstrite(price)}</b>,
+      render: (price: number) => <AstriteAmount value={price} strong />,
     },
     {
       title: 'refId',
@@ -306,10 +306,20 @@ export function ShopItemsPage() {
       render: (_, item) => (
         <Space>
           <Tooltip title="Gift this item to a user">
-            <Button size="small" icon={<GiftOutlined />} onClick={() => openGrant(item)} />
+            <Button
+              size="small"
+              icon={<GiftOutlined />}
+              aria-label="Gift item to a user"
+              onClick={() => openGrant(item)}
+            />
           </Tooltip>
           <Tooltip title="Who owns this?">
-            <Button size="small" icon={<TeamOutlined />} onClick={() => setOwnersTarget(item)} />
+            <Button
+              size="small"
+              icon={<TeamOutlined />}
+              aria-label="View owners"
+              onClick={() => setOwnersTarget(item)}
+            />
           </Tooltip>
           <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(item)}>
             Edit
@@ -326,7 +336,9 @@ export function ShopItemsPage() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(item.itemId)}
           >
-            <Button size="small" danger icon={<DeleteOutlined />} />
+            <Tooltip title="Remove from Shop">
+              <Button size="small" danger icon={<DeleteOutlined />} aria-label="Remove from Shop" />
+            </Tooltip>
           </Popconfirm>
         </Space>
       ),
@@ -335,14 +347,15 @@ export function ShopItemsPage() {
 
   return (
     <div>
-      <Space style={{ width: '100%', justifyContent: 'space-between' }} align="start">
-        <Typography.Title level={4} style={{ marginTop: 0 }}>
-          Shop items
-        </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add item
-        </Button>
-      </Space>
+      <PageHeader
+        title="Shop items"
+        description="Frames, skins and touch effects sold for Astrite."
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            Add item
+          </Button>
+        }
+      />
 
       {error && (
         <Alert
@@ -370,6 +383,7 @@ export function ShopItemsPage() {
         columns={columns}
         dataSource={shown}
         loading={isLoading}
+        scroll={{ x: 1000 }}
         pagination={{ pageSize: 20, showTotal: (total) => `${total} items total` }}
       />
 
@@ -450,7 +464,6 @@ export function ShopItemsPage() {
                   name="refId"
                   label={formType === 'SKIN' ? 'Skin id in the app' : 'Effect id in the app'}
                   rules={[{ required: true, message: 'Choose or enter an id.' }]}
-                  extra=""
                 >
                   <Select
                     showSearch
@@ -476,7 +489,6 @@ export function ShopItemsPage() {
             name="itemName"
             label="Display name in the Shop"
             rules={[{ required: true, message: 'Enter an item name.' }]}
-            extra=""
           >
             <Input maxLength={100} />
           </Form.Item>
@@ -485,9 +497,8 @@ export function ShopItemsPage() {
             name="price"
             label="Price (Astrite)"
             rules={[{ required: true, message: 'Enter a price.' }]}
-            extra={``}
           >
-            <InputNumber min={0} precision={0} style={{ width: '100%' }} addonAfter="⭐" />
+            <InputNumber min={0} precision={0} style={{ width: '100%' }} addonAfter={<AstriteIcon />} />
           </Form.Item>
 
           <Form.Item
@@ -495,7 +506,7 @@ export function ShopItemsPage() {
             extra={
               formType === 'FRAME'
                 ? 'Defaults to the frame image.'
-                : ''
+                : 'Optional — without one, the app draws the preview itself.'
             }
           >
             <ImageUploadField value={imageUrl} onChange={setImageUrl} maxPreviewHeight={140} />
@@ -560,7 +571,7 @@ export function ShopItemsPage() {
         title={ownersTarget ? `Who owns: ${ownersTarget.itemName}` : ''}
         open={ownersTarget !== null}
         onClose={() => setOwnersTarget(null)}
-        width={400}
+        width="min(400px, 100vw)"
       >
         {ownersError ? (
           <Alert type="error" showIcon message={(ownersError as Error).message} />

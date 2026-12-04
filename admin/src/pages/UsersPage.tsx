@@ -10,6 +10,9 @@ import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { grantAdmin, listUsers, revokeAdmin, setUserDisabled } from '../api/admin.api';
 import { useAuth } from '../auth/AuthContext';
+import { AstriteAmount } from '../components/AstriteAmount';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime } from '../utils/format';
 import type { AdminUser } from '../types';
 
 const PAGE_SIZE = 10;
@@ -96,23 +99,21 @@ export function UsersPage() {
       width: 110,
       align: 'right',
       // Khong dat sorter: bang phan trang o server, sort client chi xep lai 1 trang -> gay hieu nham
-      render: (astrite: number) => (
-        <Typography.Text strong={astrite > 0}>⭐ {astrite.toLocaleString('en-US')}</Typography.Text>
-      ),
+      render: (astrite: number) => <AstriteAmount value={astrite} strong={astrite > 0} />,
     },
     {
       title: 'Created',
       dataIndex: 'createdAt',
-      width: 165,
-      render: (value: string) => (value ? new Date(value).toLocaleString('en-US') : '—'),
+      width: 150,
+      render: (value: string) => formatDateTime(value),
     },
     {
       title: 'Last sign-in',
       dataIndex: 'lastSignInAt',
-      width: 165,
+      width: 150,
       render: (value?: string) =>
         value ? (
-          new Date(value).toLocaleString('en-US')
+          formatDateTime(value)
         ) : (
           <Typography.Text type="secondary">Never signed in</Typography.Text>
         ),
@@ -127,7 +128,8 @@ export function UsersPage() {
     {
       title: 'Actions',
       key: 'actions',
-      width: 280,
+      width: 260,
+      fixed: 'right',
       render: (_, user) => {
         // Chinh minh: khong khoa / khong thu quyen duoc (server cung chan)
         if (user.uid === myUid) {
@@ -199,10 +201,10 @@ export function UsersPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Manage users
-      </Typography.Title>
-      
+      <PageHeader
+        title="Manage users"
+        description="Search, disable accounts and manage admin rights."
+      />
       {error && (
         <Alert
           type="error"
@@ -213,9 +215,11 @@ export function UsersPage() {
         />
       )}
       <Input.Search
-        placeholder="Search by email or name..."
+        placeholder="Search by email or name, press Enter"
+        aria-label="Search users"
         allowClear
-        style={{ maxWidth: 360, marginBottom: 16 }}
+        enterButton
+        style={{ maxWidth: 400, marginBottom: 16 }}
         onSearch={(value) => {
           setSearch(value.trim());
           setPage(1);
@@ -226,14 +230,14 @@ export function UsersPage() {
         columns={columns}
         dataSource={data?.items}
         loading={isFetching}
+        scroll={{ x: 1200 }}
         pagination={{
           current: page,
           pageSize: PAGE_SIZE,
           total: data?.total ?? 0,
           onChange: setPage,
           showSizeChanger: false,
-          showTotal: (total) => `${total} users total`
-,
+          showTotal: (total) => `${total} users total`,
         }}
       />
     </div>

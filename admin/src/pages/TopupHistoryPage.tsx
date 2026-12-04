@@ -17,11 +17,15 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
 import { listTopupOrders, reconcileTopupOrder } from '../api/topup.api';
+import { DailyBarChart } from '../components/DailyBarChart';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime, formatNumber, formatVnd } from '../utils/format';
 import type { AdminTopupOrder, ReconcileTopupOutcome, TopupOrderStatus } from '../types';
 
 /** Câu báo kết quả đối soát — CREDITED là ca quan trọng nhất (bù tiền cho user). */
@@ -38,7 +42,7 @@ const RECONCILE_MESSAGE: Record<ReconcileTopupOutcome, { type: 'success' | 'info
   SKIPPED: { type: 'warning', text: 'Nothing to reconcile for this order.' },
 };
 
-const vnd = (n: number) => `${n.toLocaleString('en-US')} VND`;
+const vnd = formatVnd;
 
 const STATUS_META: Record<TopupOrderStatus, { color: string; label: string; hint: string }> = {
   PENDING: {
@@ -75,6 +79,7 @@ const STATUS_OPTIONS = (Object.keys(STATUS_META) as TopupOrderStatus[]).map((s) 
  * không phải trên số dòng đang hiển thị — đặt limit nhỏ không làm doanh thu tụt.
  */
 export function TopupHistoryPage() {
+  const { token } = theme.useToken();
   const [uid, setUid] = useState('');
   const [status, setStatus] = useState<TopupOrderStatus | undefined>(undefined);
   const [date, setDate] = useState<Dayjs | null>(null);
@@ -110,8 +115,8 @@ export function TopupHistoryPage() {
     {
       title: 'Time',
       dataIndex: 'createdAt',
-      width: 165,
-      render: (value: string) => new Date(value).toLocaleString('en-US'),
+      width: 150,
+      render: (value: string) => formatDateTime(value),
     },
     {
       title: 'User',
@@ -133,7 +138,7 @@ export function TopupHistoryPage() {
         <Space direction="vertical" size={0}>
           <span>{name}</span>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            +{row.astrite.toLocaleString('en-US')} Astrite
+            +{formatNumber(row.astrite)} Astrite
           </Typography.Text>
         </Space>
       ),
@@ -141,9 +146,13 @@ export function TopupHistoryPage() {
     {
       title: 'Amount',
       dataIndex: 'amountVnd',
-      width: 120,
+      width: 130,
       align: 'right',
-      render: (n: number) => <Typography.Text strong>{vnd(n)}</Typography.Text>,
+      render: (n: number) => (
+        <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
+          {vnd(n)}
+        </Typography.Text>
+      ),
     },
     {
       title: 'Status',
@@ -205,9 +214,10 @@ export function TopupHistoryPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Astrite top-up history
-      </Typography.Title>
+      <PageHeader
+        title="Astrite top-up history"
+        description="PayOS orders and revenue. Revenue counts paid orders across the whole filter."
+      />
       {error && (
         <Alert
           type="error"
@@ -220,13 +230,15 @@ export function TopupHistoryPage() {
 
       <Space style={{ marginBottom: 16 }} wrap>
         <Input.Search
-          placeholder="Filter by user uid..."
+          placeholder="User uid, press Enter"
+          aria-label="Filter by user uid"
           allowClear
           style={{ width: 300 }}
           onSearch={(value) => setUid(value.trim())}
         />
         <Select
           placeholder="All statuses"
+          aria-label="Filter by status"
           allowClear
           style={{ width: 180 }}
           value={status}
@@ -247,41 +259,49 @@ export function TopupHistoryPage() {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic
               title="Revenue"
               value={summary?.paidRevenueVnd ?? 0}
               suffix="VND"
-              valueStyle={{ color: '#3f8600' }}
+              valueStyle={{ color: token.colorSuccess }}
             />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Paid orders" value={summary?.paidCount ?? 0} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Pending orders" value={summary?.pendingCount ?? 0} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Astrite issued" value={summary?.paidAstrite ?? 0} />
           </Card>
         </Col>
       </Row>
 
+      {/* Doanh thu theo ngay: bieu do cot (truoc la day Tag — nhieu ngay thi roi mat) */}
       {!!summary?.byDate.length && (
         <Card size="small" title="Revenue by day" style={{ marginBottom: 16 }}>
-          <Space wrap>
-            {summary.byDate.map((d) => (
-              <Tag key={d.date} color="green">
-                {dayjs(d.date).format('DD/MM')}: {vnd(d.revenueVnd)} ({d.count} orders)
-              </Tag>
-            ))}
-          </Space>
+          <div style={{ maxWidth: 720 }}>
+            <DailyBarChart
+              data={[...summary.byDate]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .map((d) => ({
+                  date: d.date,
+                  value: d.revenueVnd,
+                  note: `${d.count} orders`,
+                }))}
+              color={token.colorSuccess}
+              unit="VND"
+              formatValue={formatNumber}
+            />
+          </div>
         </Card>
       )}
 
@@ -290,6 +310,7 @@ export function TopupHistoryPage() {
         columns={columns}
         dataSource={rows}
         loading={isFetching}
+        scroll={{ x: 1100 }}
         pagination={{
           pageSize: 20,
           showTotal: (shown) => {

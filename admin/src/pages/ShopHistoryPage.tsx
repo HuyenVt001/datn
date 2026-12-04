@@ -19,6 +19,9 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
 import { listShopPurchases } from '../api/shop.api';
+import { AstriteAmount, AstriteIcon } from '../components/AstriteAmount';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime, formatNumber } from '../utils/format';
 import type { AdminPurchase, ShopItemType } from '../types';
 
 const TYPE_META: Record<ShopItemType, { label: string; color: string }> = {
@@ -52,8 +55,8 @@ export function ShopHistoryPage() {
     {
       title: 'Time',
       dataIndex: 'createdAt',
-      width: 165,
-      render: (value: string) => new Date(value).toLocaleString('en-US'),
+      width: 150,
+      render: (value: string) => formatDateTime(value),
     },
     {
       title: 'Buyer',
@@ -81,21 +84,21 @@ export function ShopHistoryPage() {
       title: 'Price paid',
       dataIndex: 'price',
       width: 120,
-      render: (v: number) => `${v.toLocaleString('en-US')} ⭐`,
+      align: 'right',
+      render: (v: number) => <AstriteAmount value={v} strong />,
     },
     {
       title: 'Balance after',
       dataIndex: 'balanceAfter',
-      width: 120,
-      render: (v: number) => v.toLocaleString('en-US'),
+      width: 130,
+      align: 'right',
+      render: (v: number) => formatNumber(v),
     },
   ];
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Purchase history
-      </Typography.Title>
+      <PageHeader title="Purchase history" description="Shop purchases across all users." />
       {error && (
         <Alert
           type="error"
@@ -108,13 +111,15 @@ export function ShopHistoryPage() {
 
       <Space style={{ marginBottom: 16 }} wrap>
         <Input.Search
-          placeholder="Filter by buyer uid..."
+          placeholder="Buyer uid, press Enter"
+          aria-label="Filter by buyer uid"
           allowClear
           style={{ width: 300 }}
           onSearch={(value) => setUid(value.trim())}
         />
         <Select
           placeholder="All types"
+          aria-label="Filter by item type"
           allowClear
           style={{ width: 180 }}
           value={itemType}
@@ -138,23 +143,26 @@ export function ShopHistoryPage() {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Purchases" value={summary.count} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
-            <Statistic title="Astrite spent" value={summary.spent} />
+          <Card size="small" style={{ height: '100%' }}>
+            <Statistic title="Astrite spent" value={summary.spent} suffix={<AstriteIcon />} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Buyers" value={summary.buyers} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
-            <Space wrap>
+          <Card size="small" style={{ height: '100%' }}>
+            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+              By type
+            </Typography.Text>
+            <Space wrap size={[4, 4]}>
               {(Object.keys(TYPE_META) as ShopItemType[]).map((t) => (
                 <Tag key={t} color={TYPE_META[t].color}>
                   {TYPE_META[t].label}: {summary.byType[t] ?? 0}
@@ -170,6 +178,7 @@ export function ShopHistoryPage() {
         columns={columns}
         dataSource={rows}
         loading={isFetching}
+        scroll={{ x: 900 }}
         pagination={{
           pageSize: 20,
           showTotal: (shown) =>

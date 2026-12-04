@@ -25,8 +25,10 @@ import {
   updateTopupPackage,
 } from '../api/topup.api';
 import type { TopupPackage } from '../types';
+import { PageHeader } from '../components/PageHeader';
+import { formatNumber, formatVnd } from '../utils/format';
 
-const vnd = (n: number) => `${n.toLocaleString('en-US')} VND`;
+const vnd = formatVnd;
 
 interface PackageForm {
   name: string;
@@ -129,14 +131,18 @@ export function TopupPackagesPage() {
       dataIndex: 'astrite',
       width: 140,
       align: 'right',
-      render: (n: number) => n.toLocaleString('en-US'),
+      render: (n: number) => formatNumber(n),
     },
     {
       title: 'Price',
       dataIndex: 'priceVnd',
       width: 130,
       align: 'right',
-      render: (n: number) => <Typography.Text strong>{vnd(n)}</Typography.Text>,
+      render: (n: number) => (
+        <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
+          {vnd(n)}
+        </Typography.Text>
+      ),
     },
     {
       // Cột này để so sánh các gói với nhau: gói to phải đáng tiền hơn gói nhỏ,
@@ -146,9 +152,9 @@ export function TopupPackagesPage() {
       width: 150,
       align: 'right',
       render: (_, pkg) =>
-        Math.round((pkg.astrite / pkg.priceVnd) * 1000).toLocaleString('en-US'),
+        formatNumber(Math.round((pkg.astrite / pkg.priceVnd) * 1000)),
     },
-    { title: 'Order', dataIndex: 'sortOrder', width: 90 },
+    { title: 'Order', dataIndex: 'sortOrder', width: 80, align: 'center' },
     {
       title: 'Shown in app',
       dataIndex: 'isActive',
@@ -156,6 +162,7 @@ export function TopupPackagesPage() {
       render: (isActive: boolean, pkg) => (
         <Switch
           checked={isActive}
+          aria-label={`Show ${pkg.name} in app`}
           loading={
             toggleMutation.isPending && toggleMutation.variables?.pkg.packageId === pkg.packageId
           }
@@ -180,7 +187,9 @@ export function TopupPackagesPage() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(pkg.packageId)}
           >
-            <Button size="small" danger icon={<DeleteOutlined />} />
+            <Tooltip title="Delete package">
+              <Button size="small" danger icon={<DeleteOutlined />} aria-label="Delete package" />
+            </Tooltip>
           </Popconfirm>
         </Space>
       ),
@@ -189,9 +198,15 @@ export function TopupPackagesPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Astrite top-up packages
-      </Typography.Title>
+      <PageHeader
+        title="Astrite top-up packages"
+        description="Real-money packages shown in the app's top-up popup. Price changes apply to new orders immediately."
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            Add package
+          </Button>
+        }
+      />
       {error && (
         <Alert
           type="error"
@@ -201,17 +216,13 @@ export function TopupPackagesPage() {
           description={(error as Error).message}
         />
       )}
-      <Space style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add package
-        </Button>
-      </Space>
       <Table<TopupPackage>
         rowKey="packageId"
         columns={columns}
         dataSource={packages ?? []}
         loading={isLoading}
         pagination={false}
+        scroll={{ x: 900 }}
       />
 
       <Modal
@@ -234,9 +245,8 @@ export function TopupPackagesPage() {
             name="name"
             label="Package name"
             rules={[{ required: true, message: 'Enter a package name.' }]}
-            extra=""
           >
-            <Input placeholder="VD: 600 Astrite" maxLength={60} />
+            <Input placeholder="e.g. 600 Astrite" maxLength={60} />
           </Form.Item>
 
           <Form.Item
@@ -253,7 +263,7 @@ export function TopupPackagesPage() {
             rules={[{ required: true, message: 'Enter a price.' }]}
             extra="Minimum 1,000 VND"
           >
-            <InputNumber min={1000} step={1000} style={{ width: '100%' }} />
+            <InputNumber min={1000} step={1000} style={{ width: '100%' }} addonAfter="VND" />
           </Form.Item>
 
           <Form.Item name="sortOrder" label="Display order">
@@ -273,7 +283,7 @@ export function TopupPackagesPage() {
             name="isTest"
             label="Mark as test package"
             valuePropName="checked"
-            extra="Mark as test package"
+            extra="Adds a TEST tag in the list. Still charges real money — just a cheap price."
           >
             <Switch />
           </Form.Item>

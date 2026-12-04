@@ -16,6 +16,8 @@ import {
 } from 'antd';
 import { useEffect, useState } from 'react';
 import { deleteMoment, listMoments } from '../api/admin.api';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 12;
 
@@ -56,10 +58,10 @@ export function MomentsPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Post moderation
-      </Typography.Title>
-
+      <PageHeader
+        title="Post moderation"
+        description="Newest posts from all users. Click a photo to open it full size."
+      />
 
       {error && (
         <Alert
@@ -86,11 +88,18 @@ export function MomentsPage() {
                   size="small"
                   cover={
                     isVideo(moment) ? (
-                      <a href={moment.mediaUrl} target="_blank" rel="noreferrer">
+                      <a
+                        href={moment.mediaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Play video by ${moment.authorName}`}
+                      >
                         <div
                           style={{
                             height: 200,
                             display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
                             alignItems: 'center',
                             justifyContent: 'center',
                             background: '#141414',
@@ -99,14 +108,23 @@ export function MomentsPage() {
                           }}
                         >
                           <PlayCircleOutlined />
+                          <span style={{ fontSize: 12, opacity: 0.75 }}>Video — open to play</span>
                         </div>
                       </a>
                     ) : (
                       <a href={moment.mediaUrl} target="_blank" rel="noreferrer">
                         <img
                           src={moment.mediaUrl}
-                          alt={moment.caption ?? 'moment'}
-                          style={{ height: 200, width: '100%', objectFit: 'cover' }}
+                          alt={moment.caption || `Post by ${moment.authorName}`}
+                          loading="lazy"
+                          decoding="async"
+                          style={{
+                            height: 200,
+                            width: '100%',
+                            objectFit: 'cover',
+                            display: 'block',
+                            background: '#f0f0f0',
+                          }}
                         />
                       </a>
                     )
@@ -137,7 +155,7 @@ export function MomentsPage() {
                 >
                   <Card.Meta
                     title={
-                      <span>
+                      <span title={moment.authorName}>
                         {moment.authorName}
                         {moment.coopUserId && (
                           <Tag color="purple" style={{ marginLeft: 8 }}>
@@ -157,7 +175,7 @@ export function MomentsPage() {
                           </Typography.Paragraph>
                         )}
                         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                          {new Date(moment.postTime).toLocaleString('en-US')}
+                          {formatDateTime(moment.postTime)}
                         </Typography.Text>
                       </>
                     }
@@ -167,7 +185,8 @@ export function MomentsPage() {
             ))}
           </Row>
           <Pagination
-            style={{ marginTop: 16, textAlign: 'center' }}
+            align="center"
+            style={{ marginTop: 24 }}
             current={page}
             pageSize={PAGE_SIZE}
             total={data.total}

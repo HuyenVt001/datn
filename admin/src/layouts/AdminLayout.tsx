@@ -12,7 +12,8 @@ import {
   TeamOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
-import { Button, Layout, Menu, Space, Typography, theme } from 'antd';
+import { Avatar, Button, Layout, Menu, Space, Typography, theme } from 'antd';
+import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
@@ -42,15 +43,33 @@ const MENU_ITEMS = [
 /** Các trang thuộc nhóm Cửa hàng — mở sẵn submenu khi vào thẳng 1 trang trong nhóm. */
 const SHOP_PATHS = ['/shop', '/topup', '/shop-history', '/topup-history'];
 
+/** Ten trang hien tren header (breadcrumb ngan) — lay tu chinh MENU_ITEMS de khoi lech. */
+const PAGE_TITLES: Record<string, { section?: string; title: string }> = (() => {
+  const map: Record<string, { section?: string; title: string }> = {};
+  for (const item of MENU_ITEMS) {
+    if ('children' in item && item.children) {
+      for (const child of item.children) {
+        map[child.key] = { section: item.label, title: child.label };
+      }
+    } else {
+      map[item.key] = { title: item.label };
+    }
+  }
+  return map;
+})();
+
 /** Khung chung: sidebar menu + header (email + đăng xuất) + nội dung trang. */
 export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { email, logout } = useAuth();
   const { token: themeToken } = theme.useToken();
+  const [collapsed, setCollapsed] = useState(false);
 
   // Menu active theo segment dau tien cua path
   const selectedKey = location.pathname === '/' ? '/' : `/${location.pathname.split('/')[1]}`;
+
+  const pageTitle = PAGE_TITLES[selectedKey];
 
   const handleLogout = async () => {
     await logout();
@@ -59,22 +78,37 @@ export function AdminLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsible>
+      <Sider
+        breakpoint="lg"
+        collapsible
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        style={{ position: 'sticky', top: 0, height: '100vh', overflow: 'auto' }}
+      >
+        {/* Logo: thu gon chi con icon (tranh chu bi cat) */}
         <div
           style={{
             height: 48,
             margin: 12,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            gap: 10,
+            paddingInline: collapsed ? 0 : 8,
+            color: themeToken.colorTextLightSolid,
             fontWeight: 700,
             fontSize: 16,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
           }}
         >
-          📸 Snapget Admin
+          <Avatar
+            shape="square"
+            size={32}
+            icon={<CameraOutlined />}
+            style={{ background: themeToken.colorPrimary, flexShrink: 0 }}
+          />
+          {!collapsed && <span>Snapget Admin</span>}
         </div>
         <Menu
           theme="dark"
@@ -90,19 +124,33 @@ export function AdminLayout() {
           style={{
             background: themeToken.colorBgContainer,
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent: 'space-between',
             alignItems: 'center',
+            gap: 16,
             paddingInline: 24,
+            borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
           }}
         >
-          <Space>
-            <Typography.Text type="secondary">{email}</Typography.Text>
+          {/* Vi tri hien tai (nhom > trang) — giup dinh huong trong nhom Shop */}
+          <Typography.Text ellipsis style={{ minWidth: 0 }}>
+            {pageTitle?.section && (
+              <Typography.Text type="secondary">{pageTitle.section} / </Typography.Text>
+            )}
+            <Typography.Text strong>{pageTitle?.title}</Typography.Text>
+          </Typography.Text>
+          <Space style={{ flexShrink: 0 }}>
+            <Typography.Text type="secondary" ellipsis style={{ maxWidth: 240 }}>
+              {email}
+            </Typography.Text>
             <Button icon={<LogoutOutlined />} onClick={() => void handleLogout()}>
               Sign out
             </Button>
           </Space>
         </Header>
-        <Content style={{ margin: 24 }}>
+        <Content style={{ margin: 'clamp(12px, 3vw, 24px)' }}>
           <Outlet />
         </Content>
       </Layout>

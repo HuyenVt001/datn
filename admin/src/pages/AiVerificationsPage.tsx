@@ -22,6 +22,8 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
 import { listAiVerifications } from '../api/admin.api';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime } from '../utils/format';
 import type { AiVerification, AiVerificationOutcome } from '../types';
 
 const PAGE_SIZE = 15;
@@ -76,7 +78,7 @@ function ScoreCell({ row }: { row: AiVerification }) {
           format={() => `${pct}%`}
         />
         {thr !== undefined && (
-          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             threshold {thr}%
           </Typography.Text>
         )}
@@ -151,16 +153,22 @@ export function AiVerificationsPage() {
     {
       title: 'Time',
       dataIndex: 'createdAt',
-      width: 160,
-      render: (value: string) => new Date(value).toLocaleString('en-US'),
+      width: 150,
+      render: (value: string) => formatDateTime(value),
     },
     {
       title: 'Photo',
       dataIndex: 'mediaUrl',
       width: 90,
-      render: (url: string | undefined) =>
+      render: (url: string | undefined, row) =>
         url ? (
-          <Image src={url} width={64} height={64} style={{ objectFit: 'cover', borderRadius: 6 }} />
+          <Image
+            src={url}
+            alt={`Quest photo for ${row.targetClass}`}
+            width={64}
+            height={64}
+            style={{ objectFit: 'cover', borderRadius: 6 }}
+          />
         ) : (
           <Typography.Text type="secondary">—</Typography.Text>
         ),
@@ -174,7 +182,7 @@ export function AiVerificationsPage() {
           <Typography.Text copyable style={{ fontSize: 12 }}>
             {value}
           </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             moment {row.momentId}
           </Typography.Text>
         </Space>
@@ -189,16 +197,16 @@ export function AiVerificationsPage() {
           <Tag color="blue">{cls}</Tag>
           {/* Quest gop nhom (2026-11-27): khop neu anh co BAT KY lop nao */}
           {(row.targetClasses?.length ?? 0) > 1 && (
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {row.targetClasses!.join(' / ')}
             </Typography.Text>
           )}
           {row.matchedClass && (
-            <Typography.Text type="success" style={{ fontSize: 11 }}>
+            <Typography.Text type="success" style={{ fontSize: 12 }}>
               matched: {classLabel(row.matchedClass)}
             </Typography.Text>
           )}
-          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {row.date}
           </Typography.Text>
         </Space>
@@ -234,7 +242,7 @@ export function AiVerificationsPage() {
       render: (_, row) => (
         <Space direction="vertical" size={0}>
           <Tag>{row.modelVersion ?? '—'}</Tag>
-          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {row.latencyMs !== undefined ? `${row.latencyMs} ms` : '—'}
             {row.roundTripMs !== undefined && ` · rt ${row.roundTripMs}`}
           </Typography.Text>
@@ -245,9 +253,10 @@ export function AiVerificationsPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        AI quest photo verification
-      </Typography.Title>
+      <PageHeader
+        title="AI quest photo verification"
+        description="Every time the server asked the AI service whether a quest photo contains the required object."
+      />
       {error && (
         <Alert
           type="error"
@@ -260,7 +269,8 @@ export function AiVerificationsPage() {
 
       <Space style={{ marginBottom: 16 }} wrap>
         <Input.Search
-          placeholder="Filter by user uid..."
+          placeholder="User uid, press Enter"
+          aria-label="Filter by user uid"
           allowClear
           style={{ width: 300 }}
           onSearch={(value) => {
@@ -270,6 +280,7 @@ export function AiVerificationsPage() {
         />
         <Select
           placeholder="All outcomes"
+          aria-label="Filter by outcome"
           allowClear
           style={{ width: 170 }}
           value={outcome}
@@ -296,12 +307,12 @@ export function AiVerificationsPage() {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} lg={6}>
-          <Card size="small">
-            <Statistic title="Total verifications (filtered)" value={summary.total} />
+          <Card size="small" style={{ height: '100%' }}>
+            <Statistic title="Total verifications (all filtered)" value={summary.total} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic
               title="Match rate (this page)"
               value={summary.matchRate ?? '—'}
@@ -310,12 +321,12 @@ export function AiVerificationsPage() {
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic title="Skipped (this page)" value={summary.skipped} />
           </Card>
         </Col>
         <Col xs={12} lg={6}>
-          <Card size="small">
+          <Card size="small" style={{ height: '100%' }}>
             <Statistic
               title="Avg model latency (this page)"
               value={summary.avgLatency ?? '—'}

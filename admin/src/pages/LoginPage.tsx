@@ -1,5 +1,5 @@
-import { LockOutlined, MailOutlined } from '@ant-design/icons';
-import { App as AntApp, Button, Card, Form, Input, Typography } from 'antd';
+import { CameraOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
+import { App as AntApp, Avatar, Button, Card, Form, Input, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -34,6 +34,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
   const [loading, setLoading] = useState(false);
+  const { token } = theme.useToken();
 
   // Da dang nhap roi thi khoi vao lai trang login
   if (isAuthenticated) {
@@ -59,13 +60,21 @@ export function LoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        padding: 16,
+        // nen kem am (cung tong nau brand)
         background: '#f5f0ea',
       }}
     >
-      <Card style={{ width: 380 }}>
+      <Card style={{ width: '100%', maxWidth: 380 }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            📸 Snapget Admin
+          <Avatar
+            shape="square"
+            size={48}
+            icon={<CameraOutlined />}
+            style={{ background: token.colorPrimary, marginBottom: 12 }}
+          />
+          <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
+            Snapget Admin
           </Typography.Title>
           <Typography.Text type="secondary">Sign in with an admin account</Typography.Text>
         </div>
@@ -78,16 +87,25 @@ export function LoginPage() {
               { type: 'email', message: 'Invalid email.' },
             ]}
           >
-            <Input prefix={<MailOutlined />} placeholder="admin@example.com" autoFocus />
+            <Input
+              prefix={<MailOutlined />}
+              placeholder="admin@example.com"
+              autoComplete="username"
+              autoFocus
+            />
           </Form.Item>
           <Form.Item
             name="password"
             label="Password"
             rules={[{ required: true, message: 'Enter the password.' }]}
           >
-            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" />
+            <Input.Password
+              prefix={<LockOutlined />}
+              placeholder="••••••••"
+              autoComplete="current-password"
+            />
           </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={loading}>
+          <Button type="primary" htmlType="submit" size="large" block loading={loading}>
             Sign in
           </Button>
         </Form>

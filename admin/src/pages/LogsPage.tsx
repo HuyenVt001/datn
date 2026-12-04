@@ -3,6 +3,8 @@ import { Alert, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { listLogs } from '../api/admin.api';
+import { PageHeader } from '../components/PageHeader';
+import { formatDateTime } from '../utils/format';
 import type { AdminAction, AdminLog } from '../types';
 
 const PAGE_SIZE = 15;
@@ -53,8 +55,8 @@ export function LogsPage() {
     {
       title: 'Time',
       dataIndex: 'createdAt',
-      width: 170,
-      render: (value: string) => (value ? new Date(value).toLocaleString('en-US') : '—'),
+      width: 150,
+      render: (value: string) => formatDateTime(value),
     },
     {
       title: 'Admin',
@@ -90,10 +92,7 @@ export function LogsPage() {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        Admin audit log
-      </Typography.Title>
-
+      <PageHeader title="Admin audit log" description="Who did what, to which record, and when." />
       {error && (
         <Alert
           type="error"
@@ -109,6 +108,7 @@ export function LogsPage() {
         columns={columns}
         dataSource={data?.items}
         loading={isFetching}
+        scroll={{ x: 900 }}
         pagination={{
           current: page,
           pageSize: PAGE_SIZE,

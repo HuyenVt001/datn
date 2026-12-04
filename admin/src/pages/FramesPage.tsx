@@ -1,11 +1,16 @@
 import {
+  CameraOutlined,
   DeleteOutlined,
   EditOutlined,
+  FireOutlined,
   GiftOutlined,
   PictureOutlined,
   PlusOutlined,
+  ShopOutlined,
   TeamOutlined,
+  UnlockOutlined,
   UserOutlined,
+  UsergroupAddOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -27,9 +32,10 @@ import {
   Select,
   Spin,
   Tag,
-  Typography,
+  Tooltip,
+  theme,
 } from 'antd';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { listUsers } from '../api/admin.api';
 import {
   createFrame,
@@ -40,6 +46,7 @@ import {
   updateFrame,
 } from '../api/frames.api';
 import { ImageUploadField } from '../components/ImageUploadField';
+import { PageHeader } from '../components/PageHeader';
 import { withSelectedUser } from '../utils/selectedOption';
 import type { Frame, UnlockType } from '../types';
 
@@ -52,42 +59,54 @@ interface FrameForm {
 /** Nhãn + màu + mô tả từng điều kiện mở khóa (khớp UNLOCK_TYPES server). */
 const UNLOCK_META: Record<
   UnlockType,
-  { label: string; color: string; tag: (n?: number | null) => string; hint: string }
+  {
+    label: string;
+    color: string;
+    icon: ReactNode;
+    tag: (n?: number | null) => string;
+    hint: string;
+  }
 > = {
   SHOP: {
     label: 'Sold in Shop',
     color: 'gold',
-    tag: () => '🛍️ Shop',
+    icon: <ShopOutlined />,
+    tag: () => 'Shop',
     hint: 'The item is automatically added to the shop for 320 Astrite.',
   },
   STREAK_MILESTONE: {
     label: 'Personal streak milestone',
     color: 'volcano',
-    tag: (n) => `🔥 ${n}-day streak`,
+    icon: <FireOutlined />,
+    tag: (n) => `${n}-day streak`,
     hint: 'Unlocks when the user\'s personal streak reaches exactly N days (1–365).',
   },
   POST_COUNT: {
     label: 'Post count milestone',
     color: 'geekblue',
-    tag: (n) => `📸 ${n} posts`,
+    icon: <CameraOutlined />,
+    tag: (n) => `${n} posts`,
     hint: 'Unlocks when the user\'s total post count reaches N.',
   },
   FRIEND_COUNT: {
     label: 'Friend count milestone',
     color: 'green',
-    tag: (n) => `👥 ${n} friends`,
+    icon: <TeamOutlined />,
+    tag: (n) => `${n} friends`,
     hint: 'Unlocks (for both sides) when the user\'s friend count reaches N (max 20).',
   },
   COOP_FIRST: {
     label: 'First co-op capture',
     color: 'purple',
-    tag: () => '🤝 First co-op capture',
+    icon: <UsergroupAddOutlined />,
+    tag: () => 'First co-op capture',
     hint: 'Unlocks for BOTH people when they complete their first co-op capture.',
   },
   DEFAULT: {
     label: 'Unlocked for everyone',
     color: 'cyan',
-    tag: () => '✨ Unlocked',
+    icon: <UnlockOutlined />,
+    tag: () => 'Unlocked',
     hint: 'Every user has it from the start, no condition needed.',
   },
 };
@@ -106,6 +125,7 @@ function metaOf(type: UnlockType) {
     UNLOCK_META[type] ?? {
       label: String(type),
       color: 'default',
+      icon: null,
       tag: () => String(type),
       hint: 'Unknown condition type — check this frame\'s data in Firestore.',
     }
@@ -118,6 +138,7 @@ const NEEDS_VALUE: UnlockType[] = ['STREAK_MILESTONE', 'POST_COUNT', 'FRIEND_COU
 /** Trang quản lý khung ảnh: CRUD + điều kiện mở khóa + cấp khung + xem user sở hữu. */
 export function FramesPage() {
   const { message } = AntApp.useApp();
+  const { token } = theme.useToken();
   const queryClient = useQueryClient();
 
   const {
@@ -237,21 +258,15 @@ export function FramesPage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 16,
-        }}
-      >
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          Manage frames
-        </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add frame
-        </Button>
-      </div>
+      <PageHeader
+        title="Manage frames"
+        description="Photo frames in the app catalog and how each one is unlocked."
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            Add frame
+          </Button>
+        }
+      />
 
       {framesError && (
         <Alert
@@ -288,6 +303,7 @@ export function FramesPage() {
                       }}
                     >
                       <img
+                        loading="lazy"
                         src={frame.imageUrl}
                         alt={frame.frameName}
                         style={{ maxWidth: '100%', maxHeight: 180, objectFit: 'contain' }}
@@ -300,8 +316,8 @@ export function FramesPage() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        background: '#fafafa',
-                        color: '#bbb',
+                        background: token.colorFillQuaternary,
+                        color: token.colorTextQuaternary,
                         fontSize: 40,
                       }}
                     >
@@ -309,14 +325,32 @@ export function FramesPage() {
                     </div>
                   )
                 }
+                // Nut that (focus duoc bang Tab, co nhan cho screen reader) thay vi icon tran
                 actions={[
-                  <EditOutlined key="edit" title="Edit" onClick={() => openEdit(frame)} />,
-                  <GiftOutlined key="grant" title="Grant to user" onClick={() => openGrant(frame)} />,
-                  <TeamOutlined
-                    key="owners"
-                    title="Who owns this?"
-                    onClick={() => setOwnersTarget(frame)}
-                  />,
+                  <Tooltip key="edit" title="Edit">
+                    <Button
+                      type="text"
+                      icon={<EditOutlined />}
+                      aria-label="Edit frame"
+                      onClick={() => openEdit(frame)}
+                    />
+                  </Tooltip>,
+                  <Tooltip key="grant" title="Grant to user">
+                    <Button
+                      type="text"
+                      icon={<GiftOutlined />}
+                      aria-label="Grant frame to user"
+                      onClick={() => openGrant(frame)}
+                    />
+                  </Tooltip>,
+                  <Tooltip key="owners" title="Who owns this?">
+                    <Button
+                      type="text"
+                      icon={<TeamOutlined />}
+                      aria-label="View owners"
+                      onClick={() => setOwnersTarget(frame)}
+                    />
+                  </Tooltip>,
                   <Popconfirm
                     key="delete"
                     title="Delete this frame?"
@@ -326,14 +360,16 @@ export function FramesPage() {
                     okButtonProps={{ danger: true }}
                     onConfirm={() => deleteMutation.mutate(frame.frameId)}
                   >
-                    <DeleteOutlined title="Delete" />
+                    <Tooltip title="Delete">
+                      <Button type="text" danger icon={<DeleteOutlined />} aria-label="Delete frame" />
+                    </Tooltip>
                   </Popconfirm>,
                 ]}
               >
                 <Card.Meta
-                  title={frame.frameName}
+                  title={<span title={frame.frameName}>{frame.frameName}</span>}
                   description={
-                    <Tag color={metaOf(frame.unlockType).color}>
+                    <Tag color={metaOf(frame.unlockType).color} icon={metaOf(frame.unlockType).icon}>
                       {metaOf(frame.unlockType).tag(frame.unlockValue)}
                     </Tag>
                   }
@@ -503,7 +539,7 @@ export function FramesPage() {
         }
         open={ownersTarget !== null}
         onClose={() => setOwnersTarget(null)}
-        width={420}
+        width="min(420px, 100vw)"
       >
         {ownersTarget?.unlockType === 'DEFAULT' && (
           <Alert

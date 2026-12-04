@@ -114,3 +114,13 @@ desktop.ini
 
 # Trang xem thử skin (chỉ để duyệt thiết kế, không dùng khi build app).
 /Snapget/Sources/**/preview.html
+
+
+# ------------------------------------------------------------------
+# 4. Tài liệu Markdown — KHÔNG commit (2026-12-04)
+# ------------------------------------------------------------------
+# GUIDE/plan/báo cáo/ghi chú chỉ dùng local. Chừa lại README.md vì
+# GitHub hiển thị nó làm trang giới thiệu repo/thư mục.
+# Luật đi kèm: .claude/CLAUDE.md mục "Git: KHÔNG commit file .md".
+*.md
+!README.md

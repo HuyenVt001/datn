@@ -15,7 +15,7 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* Locale tieng Viet + mau brand Snapget (nau) */}
+    {/* Locale tieng Anh (UI tieng Anh) + mau brand Snapget (nau) */}
     <ConfigProvider locale={enUS} theme={{ token: { colorPrimary: '#8C6239' } }}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
