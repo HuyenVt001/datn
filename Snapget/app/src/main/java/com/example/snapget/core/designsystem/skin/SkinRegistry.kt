@@ -2,7 +2,9 @@ package com.example.snapget.core.designsystem.skin
 
 import com.example.snapget.core.designsystem.skin.skins.DefaultSkin
 import com.example.snapget.core.designsystem.skin.skins.ForestSkin
+import com.example.snapget.core.designsystem.skin.skins.LoveSkin
 import com.example.snapget.core.designsystem.skin.skins.SnowSkin
+import com.example.snapget.core.designsystem.skin.skins.YellowStarSkin
 
 /**
  * Danh sach skin dong goi trong APK. Server chi giu ID (`users.unlockedSkins[]`)
@@ -18,6 +20,8 @@ object SkinRegistry {
         DefaultSkin,
         SnowSkin,
         ForestSkin,
+        LoveSkin, // 3 — them 2026-12-04
+        YellowStarSkin, // 4 — them 2026-12-04
     )
 
     /** ID cua skin mac dinh — luon so huu, khong ban o Shop. */

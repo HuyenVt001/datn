@@ -100,6 +100,8 @@ android {
                 "src/main/res",
                 "src/main/res-skins/skin1_snow",
                 "src/main/res-skins/skin2_forest",
+                "src/main/res-skins/skin3_love",
+                "src/main/res-skins/skin4_yellowstar",
             )
         }
     }

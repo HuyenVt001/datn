@@ -179,6 +179,7 @@ private fun SkinParticles(decor: SkinDecor, modifier: Modifier) {
         }
     }
     val drift = decor.particleMotion == ParticleMotion.DRIFT
+    val rise = decor.particleMotion == ParticleMotion.RISE
     val srcSize = IntSize(image.width, image.height)
 
     Canvas(modifier.graphicsLayer()) {
@@ -188,7 +189,8 @@ private fun SkinParticles(decor: SkinDecor, modifier: Modifier) {
             val half = sizePx / 2f
             val travel = size.height + sizePx * 2f
             val progress = (p.phase + t * p.speed) % 1f
-            val y = -sizePx + progress * travel
+            // RISE: di tu DUOI len (tim bay len); con lai roi tu tren xuong
+            val y = if (rise) size.height + sizePx - progress * travel else -sizePx + progress * travel
             val wrapWidth = size.width + sizePx * 2f
             val rawX = p.x0 * size.width +
                 (if (drift) progress * size.width * 0.3f else 0f) +
@@ -202,7 +204,7 @@ private fun SkinParticles(decor: SkinDecor, modifier: Modifier) {
                 1f
             }
             translate(x, y) {
-                rotate(p.rot0 + p.rotSpeed * t, pivot = Offset.Zero) {
+                rotate(if (rise) sin(2f * PI.toFloat() * (p.swayFreq * t + p.phase)) * 15f else p.rot0 + p.rotSpeed * t, pivot = Offset.Zero) {
                     scale(flip, 1f, pivot = Offset.Zero) {
                         drawImage(
                             image = image,

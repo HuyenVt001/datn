@@ -260,6 +260,9 @@ enum class ParticleMotion {
 
     /** Roi cheo, lac rong, lat qua lat lai — la. */
     DRIFT,
+
+    /** BAY LEN tu day man, lac nhe, nghieng qua lai (khong xoay tron) — tim, bong bong. */
+    RISE,
 }
 
 /**

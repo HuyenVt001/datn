@@ -55,6 +55,8 @@ const APK_IDS: Record<'SKIN' | 'EFFECT', { id: number; name: string }[]> = {
   SKIN: [
     { id: 1, name: 'Snow' },
     { id: 2, name: 'Forest' },
+    { id: 3, name: 'Love' },
+    { id: 4, name: 'Yellow Star' },
   ],
   EFFECT: [
     { id: 1, name: 'Flower' },

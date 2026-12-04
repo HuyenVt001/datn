@@ -118,7 +118,12 @@ fun SkinLoading(
             val p = if (reduced) 1f else pulse
             val center = this.size.width / 2f
             val main = this.size.minDimension * 0.62f * p
-            val rotation = if (drift) sin(2f * PI.toFloat() * c) * 35f else c * 360f
+            // FALL xoay tron; DRIFT dua 35°; RISE (tim) chi nghieng nhe 12° + nhip "dap"
+            val rotation = when (decor.particleMotion) {
+                ParticleMotion.DRIFT -> sin(2f * PI.toFloat() * c) * 35f
+                ParticleMotion.RISE -> sin(2f * PI.toFloat() * c) * 12f
+                ParticleMotion.FALL -> c * 360f
+            }
             drawParticle(image, center, center, main, rotation)
             // 3 hat ve tinh, lech pha 120°, nho dan theo thu tu
             val radius = this.size.minDimension * 0.44f
@@ -199,8 +204,12 @@ fun SkinParticleBurst(
             val ox = size.width * originX
             val oy = size.height * originY
             val span = size.maxDimension
-            // La roi cham hon tuyet (can gio lon)
-            val gravity = span * if (drift) 0.18f else 0.3f
+            // La roi cham hon tuyet (can gio lon); RISE (tim) BAY LEN nhe thay vi roi
+            val gravity = span * when (decor.particleMotion) {
+                ParticleMotion.DRIFT -> 0.18f
+                ParticleMotion.RISE -> -0.12f
+                ParticleMotion.FALL -> 0.3f
+            }
             val eased = 1f - (1f - t).pow(3) // bay nhanh luc dau, cham dan
             val alpha = 1f - t.pow(2.2f)
             pieces.forEach { p ->

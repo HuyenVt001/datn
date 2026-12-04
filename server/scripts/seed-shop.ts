@@ -37,6 +37,8 @@ interface SeedItem {
 const SKINS: SeedItem[] = [
   { itemName: 'Snow', itemType: 'SKIN', refId: '1', sortOrder: 10 },
   { itemName: 'Forest', itemType: 'SKIN', refId: '2', sortOrder: 11 },
+  { itemName: 'Love', itemType: 'SKIN', refId: '3', sortOrder: 12 },
+  { itemName: 'Yellow Star', itemType: 'SKIN', refId: '4', sortOrder: 13 },
 ];
 
 /** Hieu ung touch bundled trong APK — khop TouchEffectRegistry (toi da 10). */

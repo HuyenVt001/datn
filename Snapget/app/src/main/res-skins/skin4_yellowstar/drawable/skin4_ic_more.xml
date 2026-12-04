@@ -1,0 +1,16 @@
+<!-- Skin 4 Yellow Star · more · 2026-12-04.
+     Hinh hoc giong bo Forest. Thay ban thiet ke khac thi GIU NGUYEN TEN FILE. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FFD23F" android:pathData="M7.80,24.00 A4.2,4.2 0 1 1 16.20,24.00 A4.2,4.2 0 1 1 7.80,24.00 Z"/>
+    <path android:fillColor="#FFD23F" android:pathData="M19.80,24.00 A4.2,4.2 0 1 1 28.20,24.00 A4.2,4.2 0 1 1 19.80,24.00 Z"/>
+    <path android:fillColor="#FFD23F" android:pathData="M31.80,24.00 A4.2,4.2 0 1 1 40.20,24.00 A4.2,4.2 0 1 1 31.80,24.00 Z"/>
+    <group android:translateX="25.88" android:translateY="17.25" android:rotation="12.0" android:scaleX="0.71" android:scaleY="0.71">
+        <path android:fillColor="#FF8A00" android:pathData="M0.00,-5.60 L1.47,-2.02 L5.33,-1.73 L2.38,0.77 L3.29,4.53 L0.00,2.50 L-3.29,4.53 L-2.38,0.77 L-5.33,-1.73 L-1.47,-2.02 Z"/>
+        <path android:fillColor="#FFB23E" android:pathData="M0.00,-2.90 L0.85,-0.87 L3.04,-0.69 L1.38,0.75 L1.88,2.89 L0.00,1.75 L-1.88,2.89 L-1.38,0.75 L-3.04,-0.69 L-0.85,-0.87 Z"/>
+        <path android:fillColor="#FFF4C7" android:pathData="M-2.50,-1.90 A0.9,0.9 0 1 1 -0.70,-1.90 A0.9,0.9 0 1 1 -2.50,-1.90 Z"/>
+    </group>
+</vector>

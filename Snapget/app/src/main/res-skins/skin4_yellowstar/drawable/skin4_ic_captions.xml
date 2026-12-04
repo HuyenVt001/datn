@@ -1,0 +1,16 @@
+<!-- Skin 4 Yellow Star · captions · 2026-12-04.
+     Hinh hoc giong bo Forest. Thay ban thiet ke khac thi GIU NGUYEN TEN FILE. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FFD23F" android:pathData="M11,10 H37 A6,6 0 0 1 43,16 V32 A6,6 0 0 1 37,38 H11 A6,6 0 0 1 5,32 V16 A6,6 0 0 1 11,10 Z"/>
+    <path android:strokeColor="#2B1F00" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21.4,20.1 A5.5,5.5 0 1 0 21.4,27.9"/>
+    <path android:strokeColor="#2B1F00" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34.4,20.1 A5.5,5.5 0 1 0 34.4,27.9"/>
+    <group android:translateX="38.62" android:translateY="6.89" android:rotation="6.0" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FF8A00" android:pathData="M0.00,-5.60 L1.47,-2.02 L5.33,-1.73 L2.38,0.77 L3.29,4.53 L0.00,2.50 L-3.29,4.53 L-2.38,0.77 L-5.33,-1.73 L-1.47,-2.02 Z"/>
+        <path android:fillColor="#FFB23E" android:pathData="M0.00,-2.90 L0.85,-0.87 L3.04,-0.69 L1.38,0.75 L1.88,2.89 L0.00,1.75 L-1.88,2.89 L-1.38,0.75 L-3.04,-0.69 L-0.85,-0.87 Z"/>
+        <path android:fillColor="#FFF4C7" android:pathData="M-2.50,-1.90 A0.9,0.9 0 1 1 -0.70,-1.90 A0.9,0.9 0 1 1 -2.50,-1.90 Z"/>
+    </group>
+</vector>

@@ -1,0 +1,14 @@
+<!-- Skin 4 Yellow Star · close · 2026-12-04.
+     Hinh hoc giong bo Forest. Thay ban thiet ke khac thi GIU NGUYEN TEN FILE. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:strokeColor="#FFD23F" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M14,14 L34,34 M34,14 L14,34"/>
+    <group android:translateX="37.64" android:translateY="10.95" android:rotation="14.0" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FF8A00" android:pathData="M0.00,-5.60 L1.47,-2.02 L5.33,-1.73 L2.38,0.77 L3.29,4.53 L0.00,2.50 L-3.29,4.53 L-2.38,0.77 L-5.33,-1.73 L-1.47,-2.02 Z"/>
+        <path android:fillColor="#FFB23E" android:pathData="M0.00,-2.90 L0.85,-0.87 L3.04,-0.69 L1.38,0.75 L1.88,2.89 L0.00,1.75 L-1.88,2.89 L-1.38,0.75 L-3.04,-0.69 L-0.85,-0.87 Z"/>
+        <path android:fillColor="#FFF4C7" android:pathData="M-2.50,-1.90 A0.9,0.9 0 1 1 -0.70,-1.90 A0.9,0.9 0 1 1 -2.50,-1.90 Z"/>
+    </group>
+</vector>
