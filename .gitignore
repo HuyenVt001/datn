@@ -107,3 +107,6 @@ Thumbs.db
 desktop.ini
 
 /skills-lock.json
+
+# Sơ đồ PlantUML/ảnh xuất ra khi viết báo cáo — không commit.
+/docs/diagrams/
