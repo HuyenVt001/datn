@@ -1,6 +1,6 @@
 Project SnapgetFirestore {
   database_type: 'Cloud Firestore (NoSQL)'
-  Note: 'Auto-generated Snapget Firestore ERD (hybrid: code + live Firestore) on 2026-11-15T03:56:52.492Z. Import into https://dbdiagram.io'
+  Note: 'Auto-generated Snapget Firestore ERD (hybrid: code + live Firestore) on 2026-11-28T12:02:35.068Z. Import into https://dbdiagram.io'
 }
 
 Enum friendships_status {
@@ -122,11 +122,10 @@ Table users {
   unlockedSkins jsonb [not null, note: 'number[] matching APK SkinRegistry']
   unlockedEffects jsonb [not null, note: 'number[] matching APK TouchEffectRegistry']
   signupBonusClaimed boolean [not null]
-  gachaPity jsonb [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
   avatarUrl varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
   name varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
   username varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  Note: 'Firestore path: users (code+firestore, sampled 5 docs). Firebase Auth UID is the document ID. Holds profile, streaks, unlocked items, and Astrite wallet.'
+  Note: 'Firestore path: users (code+firestore, sampled 6 docs). Firebase Auth UID is the document ID. Holds profile, streaks, unlocked items, and Astrite wallet.'
 }
 
 Table friendships {
@@ -134,12 +133,12 @@ Table friendships {
   userIds jsonb [not null, note: 'Sorted [uidA, uidB] for array-contains queries']
   user1Id varchar [not null]
   user2Id varchar [not null]
-  friendStreak int [not null]
-  lastInteractionAt timestamp
   status friendships_status [not null]
   requesterUid varchar [note: 'User who clicked invite link']
   createdAt timestamp [not null]
-  Note: 'Firestore path: friendships (code+firestore, sampled 4 docs). Friend relationship & shared streak between two users.'
+  friendStreak int [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  lastInteractionAt timestamp [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  Note: 'Firestore path: friendships (code+firestore, sampled 5 docs). Friend relationship & shared streak between two users.'
 }
 
 Table posts {
@@ -160,7 +159,7 @@ Table posts_views {
   viewerId varchar [pk, not null, note: 'Document ID = viewer UID']
   isSeen boolean [not null]
   seenAt timestamp [not null]
-  Note: 'Firestore path: posts/{momentId}/views (code+firestore, sampled 77 docs). Subcollection of posts tracking which users viewed a moment.'
+  Note: 'Firestore path: posts/{momentId}/views (code+firestore, sampled 68 docs). Subcollection of posts tracking which users viewed a moment.'
 }
 
 Table posts_reactions {
@@ -169,7 +168,7 @@ Table posts_reactions {
   reactorId varchar [not null]
   emojiType varchar [not null]
   createdAt timestamp [not null]
-  Note: 'Firestore path: posts/{momentId}/reactions (code+firestore, sampled 27 docs). Subcollection of posts storing emoji reactions on a moment.'
+  Note: 'Firestore path: posts/{momentId}/reactions (code+firestore, sampled 9 docs). Subcollection of posts storing emoji reactions on a moment.'
 }
 
 Table coopInvites {
@@ -183,7 +182,7 @@ Table coopInvites {
   createdAt timestamp [not null]
   respondedAt timestamp
   momentId varchar [note: 'Legacy field']
-  Note: 'Firestore path: coopInvites (code+firestore, sampled 8 docs). Co-op dual-camera capture invitations (5-minute TTL).'
+  Note: 'Firestore path: coopInvites (code+firestore, sampled 11 docs). Co-op dual-camera capture invitations (5-minute TTL).'
 }
 
 Table messages {
@@ -224,7 +223,7 @@ Table frames {
   unlockValue int
   milestone int [note: 'Legacy mirror of unlockValue for STREAK_MILESTONE']
   createdAt timestamp [not null]
-  Note: 'Firestore path: frames (code+firestore, sampled 26 docs). Photo frame catalog managed by admin.'
+  Note: 'Firestore path: frames (code+firestore, sampled 27 docs). Photo frame catalog managed by admin.'
 }
 
 Table shopItems {
@@ -237,7 +236,7 @@ Table shopItems {
   isActive boolean [not null]
   sortOrder int [not null]
   createdAt timestamp [not null]
-  Note: 'Firestore path: shopItems (code-only, no live docs sampled). Shop catalog (FRAME, SKIN, EFFECT) bought with Astrite. Unique per (itemType, refId).'
+  Note: 'Firestore path: shopItems (code+firestore, sampled 19 docs). Shop catalog (FRAME, SKIN, EFFECT) bought with Astrite. Unique per (itemType, refId).'
 }
 
 Table shopPurchases {
@@ -250,7 +249,7 @@ Table shopPurchases {
   price int [not null]
   balanceAfter int [not null]
   createdAt timestamp [not null]
-  Note: 'Firestore path: shopPurchases (code-only, no live docs sampled). Shop purchase history (snapshot of item name/type/price at purchase time).'
+  Note: 'Firestore path: shopPurchases (code+firestore, sampled 6 docs). Shop purchase history (snapshot of item name/type/price at purchase time).'
 }
 
 Table astriteTransactions {
@@ -261,7 +260,7 @@ Table astriteTransactions {
   balanceAfter int [not null]
   refId varchar [note: 'rollId / orderCode / dateKey']
   createdAt timestamp [not null]
-  Note: 'Firestore path: astriteTransactions (code+firestore, sampled 50 docs). Immutable ledger of every Astrite balance change.'
+  Note: 'Firestore path: astriteTransactions (code+firestore, sampled 34 docs). Immutable ledger of every Astrite balance change.'
 }
 
 Table topupPackages {
@@ -291,7 +290,7 @@ Table topupOrders {
   isSimulated boolean [note: '[optional/unseen in sample]']
   createdAt timestamp [not null]
   paidAt timestamp
-  Note: 'Firestore path: topupOrders (code+firestore, sampled 2 docs). PayOS top-up orders; document ID is stringified orderCode for webhook idempotency.'
+  Note: 'Firestore path: topupOrders (code+firestore, sampled 4 docs). PayOS top-up orders; document ID is stringified orderCode for webhook idempotency.'
 }
 
 Table dailyQuests {
@@ -338,7 +337,9 @@ Table aiVerifications {
   roundTripMs int
   error text
   createdAt timestamp [not null]
-  Note: 'Firestore path: aiVerifications (code+firestore, sampled 12 docs). AI quest image verification logs for production accuracy metrics.'
+  targetClasses jsonb [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  matchedClass varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  Note: 'Firestore path: aiVerifications (code+firestore, sampled 28 docs). AI quest image verification logs for production accuracy metrics.'
 }
 
 Table adminLogs {
@@ -350,31 +351,6 @@ Table adminLogs {
   targetLabel varchar
   createdAt timestamp [not null]
   Note: 'Firestore path: adminLogs (code+firestore, sampled 50 docs). Audit log of admin actions.'
-}
-
-Table gachaItems {
-  id varchar [pk, not null, note: 'Firestore Document ID · [firestore-only]']
-  itemName varchar [not null, note: '[firestore-only]']
-  itemType varchar [not null, note: '[firestore-only]']
-  rarity varchar [not null, note: '[firestore-only]']
-  refId varchar [not null, note: '[firestore-only]']
-  imageUrl text [note: '[firestore-only]']
-  isActive boolean [not null, note: '[firestore-only]']
-  sortOrder int [not null, note: '[firestore-only]']
-  createdAt timestamp [not null, note: '[firestore-only]']
-  Note: 'Firestore path: gachaItems (firestore-only, sampled 20 docs). Discovered in live Firestore (not defined in server/src entities).'
-}
-
-Table gachaRolls {
-  id varchar [pk, not null, note: 'Firestore Document ID · [firestore-only]']
-  uid varchar [not null, note: '[firestore-only]']
-  rollType varchar [not null, note: '[firestore-only]']
-  cost int [not null, note: '[firestore-only]']
-  results jsonb [not null, note: '[firestore-only]']
-  refundTotal int [not null, note: '[firestore-only]']
-  balanceAfter int [not null, note: '[firestore-only]']
-  createdAt timestamp [not null, note: '[firestore-only]']
-  Note: 'Firestore path: gachaRolls (firestore-only, sampled 50 docs). Discovered in live Firestore (not defined in server/src entities).'
 }
 
 TableGroup Core_Social {
@@ -413,11 +389,6 @@ TableGroup Admin_System {
   adminLogs
 }
 
-TableGroup Live_Only_Legacy {
-  gachaItems
-  gachaRolls
-}
-
 Ref: friendships.user1Id > users.uid
 Ref: friendships.user2Id > users.uid
 Ref: friendships.requesterUid > users.uid
@@ -449,4 +420,3 @@ Ref: userQuests.momentId > posts.momentId
 Ref: aiVerifications.uid > users.uid
 Ref: aiVerifications.momentId > posts.momentId
 Ref: adminLogs.actorUid > users.uid
-Ref: gachaRolls.uid > users.uid // Inferred from field name
