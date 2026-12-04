@@ -106,7 +106,16 @@ venv/
 Thumbs.db
 desktop.ini
 
+# Công cụ AI / MCP: cấu hình + ghi chú làm việc chỉ dùng trên máy, không commit.
+.mcp.json
 /skills-lock.json
+RULES.md
 
 # Sơ đồ PlantUML/ảnh xuất ra khi viết báo cáo — không commit.
 /docs/diagrams/
+
+# Prompt sinh sơ đồ cho Visual Paradigm AI — sinh lại được từ .puml.
+/docs/vp_ai_prompts*.md
+
+# Trang xem thử skin (chỉ để duyệt thiết kế, không dùng khi build app).
+/Snapget/Sources/**/preview.html
