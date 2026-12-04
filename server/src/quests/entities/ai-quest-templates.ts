@@ -5,7 +5,7 @@ import { AI_QUEST_CLASSES, AiQuestClass } from '../../common/constants';
  * nhiem vu XAC MINH ANH, noi dung quest lay tu bo mau nay). Van dong thoi la duong
  * FALLBACK neu sau nay bat lai LLM (`source: 'LLM' | 'FALLBACK'` van giu).
  *
- * 7 quest x 8 cau = 56 cau (2026-11-27 — 7 quest GOP NHOM, xem AI_QUEST_GROUPS;
+ * 6 quest x 8 cau = 48 cau (2026-11-27 — quest GOP NHOM, xem AI_QUEST_GROUPS; 2026-11-28 bo book;
  * AI_QUEST_AVOID_RECENT tranh lap quest 3 ngay gan nhat => moi quest ~4 lan/thang).
  * Cau cua quest gop nhom NEU DU CAC LOP duoc chap nhan ("a cup or a bottle") de user
  * biet chup gi cung qua. Quest `person` = anh co >= 2 nguoi (chup cung ban be).
@@ -65,16 +65,6 @@ export const AI_QUEST_TEMPLATES: Record<AiQuestClass, readonly string[]> = {
     'Take a photo of the cup or bottle you are holding',
     'Take a photo of a water bottle standing on the table',
     'Take a photo of a mug, a glass or a bottle',
-  ],
-  book: [
-    'Take a photo of a book up close',
-    'Take a photo of the book you are reading',
-    'Take a photo of an open book on the table',
-    'Take a photo of a notebook or textbook from your bag',
-    'Take a photo of a book in the library',
-    'Take a photo of a book cover in the center of the frame',
-    'Take a photo of a stack of books',
-    'Take a photo of your favorite book',
   ],
   person: [
     'Snap a photo with your friend',

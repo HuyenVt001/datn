@@ -13,7 +13,7 @@ import { AI_QUEST_TEMPLATES, pickFallbackQuest, seededIndex } from './ai-quest-t
  * de them cau ve sau khong lam vo rang buoc phia server/app.
  */
 describe('AI_QUEST_TEMPLATES', () => {
-  it('each quest has >= 6 sentences, 56 total, no duplicates within a quest', () => {
+  it('each quest has >= 6 sentences, 48 total, no duplicates within a quest', () => {
     let total = 0;
     for (const cls of AI_QUEST_CLASSES) {
       const list = AI_QUEST_TEMPLATES[cls];
@@ -21,7 +21,7 @@ describe('AI_QUEST_TEMPLATES', () => {
       expect(new Set(list).size).toBe(list.length);
       total += list.length;
     }
-    expect(total).toBe(56);
+    expect(total).toBe(48);
   });
 
   it('every sentence starts with "Take/Snap a photo/selfie", <= AI_QUEST_CONTENT_MAX characters, no extra whitespace', () => {
@@ -49,7 +49,8 @@ describe('AI_QUEST_TEMPLATES', () => {
       expect(used.has(dropped)).toBe(false);
     }
     // y2 chi hoc dung cac lop cua quest -> moi lop model deu thuoc 1 quest
-    for (const c of AI_MODEL_CLASSES) expect(used.has(c)).toBe(true);
+    // tru book: model van hoc nhung quest da bo (2026-11-28)
+    for (const c of AI_MODEL_CLASSES) expect(used.has(c)).toBe(c !== 'book');
   });
 
   it('grouped quests accept every member; legacy quest keys fall back to a single class', () => {
@@ -89,7 +90,7 @@ describe('pickFallbackQuest', () => {
       recent.push(picked.targetClass);
       seen.add(picked.targetClass);
     }
-    expect(seen.size).toBeGreaterThanOrEqual(6); // 7 quest, avoid 3 — hau het quest deu ra trong 1 thang
+    expect(seen.size).toBeGreaterThanOrEqual(6); // 6 quest, avoid 3 — hau het quest deu ra trong 1 thang
   });
 
   it('seededIndex is always within [0, size)', () => {

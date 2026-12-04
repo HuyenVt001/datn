@@ -77,7 +77,7 @@ export const QUEST_DAILY_ASTRITE = 60; // Thuong khi xong 2/2 quest CO DINH tron
 
 export const QUEST_AI_ASTRITE = 30; // Thuong RIENG khi xong quest AI (60 cua 2/2 quest co dinh GIU NGUYEN) — toi da 90/ngay
 /**
- * 7 QUEST AI ra de — user chot 2026-11-27 sau khi danh gia model y1 (YOLO11s) tren anh that.
+ * 6 QUEST AI ra de (2026-11-28 bo quest book: lop yeu, model van giu lop book) — user chot 2026-11-27 sau khi danh gia model y1 (YOLO11s) tren anh that.
  * Key quest (luu o `targetClass` cua quest) -> CAC LOP DUOC CHAP NHAN: anh khop neu BAT KY lop
  * nao vuot nguong rieng cua lop do (gop lop de lan -> tang ti le pass, giam loai nham).
  *   - `person` = co >= 2 NGUOI trong khung (quest "Snap a photo with your friend"): model PHU
@@ -94,11 +94,10 @@ export const AI_QUEST_GROUPS = {
   umbrella: ['umbrella'],
   chair: ['chair'],
   cup: ['cup', 'bottle'],
-  book: ['book'],
   person: ['person'],
 } as const satisfies Record<string, readonly string[]>;
 export type AiQuestClass = keyof typeof AI_QUEST_GROUPS;
-/** Key cua 7 quest ra de (thu tu = thu tu khai bao o AI_QUEST_GROUPS). */
+/** Key cua 6 quest ra de (thu tu = thu tu khai bao o AI_QUEST_GROUPS). */
 export const AI_QUEST_CLASSES = Object.keys(AI_QUEST_GROUPS) as AiQuestClass[];
 /**
  * Cac lop AI service phai cham cho 1 quest. Key la (doc quest cu trong Firestore truoc
@@ -108,6 +107,7 @@ export function aiQuestTargetClasses(key: string): readonly string[] {
   return (AI_QUEST_GROUPS as Record<string, readonly string[]>)[key] ?? [key];
 }
 /**
+ * `book`: model van hoc nhung KHONG con quest (bo 2026-11-28).
  * Lop model chinh y2 hoc (thu tu = output model, khop ml/snapget12/classes.py) — lop trong AI_QUEST_GROUPS ⊂ list nay ∪ AI_EXTRA_CLASSES.
  * 2026-11-27: y2 train lai chi 9 lop cua 6 quest (y1 co them potted plant, backpack, clock). Moi lop van gan nhan rieng.
  * Chi dung de doi chieu — AI service doc ten lop tu model_meta.json nen server khong phu thuoc model dang chay la y1 hay y2.
@@ -125,7 +125,7 @@ export const AI_MODEL_CLASSES = [
 ] as const;
 /** Lop cua MODEL PHU tren AI service (ngoai cac lop cua model chinh) — `person`: diem = nguoi thu 2 sau NMS (>= 2 nguoi). */
 export const AI_EXTRA_CLASSES = ['person'] as const;
-export const AI_QUEST_AVOID_RECENT = 3; // Khong lap quest cua 3 ngay gan nhat (7 quest -> moi quest ~4 lan/thang)
+export const AI_QUEST_AVOID_RECENT = 3; // Khong lap quest cua 3 ngay gan nhat (6 quest -> moi quest ~5 lan/thang)
 export const AI_QUEST_CONTENT_MAX = 80; // content quest AI toi da (ky tu) — LLM tra dai hon thi dung fallback
 export const AI_VERIFY_TIMEOUT_MS = 3000; // AI service verify qua 3s -> SKIPPED, khong giu chan response dang bai
 export const AI_GENERATE_TIMEOUT_MS = 90_000; // LLM CPU sinh cham — cron goi offline nen cho duoc lau

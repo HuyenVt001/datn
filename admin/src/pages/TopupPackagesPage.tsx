@@ -234,7 +234,7 @@ export function TopupPackagesPage() {
             name="name"
             label="Package name"
             rules={[{ required: true, message: 'Enter a package name.' }]}
-            extra="Shown in the app's top-up popup. e.g. 600 Astrite"
+            extra=""
           >
             <Input placeholder="VD: 600 Astrite" maxLength={60} />
           </Form.Item>
@@ -251,7 +251,7 @@ export function TopupPackagesPage() {
             name="priceVnd"
             label="Price (VND)"
             rules={[{ required: true, message: 'Enter a price.' }]}
-            extra="Minimum 1,000 VND — below this, PayOS refuses to create a payment link."
+            extra="Minimum 1,000 VND"
           >
             <InputNumber min={1000} step={1000} style={{ width: '100%' }} />
           </Form.Item>
@@ -273,7 +273,7 @@ export function TopupPackagesPage() {
             name="isTest"
             label="Mark as test package"
             valuePropName="checked"
-            extra="Just a label to spot it on this page — it still charges real money like any other package."
+            extra="Mark as test package"
           >
             <Switch />
           </Form.Item>

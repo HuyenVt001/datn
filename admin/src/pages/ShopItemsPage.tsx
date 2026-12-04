@@ -340,7 +340,7 @@ export function ShopItemsPage() {
           Shop items
         </Typography.Title>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          List item
+          Add item
         </Button>
       </Space>
 
@@ -450,7 +450,7 @@ export function ShopItemsPage() {
                   name="refId"
                   label={formType === 'SKIN' ? 'Skin id in the app' : 'Effect id in the app'}
                   rules={[{ required: true, message: 'Choose or enter an id.' }]}
-                  extra="The id must exist in the APK. New ids need an app update before they can be listed."
+                  extra=""
                 >
                   <Select
                     showSearch
@@ -476,7 +476,7 @@ export function ShopItemsPage() {
             name="itemName"
             label="Display name in the Shop"
             rules={[{ required: true, message: 'Enter an item name.' }]}
-            extra="Shown as-is in the app (e.g. Snow, Flower)."
+            extra=""
           >
             <Input maxLength={100} />
           </Form.Item>
@@ -485,7 +485,7 @@ export function ShopItemsPage() {
             name="price"
             label="Price (Astrite)"
             rules={[{ required: true, message: 'Enter a price.' }]}
-            extra={`Defaults: frame ${DEFAULT_PRICE.FRAME} · effect ${DEFAULT_PRICE.EFFECT} · skin ${DEFAULT_PRICE.SKIN}.`}
+            extra={``}
           >
             <InputNumber min={0} precision={0} style={{ width: '100%' }} addonAfter="⭐" />
           </Form.Item>
@@ -495,7 +495,7 @@ export function ShopItemsPage() {
             extra={
               formType === 'FRAME'
                 ? 'Defaults to the frame image.'
-                : 'Optional — if empty, the app draws the preview from APK assets.'
+                : ''
             }
           >
             <ImageUploadField value={imageUrl} onChange={setImageUrl} maxPreviewHeight={140} />

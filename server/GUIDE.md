@@ -471,3 +471,4 @@ npm run dev:streak -- --email <email> [--streak N | --unlock-all | --lock-all]  
 3. Cập nhật **bảng task mục 4** + **trạng thái mục 0**.
 4. Thêm/đổi endpoint → sửa **mục 5** (và báo đồng bộ app/admin). Đổi data model → sửa **mục 3** + RULES.md mục 6.
 5. Đổi ngày "Cập nhật lần cuối" ở đầu file.
+- **2026-12-04 — Bỏ quest book** (user chốt 2026-11-28, lớp book yếu trên ảnh thật): xoá `book` khỏi `AI_QUEST_GROUPS` → còn **6 quest**, bộ mẫu 6 × 8 = **48 câu**. Model y2 vẫn giữ lớp `book` (`AI_MODEL_CLASSES` không đổi); doc quest `book` cũ trong Firestore vẫn verify được qua `aiQuestTargetClasses`. Test 365 pass.

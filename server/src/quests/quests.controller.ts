@@ -25,7 +25,7 @@ export class QuestsController {
     summary:
       "Today's quests + completion status: 2 fixed quests (LOGIN, POST_MOMENT) + AI quest (AI_CHALLENGE, only when the server has AI on). Calling this endpoint completes LOGIN.",
     description:
-      'The AI quest also has `targetClass` (1 of the 7 quest keys — `AI_QUEST_CLASSES`; a photo matches if it contains ANY class of that quest group, e.g. cup = cup or bottle; person = at least 2 people) and `source` (LLM | FALLBACK).' +
+      'The AI quest also has `targetClass` (1 of the 6 quest keys — `AI_QUEST_CLASSES`; a photo matches if it contains ANY class of that quest group, e.g. cup = cup or bottle; person = at least 2 people) and `source` (LLM | FALLBACK).' +
       'Complete the AI quest by posting a photo moment containing the object — the server verifies it during POST /moments.' +
       '`rewardAstrite` is still the reward for completing 2/2 fixed quests (+60); the AI quest rewards a separate +30.',
   })
