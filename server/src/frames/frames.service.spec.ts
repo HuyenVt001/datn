@@ -51,9 +51,22 @@ describe('FramesService', () => {
     );
   });
 
-  it('create: STREAK_MILESTONE threshold not in 3/7/14/30 -> error', async () => {
+  it('create: STREAK_MILESTONE accepts any N from 1 to 365', async () => {
+    repo.create.mockImplementation(async (f) => ({ frameId: 'new', ...f }) as never);
+
+    const frame = await service.create({
+      frameName: 'x',
+      unlockType: 'STREAK_MILESTONE',
+      unlockValue: 5,
+    });
+
+    expect(frame.unlockValue).toBe(5);
+    expect(frame.milestone).toBe(5);
+  });
+
+  it('create: STREAK_MILESTONE threshold out of 1..365 -> error', async () => {
     await expect(
-      service.create({ frameName: 'x', unlockType: 'STREAK_MILESTONE', unlockValue: 5 }),
+      service.create({ frameName: 'x', unlockType: 'STREAK_MILESTONE', unlockValue: 366 }),
     ).rejects.toThrow(BadRequestException);
   });
 

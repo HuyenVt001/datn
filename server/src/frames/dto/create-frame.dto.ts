@@ -15,7 +15,7 @@ import { UNLOCK_TYPES, UnlockType } from '../entities/frame.entity';
 /**
  * Admin them khung anh moi vao catalog.
  * Rang buoc unlockValue theo tung unlockType kiem tra o FramesService.assertUnlockRule
- * (STREAK_MILESTONE ∈ 3/7/14/30, POST_COUNT >= 1, FRIEND_COUNT 1..20).
+ * (STREAK_MILESTONE 1..365 ngay, POST_COUNT >= 1, FRIEND_COUNT 1..20).
  */
 export class CreateFrameDto {
   @ApiProperty({ description: 'Frame name', maxLength: 100 })

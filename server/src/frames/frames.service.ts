@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MAX_FRIENDS, STREAK_MILESTONES } from '../common/constants';
+import { MAX_FRIENDS, MAX_STREAK_MILESTONE } from '../common/constants';
 import { ShopService } from '../shop/shop.service';
 import { UsersRepository } from '../users/users.repository';
 import { CreateFrameDto } from './dto/create-frame.dto';
@@ -183,9 +183,10 @@ export class FramesService {
   private assertUnlockRule(type: UnlockType, value: number | undefined): number | null {
     switch (type) {
       case 'STREAK_MILESTONE':
-        if (!value || !STREAK_MILESTONES.includes(value)) {
+        // 2026-12-04: admin nhap N tuy y (truoc chi 3/7/14/30)
+        if (!value || value < 1 || value > MAX_STREAK_MILESTONE) {
           throw new BadRequestException(
-            `Streak milestone must be one of: ${STREAK_MILESTONES.join(', ')}.`,
+            `Streak milestone needs a number of days from 1 to ${MAX_STREAK_MILESTONE}.`,
           );
         }
         return value;

@@ -49,11 +49,6 @@ interface FrameForm {
   unlockValue?: number;
 }
 
-const MILESTONE_OPTIONS = [3, 7, 14, 30].map((days) => ({
-  value: days,
-  label: `${days}-day streak milestone`,
-}));
-
 /** Nhãn + màu + mô tả từng điều kiện mở khóa (khớp UNLOCK_TYPES server). */
 const UNLOCK_META: Record<
   UnlockType,
@@ -63,13 +58,13 @@ const UNLOCK_META: Record<
     label: 'Sold in Shop',
     color: 'gold',
     tag: () => '🛍️ Shop',
-    hint: 'AUTOMATICALLY listed in the Shop (default price 320 Astrite — edit the price on the Items page). Users unlock it by buying with Astrite. Switching to another condition removes it from the Shop.',
+    hint: 'The item is automatically added to the shop for 320 Astrite.',
   },
   STREAK_MILESTONE: {
     label: 'Personal streak milestone',
     color: 'volcano',
     tag: (n) => `🔥 ${n}-day streak`,
-    hint: 'Unlocks when the user reaches a 3/7/14/30-day personal streak.',
+    hint: 'Unlocks when the user\'s personal streak reaches exactly N days (1–365).',
   },
   POST_COUNT: {
     label: 'Post count milestone',
@@ -396,10 +391,19 @@ export function FramesPage() {
           {unlockType === 'STREAK_MILESTONE' && (
             <Form.Item
               name="unlockValue"
-              label="Streak milestone"
-              rules={[{ required: true, message: 'Choose a streak milestone.' }]}
+              label="Required streak days (N)"
+              rules={[
+                { required: true, message: 'Enter the number of streak days N.' },
+                { type: 'number', min: 1, max: 365, message: 'N must be between 1 and 365.' },
+              ]}
             >
-              <Select placeholder="Choose 3 / 7 / 14 / 30 days" options={MILESTONE_OPTIONS} />
+              <InputNumber
+                min={1}
+                max={365}
+                precision={0}
+                style={{ width: '100%' }}
+                placeholder="e.g. 7"
+              />
             </Form.Item>
           )}
           {unlockType === 'POST_COUNT' && (

@@ -10,7 +10,6 @@ import {
   dateKey,
   QUEST_AI_ASTRITE,
   QUEST_DAILY_ASTRITE,
-  STREAK_MILESTONES,
 } from '../common/constants';
 import { FramesRepository } from '../frames/frames.repository';
 import { FramesService } from '../frames/frames.service';
@@ -413,9 +412,12 @@ export class QuestsService {
       .catch(() => this.logger.warn(`Astrite credited but failed to write reward marker ${date}`));
   }
 
-  /** Dat dung moc streak (3/7/14/30) -> mo khung cua moc (unlockFrame arrayUnion nen idempotent). */
+  /**
+   * Streak dat dung nguong N cua 1 khung STREAK_MILESTONE -> mo khung do (unlockFrame arrayUnion
+   * nen idempotent). 2026-12-04: N do admin dat tuy y, khong con loc theo STREAK_MILESTONES.
+   */
   private async rewardStreakMilestone(uid: string, streak: number): Promise<string | undefined> {
-    if (!STREAK_MILESTONES.includes(streak)) {
+    if (streak < 1) {
       return undefined;
     }
     const frames = await this.framesRepo.list();

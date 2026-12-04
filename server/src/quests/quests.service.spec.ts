@@ -216,7 +216,25 @@ describe('QuestsService', () => {
       expect(framesService.unlockForUser).toHaveBeenCalledWith('me', 'f7');
     });
 
-    it('streak not a milestone (5) -> no milestone frame', async () => {
+    it('custom admin threshold (5) -> unlocks the 5-day frame', async () => {
+      framesRepo.list.mockResolvedValue([
+        {
+          frameId: 'f5',
+          frameName: 'Moc 5',
+          unlockType: 'STREAK_MILESTONE',
+          unlockValue: 5,
+          milestone: 5,
+          createdAt: '',
+        },
+      ]);
+      repo.completeUserQuest.mockResolvedValue(false);
+
+      await service.registerMomentPosted('me', 5);
+
+      expect(framesService.unlockForUser).toHaveBeenCalledWith('me', 'f5');
+    });
+
+    it('streak matches no frame threshold (5) -> no streak frame', async () => {
       framesRepo.list.mockResolvedValue([
         {
           frameId: 'f7',

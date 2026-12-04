@@ -116,6 +116,24 @@ describe('MomentsService', () => {
       });
     });
 
+    it('custom threshold 5 + unlocks frame -> milestone 5 (confetti)', async () => {
+      repo.create.mockResolvedValue({ momentId: 'm1', userId: 'me' } as never);
+      usersService.registerActivityForStreakDetailed.mockResolvedValue({
+        personalStreak: 5,
+        increased: true,
+      });
+      questsService.registerMomentPosted.mockResolvedValue('frame_streak_5');
+
+      const result = await service.create(me, dto);
+
+      expect(result.streak).toEqual({
+        personalStreak: 5,
+        increased: true,
+        milestone: 5,
+        unlockedFrameId: 'frame_streak_5',
+      });
+    });
+
     it('second post of the day -> increased false, no milestone even with streak = 7', async () => {
       repo.create.mockResolvedValue({ momentId: 'm1', userId: 'me' } as never);
       usersService.registerActivityForStreakDetailed.mockResolvedValue({

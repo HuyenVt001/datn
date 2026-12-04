@@ -184,6 +184,8 @@ admin/
 
 ## 6. Changelog thiết kế (mới → cũ, mỗi đợt 1-3 dòng)
 
+- **2026-12-04 — Khung streak: nhập số ngày tuỳ ý**. `FramesPage` form Add/Edit frame: điều kiện `STREAK_MILESTONE` đổi từ Select 3/7/14/30 sang `InputNumber` 1..365 (bỏ `MILESTONE_OPTIONS`), sửa hint. Server nới validate tương ứng (`server/GUIDE.md` changelog 2026-12-04).
+
 - **2026-12-01 — Lịch sử nạp: nút Reconcile đối soát với PayOS**. `TopupHistoryPage` thêm cột hành động: đơn chưa `PAID` và không phải giả lập có nút **Reconcile** (bọc `Popconfirm` — có thể cộng Astrite thật) gọi `reconcileTopupOrder` → `POST /topup/orders/:orderCode/reconcile` (route server mới cùng ngày); kết quả hiện bằng `message` theo `outcome` (`CREDITED` = đã bù Astrite cho user, `AMOUNT_MISMATCH` = lỗi đỏ, xem dashboard PayOS) rồi invalidate `['topup-orders']`. Type mới `ReconcileTopupOutcome`/`ReconcileTopupResult`, `AdminAction` + nhãn `LogsPage` thêm `TOPUP_ORDER_RECONCILE`. Sửa comment `TopupFilter.date` (ngày VN, không phải UTC). ⚠️ Deploy **server trước** (route mới), admin sau.
 
 - **2026-11-30 — Thống nhất xác thực với app (Firebase ID token)**: bỏ bước đổi JWT. `client.ts` gắn `await currentUser.getIdToken()` (SDK tự làm mới), 401/403 → `signOut` + `/login`; `auth.api.ts` `adminLogin` → `fetchAdminMe()` (`GET /auth/admin/me`); `AuthContext` lấy phiên từ `onAuthStateChanged` (spinner lúc khôi phục, cờ `loggingIn` để không vào dashboard trước khi server xác nhận quyền), bỏ `localStorage` + `uidFromToken`, dọn 3 key `snapget_admin_*` cũ; `token` → `isAuthenticated` (`RequireAuth`, `LoginPage`); type `AdminLoginResult` → `AdminMe`. Cần server bản 2026-11-30 (deploy server trước). Báo cáo: `docs/bao-cao/thong-nhat-xac-thuc-admin.md`.

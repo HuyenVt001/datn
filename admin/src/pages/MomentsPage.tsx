@@ -115,7 +115,7 @@ export function MomentsPage() {
                     <Popconfirm
                       key="delete"
                       title="Delete this post?"
-                      description="The post + its views/reactions will be permanently deleted (logged)."
+                      description="The post + its views/reactions will be permanently deleted."
                       okText="Delete"
                       cancelText="Cancel"
                       okButtonProps={{ danger: true }}

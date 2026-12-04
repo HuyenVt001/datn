@@ -102,8 +102,11 @@ export class MomentsService {
       ? {
           personalStreak,
           increased: streakIncreased,
+          // Moc chuan 3/7/14/30 HOAC vua mo khung streak tuy chinh cua admin -> app bat confetti
           milestone:
-            streakIncreased && STREAK_MILESTONES.includes(personalStreak) ? personalStreak : null,
+            streakIncreased && (STREAK_MILESTONES.includes(personalStreak) || unlockedFrameId)
+              ? personalStreak
+              : null,
           unlockedFrameId: (streakIncreased && unlockedFrameId) || null,
         }
       : undefined;
