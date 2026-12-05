@@ -541,8 +541,6 @@ export function ShopItemsPage() {
         destroyOnClose
       >
         <Typography.Paragraph type="secondary">
-          Unlocks directly on the account (demo / compensation). Gifting to someone who already owns
-          it changes nothing. No Astrite is debited and no purchase history is written.
         </Typography.Paragraph>
         <Select
           showSearch
