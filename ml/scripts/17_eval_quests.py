@@ -1,10 +1,10 @@
 """
-17 — Danh gia THEO QUEST (7 quest gop nhom, user chot 2026-11-27) + chon nguong cho model phu person.
+17 — Danh gia THEO QUEST (6 quest gop nhom: 5 quest vat the + person — bo book 2026-11-28) + chon nguong cho model phu person.
 
     python scripts/17_eval_quests.py --eval artifacts/eval/y2-s --quest-test /content/quest_test \
         --person-weights yolo11n.pt --out artifacts/quest_eval
 
-1. 6 quest cua model chinh y2 (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle, book):
+1. 5 quest vat the cua model chinh y2 (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle):
    dung LAI scores_<split>.npz + thresholds.json ma 14_eval_yolo.py da luu — KHONG chay lai model.
    Diem quest = max_c(score_c / thr_c) tren cac lop trong nhom -> pass khi >= 1 (snapget12.metrics.group_scores)
    = dung quyet dinh cua ai-service. Anh duong = anh co BAT KY lop nao trong nhom.
@@ -14,10 +14,10 @@
        quest_test/other/   < 2 nguoi (selfie 1 minh, anh 1 nguoi, anh khong nguoi)
    Chia calib 40% / test 60% (seed co dinh, stratify theo thu muc) -> nguong chon tren calib
    (precision >= --min-precision, toi da recall — cung quy tac 14) -> person/thresholds.json cho 16 --task person.
---cv K (2026-12-05): kiem dinh cheo K-fold — 6 quest y2 dung scores_real_cv.npz cua `14 --cv K` (toan bo anh that,
+--cv K (2026-12-05): kiem dinh cheo K-fold — 5 quest vat the dung scores_real_cv.npz cua `14 --cv K` (toan bo anh that,
    moi anh cham bang nguong cua cac fold khac); quest person chia K fold tren TOAN BO quest_test, nguong deploy
    (person/thresholds.json) chon tren toan bo anh.
-Ra: <out>/quest_metrics.json, quest_metrics.md (bang 7 quest cho bao cao), person/thresholds.json.
+Ra: <out>/quest_metrics.json, quest_metrics.md (bang 6 quest cho bao cao), person/thresholds.json.
 """
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ def num(v) -> str:
 
 def to_markdown(y1: dict | None, person: dict | None) -> str:
     lines = [
-        "# Đánh giá theo quest (7 quest gộp nhóm)",
+        "# Đánh giá theo quest (5 quest vật thể + quest person)",
         "",
         "Quest pass khi **bất kỳ** lớp nào trong nhóm vượt ngưỡng riêng của lớp đó (ngưỡng chọn trên `real_calib`; "
         "tập `real_cv` = kiểm định chéo k-fold trên toàn bộ ảnh thật, mỗi ảnh chấm bằng ngưỡng chọn trên các fold khác). "

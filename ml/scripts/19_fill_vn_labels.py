@@ -1,7 +1,7 @@
 """
 19 — Bu box BI THIEU trong nhan anh VN (train/val) bang model thay YOLO11x COCO — thi nghiem y3 (2026-12-05).
 
-    python scripts/19_fill_vn_labels.py --root /content/yolo --teacher yolo11x.pt --conf 0.5
+    python scripts/19_fill_vn_labels.py --root /content/yolo --teacher yolo11x.pt --conf 0.5 [--skip-classes chair book]
 
 Van de: anh VN thuong chi gan box cho VAT CHINH (anh "cup" co ghe, chai ma khong co box). YOLO coi vung
 khong co box la NEN -> model hoc "ghe/chai = nen" -> recall chair/bottle/book tut. Script nay CHI THEM box:
@@ -9,6 +9,9 @@ khong co box la NEN -> model hoc "ghe/chai = nen" -> recall chair/bottle/book tu
   - box chong (IoU >= --iou) voi box da co (bat ke lop) hay box vua them -> bo: nhan nguoi gan luon thang;
   - anh am / am kho (ten co 'neg') KHONG dong vao — co tinh khong co vat the;
   - CHI vn/labels/{train,val}. Tap test (real_calib / real_test) KHONG BAO GIO bi sua -> so lieu cong bang.
+--skip-classes (y3-fill2, 2026-12-06): KHONG bu box cho cac lop nay. Lan y3-fill bu ca 9 lop: bottle / motorcycle /
+umbrella tang nhung chair (F1 CV 0.77 -> 0.40) va book tut manh — "ghe"/"sach" theo chuan COCO cua YOLO11x (ghe xa,
+bi che, gay sach tren ke) khac cach nhom gan nhan -> bo 2 lop nay khi bu.
 Model chay that van la YOLO11s; YOLO11x chi dung offline de gan nhan (mien phi, ~5 phut tren T4).
 
 Chay sau 11_merge_external.py (11 ghi lai vn/ moi lan -> chay lai 11 thi chay lai 19). Lan dau sao luu nhan
@@ -45,17 +48,23 @@ def main() -> None:
     ap.add_argument("--imgsz", type=int, default=960)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--splits", nargs="+", default=["train", "val"], choices=["train", "val"])
+    ap.add_argument("--skip-classes", nargs="*", default=[], help="lop KHONG bu box, vd chair book")
     args = ap.parse_args()
 
     from ultralytics import YOLO
 
     root = Path(args.root)
+    bad = set(args.skip_classes) - set(CLASSES)
+    if bad:
+        raise SystemExit(f"!! --skip-classes co lop la {sorted(bad)} (hop le: {CLASSES})")
+    skip = {CLASSES.index(c) for c in args.skip_classes}
     teacher = YOLO(args.teacher)
     if len(teacher.model.names) != 80:
         raise SystemExit(f"!! {args.teacher} khong phai model 80 lop COCO")
     coco2ours = {cid: i for i, cid in enumerate(COCO80_IDS)}
 
-    report: dict = {"teacher": args.teacher, "conf": args.conf, "iou": args.iou, "splits": {}}
+    report: dict = {"teacher": args.teacher, "conf": args.conf, "iou": args.iou, "skipClasses": args.skip_classes,
+                    "splits": {}}
     for split in args.splits:
         lab_dir, orig_dir = root / "vn" / "labels" / split, root / "vn" / "labels_orig" / split
         imgs = list_images(root / "vn" / "images" / split)
@@ -73,7 +82,8 @@ def main() -> None:
                                       classes=COCO80_IDS, verbose=False)
             for p, r in zip(chunk, results):
                 preds = [(coco2ours[int(c)], *map(float, xywh), float(s))
-                         for c, xywh, s in zip(r.boxes.cls.tolist(), r.boxes.xywhn.tolist(), r.boxes.conf.tolist())]
+                         for c, xywh, s in zip(r.boxes.cls.tolist(), r.boxes.xywhn.tolist(), r.boxes.conf.tolist())
+                         if coco2ours[int(c)] not in skip]
                 existing = read_yolo_labels(orig_dir / f"{p.stem}.txt")
                 boxes, added = fill_missing_boxes(existing, preds, args.conf, args.iou)
                 write_yolo_labels(lab_dir / f"{p.stem}.txt", boxes)
