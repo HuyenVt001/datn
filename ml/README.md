@@ -15,6 +15,8 @@
 
 **y2** (2026-11-27): cùng kiến trúc và pipeline với y1 nhưng train lại **chỉ 9 lớp** của 6 quest — cup, bottle, book, chair, laptop, keyboard, umbrella, bicycle, motorcycle (bỏ potted plant, backpack, clock). Mỗi lớp vẫn gán nhãn riêng; các lớp chỉ gộp nhóm lúc chấm quest. Dữ liệu VN được lọc còn 9 lớp + bổ sung ảnh bằng `18_prepare_vn_data.py` (`snapget_vn_data.ipynb`).
 
+**y3** (thử nghiệm 2026-12-05, notebook `snapget_yolo_improve.ipynb`): vẫn YOLO11s 9 lớp, cùng định dạng ONNX. Chốt hướng **y3-fill**: bù box thiếu ảnh VN bằng YOLO11x (`19`) + đóng băng backbone (`13 --freeze 10`, lr0 2e-4, 30 epoch). Báo cáo `real_test` + kiểm định chéo 5-fold `real_cv` (`14 --cv 5`, `17 --cv 5`). `20_wise_ft.py` giữ lại làm tuỳ chọn. `14` giờ ghi thêm dòng `real_calib` và GỘP vào `ablation.json`.
+
 ## Cấu trúc
 
 ```
@@ -40,6 +42,8 @@ ml/
 │   │                             --task person: model phụ YOLO11n COCO (lớp person, "imageScore": "nth:2") → HF person/
 │   ├─ 17_eval_quests.py          đánh giá THEO QUEST (7 quest gộp, dùng lại scores của 14) + chọn ngưỡng quest person trên quest_test/
 │   ├─ 18_prepare_vn_data.py      lọc tập VN còn 9 lớp + gán nhãn tự động ảnh bổ sung (bosung.zip) + gộp vào vn.zip
+│   ├─ 19_fill_vn_labels.py       y3: bù box THIẾU trong nhãn VN train/val bằng YOLO11x (chỉ thêm, không sửa test)
+│   ├─ 20_wise_ft.py              y3: WiSE-FT — nội suy trọng số YOLO11s COCO ↔ bản fine-tune (không train)
 │   └─ 01–08_*.py                 pipeline v0 (giữ làm baseline/ablation)
 ├─ notebooks/                    (sinh từ notebooks/build/*.py — sửa file build, đừng sửa tay .ipynb)
 │   ├─ snapget_yolo_train.ipynb   ← **y1 — Google Colab** (chạy 10→16, ô resume; tự dùng `snapget_vn_supplement.zip`)

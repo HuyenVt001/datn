@@ -125,7 +125,7 @@ export const AI_MODEL_CLASSES = [
 ] as const;
 /** Lop cua MODEL PHU tren AI service (ngoai cac lop cua model chinh) — `person`: diem = nguoi thu 2 sau NMS (>= 2 nguoi). */
 export const AI_EXTRA_CLASSES = ['person'] as const;
-export const AI_QUEST_AVOID_RECENT = 3; // Khong lap quest cua 3 ngay gan nhat (6 quest -> moi quest ~5 lan/thang)
+export const AI_QUEST_AVOID_RECENT = 3; // Khong lap quest cua 3 ngay gan nhat (6 quest -> moi quest ~5 lan/thang; moi quest 1 cau co dinh)
 export const AI_QUEST_CONTENT_MAX = 80; // content quest AI toi da (ky tu) — LLM tra dai hon thi dung fallback
 export const AI_VERIFY_TIMEOUT_MS = 3000; // AI service verify qua 3s -> SKIPPED, khong giu chan response dang bai
 export const AI_GENERATE_TIMEOUT_MS = 90_000; // LLM CPU sinh cham — cron goi offline nen cho duoc lau

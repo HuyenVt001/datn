@@ -13,21 +13,17 @@ import { AI_QUEST_TEMPLATES, pickFallbackQuest, seededIndex } from './ai-quest-t
  * de them cau ve sau khong lam vo rang buoc phia server/app.
  */
 describe('AI_QUEST_TEMPLATES', () => {
-  it('each quest has >= 6 sentences, 48 total, no duplicates within a quest', () => {
-    let total = 0;
+  it('each quest has exactly 1 direct sentence (YOLO cannot check extra context)', () => {
     for (const cls of AI_QUEST_CLASSES) {
-      const list = AI_QUEST_TEMPLATES[cls];
-      expect(list.length).toBeGreaterThanOrEqual(6);
-      expect(new Set(list).size).toBe(list.length);
-      total += list.length;
+      expect(AI_QUEST_TEMPLATES[cls]).toHaveLength(1);
     }
-    expect(total).toBe(48);
+    expect(AI_QUEST_TEMPLATES.bicycle).toEqual(['Take a photo of a bicycle or motorbike']);
   });
 
-  it('every sentence starts with "Take/Snap a photo/selfie", <= AI_QUEST_CONTENT_MAX characters, no extra whitespace', () => {
+  it('every sentence starts with "Take/Snap a photo", <= AI_QUEST_CONTENT_MAX characters, no extra whitespace', () => {
     for (const cls of AI_QUEST_CLASSES) {
       for (const content of AI_QUEST_TEMPLATES[cls]) {
-        expect(content).toMatch(/^(Take|Snap) a (group )?(photo|selfie) /);
+        expect(content).toMatch(/^(Take|Snap) a photo /);
         expect(content.length).toBeLessThanOrEqual(AI_QUEST_CONTENT_MAX);
         expect(content.trim()).toBe(content);
       }

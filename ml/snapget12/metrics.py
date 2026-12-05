@@ -226,3 +226,59 @@ def group_scores(y_true: np.ndarray, y_score: np.ndarray, thresholds: dict[str, 
         ys.append(y_true[:, cols].max(axis=1))
         ss.append((y_score[:, cols] / thr).max(axis=1))
     return np.stack(ys, axis=1).astype(int), np.stack(ss, axis=1)
+
+
+def cv_folds(y_true: np.ndarray, k: int, seed: int = 42) -> np.ndarray:
+    """
+    Gan fold 0..k-1 cho tung anh, phan tang theo lop HIEM nhat anh co (anh khong co lop nao = 1 tang rieng)
+    -> moi fold co du anh duong cua moi lop. Co dinh theo seed.
+    """
+    freq = y_true.sum(axis=0)
+    order = np.argsort(freq, kind="stable")  # lop hiem truoc
+    key = np.full(len(y_true), -1)
+    for j in order[::-1]:  # ghi de dan -> cuoi cung giu lop HIEM nhat
+        key[y_true[:, j] == 1] = j
+    rng = np.random.default_rng(seed)
+    fold = np.empty(len(y_true), dtype=int)
+    start = 0
+    for kv in np.unique(key):
+        idx = rng.permutation(np.flatnonzero(key == kv))
+        fold[idx] = (np.arange(len(idx)) + start) % k
+        start += len(idx)  # lech diem bat dau giua cac tang -> fold can bang so anh
+    return fold
+
+
+def cv_evaluate(y_true: np.ndarray, y_score: np.ndarray, k: int = 5, min_precision: float = MIN_PRECISION_REAL,
+                seed: int = 42, classes: list[str] | None = None) -> tuple[dict, np.ndarray]:
+    """
+    Kiem dinh cheo k-fold tren TOAN BO anh that (2026-12-05): moi fold duoc cham bang nguong chon tren k-1
+    fold CON LAI (cung quy tac choose_thresholds) -> khong anh nao duoc cham bang nguong hoc tu chinh no.
+    Diem out-of-fold chuan hoa s / thr_fold -> quyet dinh = (>= 1.0) => dung lai evaluate / group_scores
+    voi nguong 1.0 moi lop.
+      - P / R / F1 / tu choi sai: gop moi fold (pooled) tren diem chuan hoa.
+      - AP / mAP: tren diem THO (khong phu thuoc nguong -> khong can chia fold).
+      - foldMacroF1 + macroF1Std: macro-F1 tung fold (do on dinh).
+    Tra (bao cao, diem chuan hoa out-of-fold (N, C)).
+    """
+    classes = classes or CLASSES
+    fold = cv_folds(y_true, k, seed)
+    s_norm = np.zeros_like(y_score, dtype=np.float64)
+    fold_f1, fold_thr = [], []
+    for f in range(k):
+        tr, te = fold != f, fold == f
+        thr = choose_thresholds(y_true[tr], y_score[tr], min_precision, classes)
+        t = np.array([max(thr[c], 1e-6) for c in classes], dtype=np.float64)
+        s_norm[te] = y_score[te] / t
+        fold_thr.append(thr)
+        fold_f1.append(evaluate(y_true[te], y_score[te], thr, classes)["macroF1"])
+    rep = evaluate(y_true, s_norm, {c: 1.0 for c in classes}, classes)
+    raw = evaluate(y_true, y_score, {c: 0.5 for c in classes}, classes)
+    rep["mAP"] = raw["mAP"]
+    for c in classes:
+        rep["perClass"][c]["ap"] = raw["perClass"][c]["ap"]
+        rep["perClass"][c]["threshold"] = round(float(np.median([ft[c] for ft in fold_thr])), 4)  # trung vi cac fold
+    valid = [v for v in fold_f1 if v is not None]
+    rep.update({"cvFolds": k, "seed": seed, "minPrecision": min_precision, "foldMacroF1": fold_f1,
+                "macroF1Std": round(float(np.std(valid)), 4) if valid else None,
+                "foldSizes": [int((fold == f).sum()) for f in range(k)]})
+    return rep, s_norm

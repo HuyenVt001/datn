@@ -39,6 +39,7 @@ from snapget12 import CLASSES  # noqa: E402
 from snapget12.metrics import (  # noqa: E402
     MIN_PRECISION_REAL,
     choose_thresholds,
+    cv_evaluate,
     evaluate,
     image_confusion,
     plot_pr_curves,
@@ -237,6 +238,9 @@ def main() -> None:
     ap.add_argument("--max-coco", type=int, default=2000, help="lay mau COCO test cho nhanh (0 = het)")
     ap.add_argument("--vn-meta", help="metadata.csv cua tap VN -> metric theo dieu kien chup")
     ap.add_argument("--no-det", action="store_true", help="bo qua Ultralytics val (chi cap anh)")
+    ap.add_argument("--cv", type=int, default=0,
+                    help="K>1: them kiem dinh cheo K-fold tren real_calib + real_test (moi anh cham bang nguong cua "
+                         "K-1 fold con lai) -> metrics_real_cv.json, dong 'real_cv' trong ablation")
     args = ap.parse_args()
 
     root, out = Path(args.root), Path(args.out)
@@ -271,6 +275,13 @@ def main() -> None:
         save_json(thr, d / "thresholds.json")
         save_json({"calibratedOn": calib_name, "n": len(calib), "minPrecision": args.min_precision}, d / "thresholds_info.json")
         print("nguong:", thr)
+        # so lieu tren CHINH tap chon nguong — dung de CHON model / alpha (WiSE-FT) ma khong nhin real_test
+        rep_cal = evaluate(y_cal, s_cal, thr)
+        save_json(rep_cal, d / f"metrics_{calib_name}.json")
+        print(f"[{calib_name}] n={rep_cal['n']} mAP(anh)={rep_cal['mAP']} macroF1={rep_cal['macroF1']} (tap chon nguong)")
+        ablation.append({"model": name, "kind": kind, "split": calib_name, "n": rep_cal["n"], "imageMAP": rep_cal["mAP"],
+                         "macroF1": rep_cal["macroF1"], "detMAP50": None, "detMAP50_95": None,
+                         "latencyP50ms": None, "latencyP95ms": None})
 
         lat = None
         if isinstance(scorer, OnnxScorer) and (splits["real_test"] or calib):
@@ -278,10 +289,13 @@ def main() -> None:
             save_json(lat, d / "latency_cpu.json")
             print(f"latency CPU (onnxruntime 1 anh): {lat}")
 
+        test_scores = None
         for split, paths in splits.items():
             if not paths:
                 continue
             s = scorer(paths)
+            if split == "real_test":
+                test_scores = s
             y = labels[split]
             rep = evaluate(y, s, thr)
             conf = image_confusion(y, s, thr)
@@ -311,7 +325,38 @@ def main() -> None:
                              "detMAP50_95": det["mAP50_95"] if det else None,
                              "latencyP50ms": lat["p50"] if lat else None, "latencyP95ms": lat["p95"] if lat else None})
 
-    save_json(ablation, out / "ablation.json")
+        if args.cv > 1:
+            if calib_name != "real_calib" or test_scores is None:
+                print("!! --cv can real_calib + real_test (tap VN) -> bo qua")
+            else:
+                y_all = np.concatenate([y_cal, labels["real_test"]])
+                s_all = np.concatenate([s_cal, test_scores])
+                rep_cv, s_norm = cv_evaluate(y_all, s_all, args.cv, args.min_precision)
+                rep_cv["imageConfusion"] = image_confusion(y_all, s_norm, {c: 1.0 for c in CLASSES})
+                save_json(rep_cv, d / "metrics_real_cv.json")
+                # Quy uoc CV: so lieu = trung binh out-of-fold; model DEPLOY dung nguong chon tren TOAN BO anh that
+                save_json(choose_thresholds(y_all, s_all, args.min_precision), d / "thresholds_real_all.json")
+                all_paths = [str(p) for p in calib + splits["real_test"]]
+                # scores = diem out-of-fold DA CHUAN HOA (s / nguong fold) -> nguong 1.0; 17 dung cho bang quest CV
+                np.savez_compressed(d / "scores_real_cv.npz", scores=s_norm, raw=s_all, labels=y_all,
+                                    paths=np.array(all_paths))
+                print(f"[real_cv {args.cv}-fold] n={rep_cv['n']} mAP(anh)={rep_cv['mAP']} macroF1={rep_cv['macroF1']}"
+                      f" ± {rep_cv['macroF1Std']} (tung fold {rep_cv['foldMacroF1']})")
+                for c in CLASSES:
+                    pc = rep_cv["perClass"][c]
+                    print(f"   {c:13s} AP={pc['ap']} F1={pc['f1']:.3f} P={pc['precision']:.3f} R={pc['recall']:.3f} "
+                          f"FRR={pc['falseRejectRate']} n={pc['support']}")
+                ablation.append({"model": name, "kind": kind, "split": "real_cv", "n": rep_cv["n"],
+                                 "imageMAP": rep_cv["mAP"], "macroF1": rep_cv["macroF1"],
+                                 "macroF1Std": rep_cv["macroF1Std"], "detMAP50": None, "detMAP50_95": None,
+                                 "latencyP50ms": None, "latencyP95ms": None})
+
+    # GOP voi ablation.json cu (thay dong cua cac model vua chay) -> danh gia tung luot van giu du bang so sanh
+    abl_path = out / "ablation.json"
+    if abl_path.exists():
+        names_now = {r["model"] for r in ablation}
+        ablation = [r for r in json.loads(abl_path.read_text(encoding="utf-8")) if r["model"] not in names_now] + ablation
+    save_json(ablation, abl_path)
     print(f"\n{'model':16s} {'split':10s} {'n':>5s} {'mAP(anh)':>9s} {'macroF1':>8s} {'detAP50':>8s} {'det50-95':>9s} {'p50ms':>6s}")
     for r in ablation:
         f = lambda v: "-" if v is None else f"{v:.3f}" if isinstance(v, float) else str(v)  # noqa: E731

@@ -14,6 +14,9 @@
        quest_test/other/   < 2 nguoi (selfie 1 minh, anh 1 nguoi, anh khong nguoi)
    Chia calib 40% / test 60% (seed co dinh, stratify theo thu muc) -> nguong chon tren calib
    (precision >= --min-precision, toi da recall — cung quy tac 14) -> person/thresholds.json cho 16 --task person.
+--cv K (2026-12-05): kiem dinh cheo K-fold — 6 quest y2 dung scores_real_cv.npz cua `14 --cv K` (toan bo anh that,
+   moi anh cham bang nguong cua cac fold khac); quest person chia K fold tren TOAN BO quest_test, nguong deploy
+   (person/thresholds.json) chon tren toan bo anh.
 Ra: <out>/quest_metrics.json, quest_metrics.md (bang 7 quest cho bao cao), person/thresholds.json.
 """
 from __future__ import annotations
@@ -27,7 +30,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np  # noqa: E402
 
 from snapget12.classes import CLASSES, EXTRA_CLASSES, QUEST_GROUPS  # noqa: E402
-from snapget12.metrics import MIN_PRECISION_REAL, choose_thresholds, evaluate, group_scores, save_json  # noqa: E402
+from snapget12.metrics import (  # noqa: E402
+    MIN_PRECISION_REAL,
+    choose_thresholds,
+    cv_evaluate,
+    evaluate,
+    group_scores,
+    save_json,
+)
 from snapget12.yolo import COCO_PERSON_ID, letterbox, list_images, load_rgb, nth_score_from_raw  # noqa: E402
 
 PERSON_MIN_COUNT = 2
@@ -56,7 +66,8 @@ def eval_y1_groups(eval_dir: Path, split: str) -> dict | None:
     if loaded is None or not thr_path.exists():
         return None
     y, s = loaded
-    thr = json.loads(thr_path.read_text(encoding="utf-8"))
+    # real_cv: diem out-of-fold da chuan hoa (s / nguong cua fold) -> nguong 1.0 moi lop
+    thr = {c: 1.0 for c in CLASSES} if split == "real_cv" else json.loads(thr_path.read_text(encoding="utf-8"))
     groups = {k: v for k, v in QUEST_GROUPS.items() if all(c in CLASSES for c in v)}
     yg, sg = group_scores(y, s, thr, groups, CLASSES)
     rep = evaluate(yg, sg, {k: 1.0 for k in groups}, list(groups))
@@ -66,7 +77,7 @@ def eval_y1_groups(eval_dir: Path, split: str) -> dict | None:
         pc = rates(rep["perClass"][k], rep["n"])
         pc.pop("threshold", None)
         pc["classes"] = members
-        pc["thresholds"] = {c: thr[c] for c in members}
+        pc["thresholds"] = "cv (theo fold)" if split == "real_cv" else {c: thr[c] for c in members}
         pc["perClassFalseReject"] = {c: single["perClass"][c]["falseRejectRate"] for c in members}
         out[k] = pc
     return {"split": split, "n": rep["n"], "quests": out}
@@ -116,11 +127,24 @@ def split_calib_test(paths: list[Path], frac: float, seed: int) -> tuple[list[Pa
     return [paths[i] for i in sorted(idx[:k])], [paths[i] for i in sorted(idx[k:])]
 
 
-def eval_person(quest_test: Path, weights: str, min_precision: float, calib_frac: float, seed: int) -> dict | None:
+def eval_person(quest_test: Path, weights: str, min_precision: float, calib_frac: float, seed: int,
+                cv: int = 0) -> dict | None:
     pos, neg = list_images(quest_test / "person"), list_images(quest_test / "other")
     if not pos or not neg:
         print(f"!! {quest_test} thieu person/ hoac other/ -> bo qua quest person")
         return None
+    if cv > 1:
+        scorer = PersonScorer(weights)
+        y = np.array([1] * len(pos) + [0] * len(neg))[:, None]
+        s = scorer(pos + neg)[:, None]
+        rep, _ = cv_evaluate(y, s, cv, min_precision, seed, ["person"])
+        thr = choose_thresholds(y, s, min_precision, ["person"])  # nguong deploy: toan bo anh
+        q = rates(rep["perClass"]["person"], rep["n"])
+        q.pop("threshold", None)
+        q.update({"classes": ["person"], "thresholds": thr, "minCount": PERSON_MIN_COUNT, "nmsIou": PERSON_NMS_IOU,
+                  "cvFolds": cv, "foldF1": rep["foldMacroF1"], "f1Std": rep["macroF1Std"],
+                  "pos": len(pos), "neg": len(neg), "weights": Path(weights).name})
+        return {"split": f"quest_test ({cv}-fold CV)", "n": rep["n"], "thresholds": thr, "quest": q}
     pc, pt = split_calib_test(pos, calib_frac, seed)
     nc, nt = split_calib_test(neg, calib_frac, seed)
     scorer = PersonScorer(weights)
@@ -150,7 +174,8 @@ def to_markdown(y1: dict | None, person: dict | None) -> str:
     lines = [
         "# Đánh giá theo quest (7 quest gộp nhóm)",
         "",
-        "Quest pass khi **bất kỳ** lớp nào trong nhóm vượt ngưỡng riêng của lớp đó (ngưỡng chọn trên `real_calib`). "
+        "Quest pass khi **bất kỳ** lớp nào trong nhóm vượt ngưỡng riêng của lớp đó (ngưỡng chọn trên `real_calib`; "
+        "tập `real_cv` = kiểm định chéo k-fold trên toàn bộ ảnh thật, mỗi ảnh chấm bằng ngưỡng chọn trên các fold khác). "
         "Quest `person` = có ≥ 2 người (model phụ YOLO11n COCO gốc, ngưỡng chọn trên phần calib của `quest_test`).",
         "",
         "| Quest | Lớp chấp nhận | Tập | Ảnh dương / tổng | AP | F1 | P | R | Từ chối sai | Từ chối sai trước gộp | Nhận nhầm |",
@@ -184,13 +209,17 @@ def main() -> None:
     ap.add_argument("--min-precision", type=float, default=MIN_PRECISION_REAL)
     ap.add_argument("--calib-frac", type=float, default=0.4)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--cv", type=int, default=0, help="K>1: kiem dinh cheo (can 14 --cv K truoc) — xem docstring")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     assert set(EXTRA_CLASSES) == {c for g in QUEST_GROUPS.values() for c in g if c not in CLASSES}
     eval_dir, out = Path(args.eval), Path(args.out)
-    split = args.split or ("real_test" if (eval_dir / "scores_real_test.npz").exists() else "coco_test")
-    if split != "real_test":
+    split = args.split or ("real_cv" if args.cv > 1 else
+                           "real_test" if (eval_dir / "scores_real_test.npz").exists() else "coco_test")
+    if split == "real_cv" and not (eval_dir / "scores_real_cv.npz").exists():
+        raise SystemExit(f"!! thieu {eval_dir}/scores_real_cv.npz -> chay 14_eval_yolo.py --cv {args.cv or 5} truoc")
+    if split not in ("real_test", "real_cv"):
         print(f"!! chua co scores_real_test.npz -> danh gia tam tren {split}")
     y1 = eval_y1_groups(eval_dir, split)
     if y1 is None:
@@ -198,7 +227,8 @@ def main() -> None:
 
     person = None
     if args.quest_test:
-        person = eval_person(Path(args.quest_test), args.person_weights, args.min_precision, args.calib_frac, args.seed)
+        person = eval_person(Path(args.quest_test), args.person_weights, args.min_precision, args.calib_frac, args.seed,
+                             args.cv)
         if person:
             save_json(person["thresholds"], out / "person" / "thresholds.json")
 

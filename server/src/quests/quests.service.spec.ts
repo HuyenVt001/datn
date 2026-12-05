@@ -275,7 +275,7 @@ describe('QuestsService', () => {
       expect(result.quests).toHaveLength(3);
       const q = result.quests.find((x) => x.type === 'AI_CHALLENGE');
       expect(q?.targetClass).toBeDefined();
-      expect(q?.content.startsWith('Take a photo of')).toBe(true);
+      expect(q?.content).toMatch(/^(Take|Snap) a photo /); // person = "Snap a photo..."
       expect(q?.completed).toBe(false);
     });
 

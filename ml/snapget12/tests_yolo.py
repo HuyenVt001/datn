@@ -170,3 +170,29 @@ def test_group_scores_any_member_passes():
     assert yg.tolist() == [[1, 0], [1, 0], [0, 1], [0, 0]]
     assert (sg[:, 0] >= 1).tolist() == [True, True, False, False]  # cup 0.3/0.2, bottle 0.8/0.7; 0.5/0.7 < 1
     assert (sg[:, 1] >= 1).tolist() == [False, False, True, False]
+
+
+def test_fill_missing_boxes_keeps_human_labels_and_skips_overlaps():
+    from snapget12.yolo import fill_missing_boxes
+
+    existing = [(4, 0.5, 0.5, 0.2, 0.2)]  # chair nguoi gan
+    preds = [
+        (6, 0.5, 0.5, 0.2, 0.2, 0.9),    # chong box da co (khac lop) -> bo, nguoi gan da quyet
+        (7, 0.1, 0.1, 0.1, 0.1, 0.8),    # cup bi thieu -> them
+        (7, 0.11, 0.1, 0.1, 0.1, 0.7),   # trung box vua them -> bo
+        (8, 0.9, 0.9, 0.1, 0.1, 0.3),    # conf thap -> bo
+    ]
+    out, added = fill_missing_boxes(existing, preds, conf_thr=0.5, iou_thr=0.5)
+    assert added == 1 and out[0] == existing[0] and out[1][0] == 7 and len(out) == 2
+
+
+def test_interpolate_state_alpha_endpoints_and_shape_check():
+    from snapget12.yolo import interpolate_state
+
+    base = {"w": np.zeros((2, 2), np.float32), "n": np.array(3)}
+    ft = {"w": np.ones((2, 2), np.float32), "n": np.array(7)}
+    assert np.allclose(interpolate_state(base, ft, 0.0)["w"], 0) and np.allclose(interpolate_state(base, ft, 1.0)["w"], 1)
+    mid = interpolate_state(base, ft, 0.3)
+    assert np.allclose(mid["w"], 0.3) and int(mid["n"]) == 7  # so nguyen lay cua ft
+    with pytest.raises(ValueError):
+        interpolate_state(base, {"w": np.ones((3, 2), np.float32), "n": np.array(1)}, 0.5)

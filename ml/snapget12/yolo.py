@@ -351,3 +351,53 @@ def slice_coco_head(yolo, ids: list[int] | None = None, names: list[str] | None 
     if isinstance(getattr(dm, "yaml", None), dict):
         dm.yaml["nc"] = len(ids)
     return yolo
+
+
+def box_iou_xywh(a, b) -> float:
+    """IoU 2 box YOLO chuan hoa (cx, cy, w, h)."""
+    ax1, ay1, ax2, ay2 = a[0] - a[2] / 2, a[1] - a[3] / 2, a[0] + a[2] / 2, a[1] + a[3] / 2
+    bx1, by1, bx2, by2 = b[0] - b[2] / 2, b[1] - b[3] / 2, b[0] + b[2] / 2, b[1] + b[3] / 2
+    iw, ih = max(0.0, min(ax2, bx2) - max(ax1, bx1)), max(0.0, min(ay2, by2) - max(ay1, by1))
+    inter = iw * ih
+    union = a[2] * a[3] + b[2] * b[3] - inter
+    return inter / union if union > 0 else 0.0
+
+
+def fill_missing_boxes(existing, preds, conf_thr: float = 0.5, iou_thr: float = 0.5):
+    """
+    Bu box BI THIEU trong nhan nguoi gan (19_fill_vn_labels.py — 2026-12-05).
+    existing = [(cls, cx, cy, w, h)] nhan goc — GIU NGUYEN, khong xoa/sua.
+    preds    = [(cls, cx, cy, w, h, conf)] cua model thay (teacher).
+    Them pred khi conf >= conf_thr VA khong chong (IoU >= iou_thr) voi box nao da co (bat ke lop — nguoi
+    gan da quyet dinh vat do) hay box vua them. Tra (nhan moi, so box them).
+    """
+    out = [tuple(b[:5]) for b in existing]
+    added = 0
+    for p in sorted(preds, key=lambda r: -r[5]):
+        if p[5] < conf_thr:
+            continue
+        if any(box_iou_xywh(p[1:5], b[1:5]) >= iou_thr for b in out):
+            continue
+        out.append((int(p[0]), *(float(v) for v in p[1:5])))
+        added += 1
+    return out, added
+
+
+def interpolate_state(sd_base: dict, sd_ft: dict, alpha: float) -> dict:
+    """
+    WiSE-FT (Wortsman et al., 2022 — noi suy trong so): theta = (1 - alpha) * base + alpha * ft.
+    base = YOLO11 COCO da cat head (chua fine-tune), ft = ban fine-tune; CUNG kien truc (KeepHeadTrainer giu
+    nguyen head da cat) -> model ra van la YOLO11s 9 lop, ONNX/ai-service khong doi. Tensor so nguyen
+    (num_batches_tracked) lay cua ft. Khac key/shape -> ValueError.
+    """
+    if set(sd_base) != set(sd_ft):
+        raise ValueError(f"khac key: {sorted(set(sd_base) ^ set(sd_ft))[:5]}")
+    out = {}
+    for k, v in sd_ft.items():
+        b = sd_base[k]
+        if tuple(b.shape) != tuple(v.shape):
+            raise ValueError(f"khac shape {k}: {tuple(b.shape)} vs {tuple(v.shape)}")
+        is_float = getattr(v, "is_floating_point", None)
+        floating = is_float() if callable(is_float) else np.issubdtype(np.asarray(v).dtype, np.floating)
+        out[k] = (1 - alpha) * b + alpha * v if floating else v
+    return out
