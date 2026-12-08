@@ -59,9 +59,8 @@ for d in [WORK, f'{WORK}/data', f'{WORK}/artifacts', YOLO, EXT]:
 !rm -rf datn && git clone --depth 1 https://github.com/HuyenVt001/datn.git datn
 %cd /content/datn/ml
 !pip install -q -r requirements.txt
-# Colab cài sẵn fastapi nhưng starlette lệch phiên bản (pip báo 'dependency conflicts') -> nâng fastapi để pip kéo
-# starlette khớp; fastapi chỉ dùng ở ô 5b (21 chạy code /verify của ai-service)
-!pip install -q -U fastapi httpx pillow-heif
+# pip có thể báo 'dependency conflicts' fastapi <-> starlette: fiftyone (chỉ dùng ở ô 1, script 10) cần starlette cũ,
+# fastapi (chỉ dùng ở ô 5b) cần bản mới -> bỏ qua cảnh báo; ô 5b mới nâng fastapi/starlette
 !nvidia-smi --query-gpu=name,memory.total --format=csv
 import sys
 sys.path.insert(0, '/content/datn/ml')
@@ -211,6 +210,9 @@ app_test/
 """)
 code("""
 # Ảnh để thẳng trên Drive (snapget-ml/data/app_test/), chép sang đĩa Colab cho đọc nhanh — không sửa thư mục gốc
+# Nâng fastapi + starlette cho 21 (code /verify của ai-service). pip sẽ báo fiftyone cần starlette cũ — bỏ qua,
+# fiftyone chỉ dùng ở ô 1 (tạo COCO) đã chạy xong
+!pip install -q -U fastapi httpx pillow-heif
 SRC = f'{WORK}/data/app_test'
 assert os.path.isdir(SRC), f'Chưa có thư mục {SRC}'
 !rm -rf /content/app_test && cp -r "{SRC}" /content/app_test
