@@ -59,10 +59,10 @@ from snapget12.yolo import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-KEEP = [c for c in CLASSES12 if c in CLASSES]         # lop model hoc (10 lop tu 2026-12-08), giu thu tu cu
+KEEP = [c for c in CLASSES12 if c in CLASSES]         # lop model hoc (tu 2026-12-08: bo book, them clock), giu thu tu cu
 DROPPED = list(DROPPED_CLASSES)                      # potted plant, backpack
 GROUP_OF = {m: k for k, g in QUEST_GROUPS.items() for m in g if m in KEEP}
-GROUP_OF.update({c: c for c in KEEP if c not in GROUP_OF})  # lop model hoc nhung khong ra de (book) -> nhom rieng
+GROUP_OF.update({c: c for c in KEEP if c not in GROUP_OF})  # lop model hoc nhung khong ra de -> nhom rieng
 GROUPS = list(dict.fromkeys(GROUP_OF.values()))      # 6 quest cua y1
 NEG_TOKENS = ("neg", "hardneg")
 NAMES_FILES = ("data.yaml", "data.yml", "classes.txt", "obj.names", "_darknet.labels")

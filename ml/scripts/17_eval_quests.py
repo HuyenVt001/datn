@@ -1,12 +1,12 @@
 """
-17 — Danh gia THEO QUEST (quest gop nhom QUEST_GROUPS: quest vat the + person — bo book 2026-11-28, them clock 2026-12-08)
+17 — Danh gia THEO QUEST (quest gop nhom QUEST_GROUPS: quest vat the + person — bo quest book 2026-11-28; model bo book + them clock 2026-12-08)
      + chon nguong cho model phu person.
 
     python scripts/17_eval_quests.py --eval artifacts/eval/y2-s --quest-test /content/quest_test \
         --person-weights yolo11n.pt --out artifacts/quest_eval
 
-1. Quest vat the cua model chinh (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle; + clock neu file diem
-   co cot clock — model 10 lop):
+1. Quest vat the cua model chinh (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle; + clock neu model
+   co lop clock):
    dung LAI scores_<split>.npz + thresholds.json ma 14_eval_yolo.py da luu — KHONG chay lai model.
    Diem quest = max_c(score_c / thr_c) tren cac lop trong nhom -> pass khi >= 1 (snapget12.metrics.group_scores)
    = dung quyet dinh cua ai-service. Anh duong = anh co BAT KY lop nao trong nhom.
@@ -68,10 +68,14 @@ def eval_y1_groups(eval_dir: Path, split: str) -> dict | None:
     if loaded is None or not thr_path.exists():
         return None
     y, s = loaded
-    # clock them CUOI CLASSES (2026-12-08) -> file diem cu 9 cot (y2-s) = 9 lop dau, khong co quest clock
-    classes = CLASSES[: s.shape[1]]
+    # npz khong luu ten lop; thresholds.json (14 ghi theo thu tu lop cua model) -> dung cho ca model cu (y2-s co book,
+    # khong clock) lan model moi (bo book, them clock 2026-12-08)
+    thr_file = json.loads(thr_path.read_text(encoding="utf-8"))
+    classes = list(thr_file)
+    if len(classes) != s.shape[1]:
+        raise SystemExit(f"!! {thr_path}: {len(classes)} lop nhung scores_{split}.npz co {s.shape[1]} cot")
     # real_cv: diem out-of-fold da chuan hoa (s / nguong cua fold) -> nguong 1.0 moi lop
-    thr = {c: 1.0 for c in classes} if split == "real_cv" else json.loads(thr_path.read_text(encoding="utf-8"))
+    thr = {c: 1.0 for c in classes} if split == "real_cv" else thr_file
     groups = {k: v for k, v in QUEST_GROUPS.items() if all(c in classes for c in v)}
     yg, sg = group_scores(y, s, thr, groups, classes)
     rep = evaluate(yg, sg, {k: 1.0 for k in groups}, list(groups))

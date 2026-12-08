@@ -1,7 +1,7 @@
 import json
 import sys
 
-# Sinh snapget_yolo_finetune.ipynb — fine-tune YOLO11s 10 lop (9 lop cu + clock, 2026-12-08) tu YOLO11s COCO.
+# Sinh snapget_yolo_finetune.ipynb — fine-tune YOLO11s 9 lop (bo book, them clock, 2026-12-08) tu YOLO11s COCO.
 # Chi fine-tune (dong bang backbone, 30 epoch) — train sau (deep train) la snapget_yolo_train.ipynb, KHONG dong vao.
 # Sua notebook = sua file nay roi sinh lai.
 cells = []
@@ -19,18 +19,18 @@ def code(s):
 
 
 md("""
-# Snapget — fine-tune YOLO11s 10 lớp (thêm `clock`)
+# Snapget — fine-tune YOLO11s (bỏ `book`, thêm `clock`)
 
-Khởi tạo từ **YOLO11s COCO** (head cắt còn 10 lớp, giữ nguyên trọng số COCO của từng lớp), **chỉ fine-tune**: đóng băng backbone, 30 epoch — không train sâu như `snapget_yolo_train.ipynb`.
+Khởi tạo từ **YOLO11s COCO** (head cắt còn 9 lớp, giữ nguyên trọng số COCO của từng lớp), **chỉ fine-tune**: đóng băng backbone, 30 epoch — không train sâu như `snapget_yolo_train.ipynb`.
 
-- **10 lớp:** cup, bottle, book, chair, laptop, keyboard, umbrella, bicycle, motorcycle, **clock**. `clock` đứng cuối (chỉ số 9) nên chỉ số 9 lớp cũ không đổi; ONNX ra `(1, 14, 8400)`, ai-service đọc tên lớp từ `model_meta.json` nên không phải sửa.
-- **Bù box thiếu** (`19`): YOLO11x khoanh thêm vật thuộc 10 lớp mà ảnh VN train chưa gán (đặc biệt `clock`: ảnh gán theo 9 lớp không có box đồng hồ). Không bù `chair`, `book` (bài học lượt y3-fill). Không động vào ảnh âm và ảnh test.
-- **Kết quả để riêng** ở `artifacts/eval10/` — bộ ảnh test đã lọc lại và có thêm lớp clock nên **không so trực tiếp** với số liệu 9 lớp cũ (`artifacts/eval/`).
+- **9 lớp:** cup, bottle, chair, laptop, keyboard, umbrella, bicycle, motorcycle, **clock** — bỏ `book` (không ra quest, không train nữa), thêm `clock`. ONNX ra `(1, 13, 8400)`; ai-service đọc tên lớp từ `model_meta.json` nên không phải sửa. Box `book` trong dữ liệu bị bỏ (sách thành nền).
+- **Bù box thiếu** (`19`): YOLO11x khoanh thêm vật thuộc 9 lớp mà ảnh VN train chưa gán (đặc biệt `clock`: ảnh gán theo bộ lớp cũ không có box đồng hồ). Không bù `chair` (bài học lượt y3-fill). Không động vào ảnh âm và ảnh test.
+- **Kết quả để riêng** ở `artifacts/eval_ft/` — bộ ảnh test đã lọc lại, bộ lớp khác (bỏ book, thêm clock) nên **không so trực tiếp** với số liệu y2 cũ (`artifacts/eval/`).
 
 | Ô | Nội dung | Thời gian (T4) |
 |---|---|---|
 | 0 | Drive, code, thư viện | 2 phút |
-| 1 | Dữ liệu: COCO 10 lớp + ảnh VN → gộp bằng `11`; **kiểm tra nhãn clock** | 10–15 phút (lần đầu thêm ~1 giờ tạo COCO 10 lớp) |
+| 1 | Dữ liệu: COCO đúng bộ lớp mới + ảnh VN → gộp bằng `11`; **kiểm tra nhãn clock** | 10–15 phút (lần đầu thêm ~1 giờ tạo COCO) |
 | 2 | Bù box thiếu bằng YOLO11x (`19`) | ~5 phút |
 | 3 | Fine-tune (`13`) | ~2 giờ |
 | 4 | Đánh giá YOLO11s COCO gốc và model fine-tune (`14`, kiểm định chéo 5-fold) | ~20 phút |
@@ -48,9 +48,10 @@ drive.mount('/content/drive')
 WORK = '/content/drive/MyDrive/snapget-ml'
 YOLO = '/content/yolo'
 EXT = '/content/ext'
-EVAL = f'{WORK}/artifacts/eval10'   # kết quả 10 lớp, tách khỏi artifacts/eval (9 lớp)
-RUN = 'ft10-s'                      # tên lượt fine-tune
-SKIP = 'chair book'                 # lớp KHÔNG bù box ở ô 2
+EVAL = f'{WORK}/artifacts/eval_ft'  # kết quả bộ lớp mới, tách khỏi artifacts/eval (y2)
+RUN = 'ft-s'                        # tên lượt fine-tune
+SKIP = 'chair'                      # lớp KHÔNG bù box ở ô 2
+VN_MIN = 100                        # số ảnh VN train tối thiểu mỗi lớp (11 dừng nếu thiếu) — clock ít ảnh thì hạ, vd 30
 import os
 for d in [WORK, f'{WORK}/data', f'{WORK}/artifacts', YOLO, EXT]:
     os.makedirs(d, exist_ok=True)
@@ -58,20 +59,25 @@ for d in [WORK, f'{WORK}/data', f'{WORK}/artifacts', YOLO, EXT]:
 !rm -rf datn && git clone --depth 1 https://github.com/HuyenVt001/datn.git datn
 %cd /content/datn/ml
 !pip install -q -r requirements.txt
+# Colab cài sẵn fastapi nhưng starlette lệch phiên bản (pip báo 'dependency conflicts') -> nâng fastapi để pip kéo
+# starlette khớp; fastapi chỉ dùng ở ô 5b (21 chạy code /verify của ai-service)
+!pip install -q -U fastapi httpx pillow-heif
 !nvidia-smi --query-gpu=name,memory.total --format=csv
 import sys
 sys.path.insert(0, '/content/datn/ml')
 from snapget12 import CLASSES
 print(len(CLASSES), 'lớp:', CLASSES)
-assert CLASSES[-1] == 'clock', 'code trên GitHub chưa có lớp clock — push code mới rồi chạy lại ô 0'
+assert 'clock' in CLASSES and 'book' not in CLASSES, 'code trên GitHub chưa phải bộ lớp mới — push code rồi chạy lại ô 0'
 """)
 md("""
 ## 1. Dữ liệu
-COCO 10 lớp lưu ở `data/coco_yolo10.zip` (chưa có thì ô này tự tạo bằng `10`, ~1 giờ, chỉ lần đầu). Ảnh VN: `vn.zip` + `snapget_vn_supplement.zip`, gộp bằng `11` (cùng seed chia `real_calib` / `real_test`).
+COCO theo bộ lớp mới lưu ở `data/coco_yolo_<mã bộ lớp>.zip` — tên có mã riêng nên không lẫn với `coco_yolo9.zip` cũ (có book, không có clock). Chưa có thì ô này tự tạo bằng `10` (~1 giờ, chỉ lần đầu). Ảnh VN: `vn.zip` + `snapget_vn_supplement.zip`, gộp bằng `11` (cùng seed chia `real_calib` / `real_test`).
 """)
 code("""
 import glob, os
-ZIP = f'{WORK}/data/coco_yolo{len(CLASSES)}.zip'
+import hashlib
+ZIP = f"{WORK}/data/coco_yolo_{hashlib.md5(','.join(CLASSES).encode()).hexdigest()[:6]}.zip"   # đổi bộ lớp -> tên mới
+print('COCO:', ZIP)
 if os.path.exists(ZIP):
     !unzip -q -o {ZIP} -d {YOLO}
 else:
@@ -113,13 +119,13 @@ for d in [VN_DIR, SUP_DIR]:
             imgs += 'clock' in got
         print(f'   [{split}] {len(labs)} file nhãn | ảnh có box clock: {imgs}')
     if 'clock' not in canon:
-        print('   ⚠ Bộ này đã bị lọc mất lớp clock (notebook snapget_vn_data, 9 lớp). Ảnh test có đồng hồ khi đó bị đổi'
+        print('   ⚠ Bộ này đã bị lọc mất lớp clock (notebook snapget_vn_data, bộ lớp y2). Ảnh test có đồng hồ khi đó bị đổi'
               ' thành self_neg_ -> chấm clock sẽ SAI. Khôi phục bản gốc từ data/backup/ trước khi train.')
 """)
 code("""
 # 1c. Gộp
 vn = f'--vn {VN_DIR}' + (f' --vn {SUP_DIR}' if SUP_DIR else '')
-!python scripts/11_merge_external.py --root {YOLO} --coco {YOLO}/coco {vn} --class-map yolo_class_map.yaml --vn-min-train 100
+!python scripts/11_merge_external.py --root {YOLO} --coco {YOLO}/coco {vn} --class-map yolo_class_map.yaml --vn-min-train {VN_MIN}
 META = f'--vn-meta {VN_DIR}/metadata.csv' if VN_DIR and os.path.exists(f'{VN_DIR}/metadata.csv') else ''
 """)
 md("""
@@ -132,7 +138,7 @@ code("""
 """)
 md("""
 ## 3. Fine-tune `RUN`
-Từ YOLO11s COCO (head cắt 10 lớp), đóng băng backbone (`--freeze 10`), AdamW `lr0 2e-4`, 30 epoch, dừng sớm nếu 10 epoch liền không cải thiện; checkpoint lưu trên Drive mỗi epoch.
+Từ YOLO11s COCO (head cắt 9 lớp), đóng băng backbone (`--freeze 10`), AdamW `lr0 2e-4`, 30 epoch, dừng sớm nếu 10 epoch liền không cải thiện; checkpoint lưu trên Drive mỗi epoch.
 """)
 code("""
 # 3a. Fine-tune
@@ -204,7 +210,6 @@ app_test/
 Ô này export ONNX **ra Drive, không upload** rồi chạy đúng code `/verify` của ai-service trên từng ảnh (thu nhỏ ≤ 640 như Cloudinary). Model person tải từ HF repo. Ảnh bị từ chối sai được chép vào `artifacts/app_eval/<RUN>/fail/` để xem lại.
 """)
 code("""
-!pip install -q fastapi httpx pillow-heif
 # Ảnh để thẳng trên Drive (snapget-ml/data/app_test/), chép sang đĩa Colab cho đọc nhanh — không sửa thư mục gốc
 SRC = f'{WORK}/data/app_test'
 assert os.path.isdir(SRC), f'Chưa có thư mục {SRC}'
@@ -215,20 +220,20 @@ for d in sorted(os.listdir(APP_TEST)):
         print(f'  {d:9s} {len(os.listdir(f"{APP_TEST}/{d}"))} ảnh')
 EXPORT = f'{WORK}/artifacts/{RUN}/export'
 !python scripts/16_export_yolo_onnx.py --weights {WORK}/artifacts/{RUN}/best.pt <BS>
-    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft10 --out {EXPORT}
+    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft --out {EXPORT}
 !python scripts/21_eval_app_flow.py --images {APP_TEST} --model-dir {EXPORT} --hf-repo Flowerng/snapget-ai-model <BS>
     --out {WORK}/artifacts/app_eval/{RUN}
 """)
 md("""
 ## 6. Export ONNX + Hugging Face (hỏi lại trước khi chạy)
-ONNX `(1, 14, 8400)`, `thresholds.json`, `model_meta.json` (10 lớp), ngưỡng chọn trên toàn bộ ảnh thật. Sau khi upload, restart Cloud Run (`/health` → `modelVersion: "ft10"`). Quest `clock` chỉ xuất hiện trong app sau khi server thêm nhóm `clock`.
+ONNX `(1, 13, 8400)`, `thresholds.json`, `model_meta.json` (9 lớp mới), ngưỡng chọn trên toàn bộ ảnh thật. Sau khi upload, restart Cloud Run (`/health` → `modelVersion: "ft"`). Quest `clock` chỉ xuất hiện trong app sau khi server thêm nhóm `clock`.
 """)
 code("""
 from huggingface_hub import login
 login()
 MODEL_REPO = 'Flowerng/snapget-ai-model'
 !python scripts/16_export_yolo_onnx.py --weights {WORK}/artifacts/{RUN}/best.pt <BS>
-    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft10 --out {WORK}/artifacts/{RUN}/export <BS>
+    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft --out {WORK}/artifacts/{RUN}/export <BS>
     --upload {MODEL_REPO}
 """)
 

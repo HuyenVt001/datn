@@ -1,7 +1,7 @@
 """
 19 — Bu box BI THIEU trong nhan anh VN (train/val) bang model thay YOLO11x COCO — thi nghiem y3 (2026-12-05).
 
-    python scripts/19_fill_vn_labels.py --root /content/yolo --teacher yolo11x.pt --conf 0.5 [--skip-classes chair book]
+    python scripts/19_fill_vn_labels.py --root /content/yolo --teacher yolo11x.pt --conf 0.5 [--skip-classes chair]
 
 Van de: anh VN thuong chi gan box cho VAT CHINH (anh "cup" co ghe, chai ma khong co box). YOLO coi vung
 khong co box la NEN -> model hoc "ghe/chai = nen" -> recall chair/bottle/book tut. Script nay CHI THEM box:
@@ -48,7 +48,7 @@ def main() -> None:
     ap.add_argument("--imgsz", type=int, default=960)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--splits", nargs="+", default=["train", "val"], choices=["train", "val"])
-    ap.add_argument("--skip-classes", nargs="*", default=[], help="lop KHONG bu box, vd chair book")
+    ap.add_argument("--skip-classes", nargs="*", default=[], help="lop KHONG bu box, vd chair")
     args = ap.parse_args()
 
     from ultralytics import YOLO
