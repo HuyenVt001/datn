@@ -192,7 +192,7 @@ for p in [f'{E}/det_real_test/confusion_matrix_normalized.png', f'{E}/image_conf
 """)
 md("""
 ## 5b. Giả lập luồng AI của app trên ảnh điện thoại (`21`)
-Ảnh tự chụp, chỉ xếp theo thư mục quest (không cần box), zip lên Drive `snapget-ml/data/app_test.zip`:
+Ảnh tự chụp, chỉ xếp theo thư mục quest (không cần box), để **thẳng trên Drive** (không nén) ở `snapget-ml/data/app_test/`:
 ```
 app_test/
 ├─ bicycle/   xe đạp hoặc xe máy      ├─ laptop/   laptop hoặc bàn phím
@@ -205,11 +205,14 @@ app_test/
 """)
 code("""
 !pip install -q fastapi httpx pillow-heif
-!rm -rf /content/app_test && unzip -q -o {WORK}/data/app_test.zip -d /content
-QUESTS = ('bicycle', 'laptop', 'umbrella', 'chair', 'cup', 'clock', 'person')
-cands = [p for p in glob.glob('/content/app_test/**/', recursive=True) if any(os.path.isdir(os.path.join(p, q)) for q in QUESTS)]
-APP_TEST = sorted(cands, key=len)[0].rstrip('/')   # zip có hay không có thư mục app_test/ bên trong đều được
-print('Ảnh:', APP_TEST)
+# Ảnh để thẳng trên Drive (snapget-ml/data/app_test/), chép sang đĩa Colab cho đọc nhanh — không sửa thư mục gốc
+SRC = f'{WORK}/data/app_test'
+assert os.path.isdir(SRC), f'Chưa có thư mục {SRC}'
+!rm -rf /content/app_test && cp -r "{SRC}" /content/app_test
+APP_TEST = '/content/app_test'
+for d in sorted(os.listdir(APP_TEST)):
+    if os.path.isdir(f'{APP_TEST}/{d}'):
+        print(f'  {d:9s} {len(os.listdir(f"{APP_TEST}/{d}"))} ảnh')
 EXPORT = f'{WORK}/artifacts/{RUN}/export'
 !python scripts/16_export_yolo_onnx.py --weights {WORK}/artifacts/{RUN}/best.pt <BS>
     --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft10 --out {EXPORT}
