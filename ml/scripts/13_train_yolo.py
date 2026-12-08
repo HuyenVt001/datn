@@ -1,5 +1,5 @@
 """
-13 — Fine-tune YOLO11 tren dataset CLASSES (9 lop tu y2; data.yaml tu 11_merge_external.py) — Google Colab.
+13 — Fine-tune YOLO11 tren dataset CLASSES (9 lop tu y2, 10 lop tu 2026-12-08; data.yaml tu 11_merge_external.py) — Google Colab.
 
     # phien dau
     python scripts/13_train_yolo.py --data /content/yolo/data.yaml --model yolo11s.pt \

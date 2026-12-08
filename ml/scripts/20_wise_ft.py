@@ -6,7 +6,7 @@
 theta(alpha) = (1 - alpha) * theta_COCO + alpha * theta_ft  (Wortsman et al., CVPR 2022, "Robust fine-tuning
 of zero-shot models"). Fine-tune tren it anh lam model "quen" COCO; noi suy giu duoc ca hai: thuong tot hon
 CA model goc lan ban fine-tune tren anh khac phan phoi (anh dien thoai that). KHONG train them, KHONG doi
-kien truc: ra van la YOLO11s 9 lop -> 14 danh gia / 16 export / ai-service dung nguyen.
+kien truc: ra van la YOLO11s cung so lop -> 14 danh gia / 16 export / ai-service dung nguyen.
 
 alpha CHON TREN real_calib (14_eval_yolo.py bao cao them dong real_calib), KHONG chon tren real_test.
 Ra: <out>/wise-a<alpha>.pt (vd wise-a0.5.pt).
@@ -25,7 +25,7 @@ from snapget12.yolo import interpolate_state, slice_coco_head  # noqa: E402
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ft", required=True, help="best.pt da fine-tune (9 lop, thu tu CLASSES)")
+    ap.add_argument("--ft", required=True, help="best.pt da fine-tune (thu tu CLASSES)")
     ap.add_argument("--base", default="yolo11s.pt", help="YOLO11 COCO 80 lop CUNG co (s) voi --ft")
     ap.add_argument("--alphas", type=float, nargs="+", default=[0.3, 0.5, 0.7])
     ap.add_argument("--out", required=True)

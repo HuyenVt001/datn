@@ -55,7 +55,7 @@ def main() -> None:
                     help="main = model chinh (lop CLASSES) | person = model phu dem nguoi (YOLO11n COCO goc, khong train)")
     ap.add_argument("--weights", help="main: best.pt (THU TU CLASSES) | person: mac dinh yolo11n.pt")
     ap.add_argument("--thresholds", help="main: thresholds.json tu 14 (BAT BUOC) | person: tu 17_eval_quests.py")
-    ap.add_argument("--version", help="mac dinh y2 (main, 9 lop) / person-y11n (person)")
+    ap.add_argument("--version", help="mac dinh y2 (main) / person-y11n (person)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--sample", help="1 anh that de so khop PyTorch vs ONNX (mac dinh: anh mau Ultralytics)")
     ap.add_argument("--upload", help="HF Model repo, vd user/snapget-ai-model (can token write)")

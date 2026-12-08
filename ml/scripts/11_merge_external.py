@@ -18,7 +18,7 @@ Nguon ngoai (lap lai duoc nhieu lan):
                          Lap lai duoc: --vn <anh tu chup> --vn <tap train bo sung snapget_vn_supplement (chi train/)>
 Ten lop -> lop chuan (CLASSES) qua --class-map (yolo_class_map.yaml). Box lop la bi BO + in canh bao.
 Anh ngoai ma MOI box deu bi bo -> LOAI anh (co the chua vat the cua CLASSES ma khong duoc gan = nhan sai).
-Tap VN con nhan lop y1 da bo (potted plant/backpack/clock): box do bi bo + canh bao (nen loc truoc bang
+Tap VN con nhan lop y1 da bo (potted plant/backpack; clock duoc hoc lai tu 2026-12-08): box do bi bo + canh bao (nen loc truoc bang
 18_prepare_vn_data.py — notebook snapget_vn_data.ipynb).
 
 Ra trong --root:

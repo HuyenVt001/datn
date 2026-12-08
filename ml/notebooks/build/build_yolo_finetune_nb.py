@@ -1,8 +1,9 @@
 import json
 import sys
 
-# Sinh snapget_yolo_improve.ipynb — y3-fill: bu box thieu + dong bang backbone (YOLO11s, 2026-12-05).
-# Notebook train chinh (snapget_yolo_train.ipynb) KHONG dong vao. Sua notebook = sua file nay roi sinh lai.
+# Sinh snapget_yolo_finetune.ipynb — fine-tune YOLO11s 10 lop (9 lop cu + clock, 2026-12-08) tu YOLO11s COCO.
+# Chi fine-tune (dong bang backbone, 30 epoch) — train sau (deep train) la snapget_yolo_train.ipynb, KHONG dong vao.
+# Sua notebook = sua file nay roi sinh lai.
 cells = []
 BS = "\\"
 
@@ -18,28 +19,27 @@ def code(s):
 
 
 md("""
-# Snapget y3 — YOLO11s, bù nhãn thiếu + đóng băng backbone
+# Snapget — fine-tune YOLO11s 10 lớp (thêm `clock`)
 
-> **Lượt 2 — `y3-fill2` (2026-12-06):** lượt 1 (`y3-fill`, bù cả 9 lớp) làm bottle / motorcycle / umbrella tăng nhưng chair (F1 CV 0.77 → 0.40) và book tụt mạnh: "ghế" / "sách" theo chuẩn COCO của YOLO11x khác cách nhóm gán nhãn. Lượt 2 **không bù chair và book** (`SKIP`), giữ nguyên mọi thứ khác. Kết quả lượt 1 và y2-s đã có sẵn trong `ablation.json` nên ô 4 chỉ đánh giá model mới.
+Khởi tạo từ **YOLO11s COCO** (head cắt còn 10 lớp, giữ nguyên trọng số COCO của từng lớp), **chỉ fine-tune**: đóng băng backbone, 30 epoch — không train sâu như `snapget_yolo_train.ipynb`.
 
-Model vẫn là **YOLO11s 9 lớp**, cùng định dạng ONNX với y2 → ai-service và server dùng nguyên. y3 khác y2-s ở 2 điểm:
-
-1. **Bù box thiếu** (`19_fill_vn_labels.py`): ảnh VN thường chỉ gán box cho vật chính (ảnh "cup" có ghế, chai mà không có box) nên model học nhầm các vật đó là nền. YOLO11x (chỉ dùng offline để gán nhãn) khoanh bổ sung các vật trong 9 lớp còn thiếu — chỉ **thêm** box (conf ≥ 0.5, không chồng box có sẵn), không sửa nhãn người gán, không động vào ảnh âm và **không động vào ảnh test**.
-2. **Đóng băng backbone** (`--freeze 10`), AdamW `lr0 2e-4`, 30 epoch: chỉ train neck + head, giữ đặc trưng COCO không bị "quên".
+- **10 lớp:** cup, bottle, book, chair, laptop, keyboard, umbrella, bicycle, motorcycle, **clock**. `clock` đứng cuối (chỉ số 9) nên chỉ số 9 lớp cũ không đổi; ONNX ra `(1, 14, 8400)`, ai-service đọc tên lớp từ `model_meta.json` nên không phải sửa.
+- **Bù box thiếu** (`19`): YOLO11x khoanh thêm vật thuộc 10 lớp mà ảnh VN train chưa gán (đặc biệt `clock`: ảnh gán theo 9 lớp không có box đồng hồ). Không bù `chair`, `book` (bài học lượt y3-fill). Không động vào ảnh âm và ảnh test.
+- **Kết quả để riêng** ở `artifacts/eval10/` — bộ ảnh test đã lọc lại và có thêm lớp clock nên **không so trực tiếp** với số liệu 9 lớp cũ (`artifacts/eval/`).
 
 | Ô | Nội dung | Thời gian (T4) |
 |---|---|---|
 | 0 | Drive, code, thư viện | 2 phút |
-| 1 | Dữ liệu: COCO 9 lớp + ảnh VN → gộp bằng `11` | 10–15 phút |
+| 1 | Dữ liệu: COCO 10 lớp + ảnh VN → gộp bằng `11`; **kiểm tra nhãn clock** | 10–15 phút (lần đầu thêm ~1 giờ tạo COCO 10 lớp) |
 | 2 | Bù box thiếu bằng YOLO11x (`19`) | ~5 phút |
-| 3 | Train y3-fill (`13`) | ~2 giờ |
-| 4 | Đánh giá `yolo11s-coco` / `y2-s` / `y3-fill` (`14`, có kiểm định chéo 5-fold) | ~20 phút |
+| 3 | Fine-tune (`13`) | ~2 giờ |
+| 4 | Đánh giá YOLO11s COCO gốc và model fine-tune (`14`, kiểm định chéo 5-fold) | ~20 phút |
 | 5 | Bảng tổng hợp, từng lớp, theo quest (`15`, `17`) | 2 phút |
-| 6 | Export ONNX + Hugging Face (`16`) — chỉ khi y3 tốt hơn y2-s | 3 phút |
+| 6 | Export ONNX + Hugging Face (`16`) — hỏi lại trước khi chạy | 3 phút |
 
-**Đánh giá:** ngưỡng chọn trên `real_calib`, báo cáo trên `real_test`; thêm **kiểm định chéo 5-fold** `real_cv` trên toàn bộ ảnh thật (mỗi phần chấm bằng ngưỡng chọn trên 4 phần còn lại, kèm độ lệch chuẩn). Model deploy dùng ngưỡng chọn trên toàn bộ ảnh thật.
+**Đánh giá:** ngưỡng chọn trên `real_calib`, báo cáo trên `real_test`; thêm kiểm định chéo 5-fold `real_cv` trên toàn bộ ảnh thật. Model deploy dùng ngưỡng chọn trên toàn bộ ảnh thật.
 
-Colab ngắt giữa lúc train → chạy lại 0 → 1 → 2 rồi ô 3b (`--resume`). Ô 2 phải chạy lại vì `11` dựng lại nhãn gốc.
+Colab ngắt giữa lúc train → chạy lại 0 → 1 → 2 rồi ô 3b (`--resume`).
 """)
 code("""
 # 0. Drive + code + thư viện
@@ -48,9 +48,9 @@ drive.mount('/content/drive')
 WORK = '/content/drive/MyDrive/snapget-ml'
 YOLO = '/content/yolo'
 EXT = '/content/ext'
-EVAL = f'{WORK}/artifacts/eval'
-RUN = 'y3-fill2'          # tên lượt train (lượt 1: 'y3-fill')
-SKIP = 'chair book'       # lớp KHÔNG bù box (lượt 1: không bỏ lớp nào)
+EVAL = f'{WORK}/artifacts/eval10'   # kết quả 10 lớp, tách khỏi artifacts/eval (9 lớp)
+RUN = 'ft10-s'                      # tên lượt fine-tune
+SKIP = 'chair book'                 # lớp KHÔNG bù box ở ô 2
 import os
 for d in [WORK, f'{WORK}/data', f'{WORK}/artifacts', YOLO, EXT]:
     os.makedirs(d, exist_ok=True)
@@ -59,14 +59,19 @@ for d in [WORK, f'{WORK}/data', f'{WORK}/artifacts', YOLO, EXT]:
 %cd /content/datn/ml
 !pip install -q -r requirements.txt
 !nvidia-smi --query-gpu=name,memory.total --format=csv
+import sys
+sys.path.insert(0, '/content/datn/ml')
+from snapget12 import CLASSES
+print(len(CLASSES), 'lớp:', CLASSES)
+assert CLASSES[-1] == 'clock', 'code trên GitHub chưa có lớp clock — push code mới rồi chạy lại ô 0'
 """)
 md("""
 ## 1. Dữ liệu
-Giống ô 1–3 của `snapget_yolo_train.ipynb`, cùng seed → `real_calib` / `real_test` trùng khớp với lần đánh giá y2-s. Chưa có `coco_yolo9.zip` trên Drive thì tạo lại bằng `10` (~1 giờ).
+COCO 10 lớp lưu ở `data/coco_yolo10.zip` (chưa có thì ô này tự tạo bằng `10`, ~1 giờ, chỉ lần đầu). Ảnh VN: `vn.zip` + `snapget_vn_supplement.zip`, gộp bằng `11` (cùng seed chia `real_calib` / `real_test`).
 """)
 code("""
 import glob, os
-ZIP = f'{WORK}/data/coco_yolo9.zip'
+ZIP = f'{WORK}/data/coco_yolo{len(CLASSES)}.zip'
 if os.path.exists(ZIP):
     !unzip -q -o {ZIP} -d {YOLO}
 else:
@@ -83,24 +88,54 @@ def find_vn(base):
     return sorted(cands, key=len)[0] if cands else None
 
 VN_DIR = find_vn(f'{EXT}/vn')
-vn = f'--vn {VN_DIR}' + (f' --vn {EXT}/snapget_vn_supplement' if os.path.isdir(f'{EXT}/snapget_vn_supplement/train') else '')
+SUP_DIR = f'{EXT}/snapget_vn_supplement' if os.path.isdir(f'{EXT}/snapget_vn_supplement/train') else None
+""")
+code("""
+# 1b. Kiểm tra nhãn clock trong ảnh VN TRƯỚC khi gộp
+from collections import Counter
+from pathlib import Path
+from snapget12.yolo import find_names, load_class_map, norm_name, read_yolo_labels
+cmap = load_class_map('yolo_class_map.yaml')
+for d in [VN_DIR, SUP_DIR]:
+    if not d:
+        continue
+    names = find_names(d) or list(CLASSES)
+    canon = [cmap.get(norm_name(n)) for n in names]
+    print(f'{Path(d).name}: {len(names)} lớp trong file tên lớp — clock {"CÓ" if "clock" in canon else "KHÔNG có"}')
+    for split in ('train', 'test'):
+        labs = list(Path(d, split, 'labels').glob('*.txt'))
+        if not labs:
+            continue
+        cnt, imgs = Counter(), 0
+        for f in labs:
+            got = {canon[b[0]] for b in read_yolo_labels(f) if 0 <= b[0] < len(canon)}
+            cnt.update(got)
+            imgs += 'clock' in got
+        print(f'   [{split}] {len(labs)} file nhãn | ảnh có box clock: {imgs}')
+    if 'clock' not in canon:
+        print('   ⚠ Bộ này đã bị lọc mất lớp clock (notebook snapget_vn_data, 9 lớp). Ảnh test có đồng hồ khi đó bị đổi'
+              ' thành self_neg_ -> chấm clock sẽ SAI. Khôi phục bản gốc từ data/backup/ trước khi train.')
+""")
+code("""
+# 1c. Gộp
+vn = f'--vn {VN_DIR}' + (f' --vn {SUP_DIR}' if SUP_DIR else '')
 !python scripts/11_merge_external.py --root {YOLO} --coco {YOLO}/coco {vn} --class-map yolo_class_map.yaml --vn-min-train 100
 META = f'--vn-meta {VN_DIR}/metadata.csv' if VN_DIR and os.path.exists(f'{VN_DIR}/metadata.csv') else ''
 """)
 md("""
 ## 2. Bù box thiếu bằng YOLO11x
-Chỉ sửa nhãn ảnh VN train/val (sao lưu nhãn gốc ở `vn/labels_orig/`). Báo cáo số box thêm theo lớp lưu ở `artifacts/fill_report_<RUN>.json` — đưa vào báo cáo phần dữ liệu.
+Chỉ sửa nhãn ảnh VN train/val (sao lưu nhãn gốc ở `vn/labels_orig/`). Báo cáo số box thêm theo lớp lưu ở `artifacts/fill_report_<RUN>.json`.
 """)
 code("""
 !python scripts/19_fill_vn_labels.py --root {YOLO} --teacher yolo11x.pt --conf 0.5 --skip-classes {SKIP}
 !cp {YOLO}/fill_report.json {WORK}/artifacts/fill_report_{RUN}.json
 """)
 md("""
-## 3. Train `RUN`
-Khởi tạo từ YOLO11s COCO (head cắt 9 lớp), đóng băng backbone, 30 epoch, dừng sớm nếu 10 epoch liền không cải thiện; checkpoint lưu trên Drive mỗi epoch.
+## 3. Fine-tune `RUN`
+Từ YOLO11s COCO (head cắt 10 lớp), đóng băng backbone (`--freeze 10`), AdamW `lr0 2e-4`, 30 epoch, dừng sớm nếu 10 epoch liền không cải thiện; checkpoint lưu trên Drive mỗi epoch.
 """)
 code("""
-# 3a. Train
+# 3a. Fine-tune
 !python scripts/13_train_yolo.py --data {YOLO}/data.yaml --model yolo11s.pt --project {WORK}/artifacts/yolo <BS>
     --name {RUN} --freeze 10 --lr0 0.0002 --epochs 30 --patience 10 --export-best {WORK}/artifacts/{RUN}/best.pt
 """)
@@ -111,21 +146,15 @@ code("""
 """)
 md("""
 ## 4. Đánh giá
-Cùng tập ảnh, cùng quy tắc chọn ngưỡng (precision ≥ 0.80, tối đa recall). Model đã đánh giá trước đó (`yolo11s-coco`, `y2-s`, `y3-fill`) giữ nguyên trong `ablation.json`; model nào chưa có thì ô này tự đánh giá thêm.
+`yolo11s-coco` = YOLO11s COCO gốc chưa fine-tune (mốc so sánh). Cùng quy tắc chọn ngưỡng (precision ≥ 0.80, tối đa recall).
 """)
 code("""
-import os
-import json
-done = {r['model'] for r in json.load(open(f'{EVAL}/ablation.json')) if r['split'] == 'real_cv'} if os.path.exists(f'{EVAL}/ablation.json') else set()
-cands = {'yolo11s-coco': 'yolo11s.pt', 'y2-s': f'{WORK}/artifacts/y2-s/best.pt', 'y3-fill': f'{WORK}/artifacts/y3-fill/best.pt'}
-models = ''.join(f' --model {n}={w}' for n, w in cands.items() if n not in done and (n == 'yolo11s-coco' or os.path.exists(w)))
-models += f' --model {RUN}={WORK}/artifacts/{RUN}/best.pt'
-print('Đánh giá:', models)
-!python scripts/14_eval_yolo.py --root {YOLO} --out {EVAL} {META} --max-coco 2000 --cv 5 {models}
+!python scripts/14_eval_yolo.py --root {YOLO} --out {EVAL} {META} --max-coco 2000 --cv 5 <BS>
+    --model yolo11s-coco=yolo11s.pt --model {RUN}={WORK}/artifacts/{RUN}/best.pt
 """)
 md("""
 ## 5. Kết quả
-Bảng so sánh (macro-F1, mAP cấp ảnh, AP50 / AP50-95 detection) trên `real_calib`, `real_test` và kiểm định chéo 5-fold; sau đó chỉ số từng lớp và bảng quest của `RUN` (so với bảng của y2-s ở `artifacts/quest_eval/y2-s/`).
+Bảng so sánh (macro-F1, mAP cấp ảnh, AP50 / AP50-95 detection) trên `real_calib`, `real_test` và kiểm định chéo 5-fold; sau đó chỉ số từng lớp và bảng quest (có thêm quest `clock`).
 """)
 code("""
 import json
@@ -135,7 +164,7 @@ for r in rows:
     by.setdefault(r['model'], {})[r['split']] = r
 f = lambda v: '-' if v is None else f'{v:.3f}'
 print(f"{'model':14s} | {'calib F1':>8s} | {'test F1':>7s} {'test mAP':>8s} {'AP50 box':>8s} {'AP50-95':>8s} | {'CV5 F1':>13s} {'CV5 mAP':>7s}")
-for m in [m for m in ('yolo11s-coco', 'y2-s', 'y3-fill', RUN) if m in by]:
+for m in [m for m in ('yolo11s-coco', RUN) if m in by]:
     c, t, v = by[m].get('real_calib', {}), by[m].get('real_test', {}), by[m].get('real_cv', {})
     cvf1 = f"{f(v.get('macroF1'))} ± {f(v.get('macroF1Std'))}" if v else '-'
     print(f"{m:14s} | {f(c.get('macroF1')):>8s} | {f(t.get('macroF1')):>7s} {f(t.get('imageMAP')):>8s} "
@@ -146,7 +175,7 @@ code("""
 !python scripts/15_eval_report.py --eval {EVAL}/{RUN} --split real_test
 """)
 code("""
-# 6 quest gộp nhóm (đúng quyết định của app): real_test và kiểm định chéo 5-fold
+# Quest gộp nhóm (đúng quyết định của app, có thêm clock): real_test và kiểm định chéo 5-fold
 !python scripts/17_eval_quests.py --eval {EVAL}/{RUN} --split real_test --out {WORK}/artifacts/quest_eval/{RUN}/test
 !python scripts/17_eval_quests.py --eval {EVAL}/{RUN} --cv 5 --out {WORK}/artifacts/quest_eval/{RUN}/cv5
 """)
@@ -162,15 +191,41 @@ for p in [f'{E}/det_real_test/confusion_matrix_normalized.png', f'{E}/image_conf
         print(p); display(Image(p, width=900))
 """)
 md("""
-## 6. Export ONNX + Hugging Face (chỉ khi `RUN` tốt hơn y2-s — hỏi lại trước khi chạy)
-Cùng định dạng y2 (ONNX `(1, 13, 8400)`, `thresholds.json`, `model_meta.json`), ngưỡng chọn trên toàn bộ ảnh thật. Sau khi upload, restart Cloud Run để ai-service tải model mới (`/health` → `modelVersion: "y3"`).
+## 5b. Giả lập luồng AI của app trên ảnh điện thoại (`21`)
+Ảnh tự chụp, chỉ xếp theo thư mục quest (không cần box), zip lên Drive `snapget-ml/data/app_test.zip`:
+```
+app_test/
+├─ bicycle/   xe đạp hoặc xe máy      ├─ laptop/   laptop hoặc bàn phím
+├─ umbrella/                          ├─ chair/
+├─ cup/       cốc hoặc chai           ├─ clock/
+├─ person/    ≥ 2 người
+└─ none/      (nên có) ảnh không có vật nào của mọi quest — đo nhận nhầm
+```
+Ô này export ONNX **ra Drive, không upload** rồi chạy đúng code `/verify` của ai-service trên từng ảnh (thu nhỏ ≤ 640 như Cloudinary). Model person tải từ HF repo. Ảnh bị từ chối sai được chép vào `artifacts/app_eval/<RUN>/fail/` để xem lại.
+""")
+code("""
+!pip install -q fastapi httpx pillow-heif
+!rm -rf /content/app_test && unzip -q -o {WORK}/data/app_test.zip -d /content
+QUESTS = ('bicycle', 'laptop', 'umbrella', 'chair', 'cup', 'clock', 'person')
+cands = [p for p in glob.glob('/content/app_test/**/', recursive=True) if any(os.path.isdir(os.path.join(p, q)) for q in QUESTS)]
+APP_TEST = sorted(cands, key=len)[0].rstrip('/')   # zip có hay không có thư mục app_test/ bên trong đều được
+print('Ảnh:', APP_TEST)
+EXPORT = f'{WORK}/artifacts/{RUN}/export'
+!python scripts/16_export_yolo_onnx.py --weights {WORK}/artifacts/{RUN}/best.pt <BS>
+    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft10 --out {EXPORT}
+!python scripts/21_eval_app_flow.py --images {APP_TEST} --model-dir {EXPORT} --hf-repo Flowerng/snapget-ai-model <BS>
+    --out {WORK}/artifacts/app_eval/{RUN}
+""")
+md("""
+## 6. Export ONNX + Hugging Face (hỏi lại trước khi chạy)
+ONNX `(1, 14, 8400)`, `thresholds.json`, `model_meta.json` (10 lớp), ngưỡng chọn trên toàn bộ ảnh thật. Sau khi upload, restart Cloud Run (`/health` → `modelVersion: "ft10"`). Quest `clock` chỉ xuất hiện trong app sau khi server thêm nhóm `clock`.
 """)
 code("""
 from huggingface_hub import login
 login()
 MODEL_REPO = 'Flowerng/snapget-ai-model'
 !python scripts/16_export_yolo_onnx.py --weights {WORK}/artifacts/{RUN}/best.pt <BS>
-    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version y3 --out {WORK}/artifacts/{RUN}/export <BS>
+    --thresholds {EVAL}/{RUN}/thresholds_real_all.json --version ft10 --out {WORK}/artifacts/{RUN}/export <BS>
     --upload {MODEL_REPO}
 """)
 

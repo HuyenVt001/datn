@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from PIL import Image, ImageDraw, ImageOps  # noqa: E402
 
-from snapget12.classes import CLASSES_Y1 as CLASSES12, DROPPED_CLASSES, EXTRA_CLASSES, QUEST_GROUPS  # noqa: E402
+from snapget12.classes import CLASSES, CLASSES_Y1 as CLASSES12, DROPPED_CLASSES, QUEST_GROUPS  # noqa: E402
 from snapget12.yolo import (  # noqa: E402
     clean_stem,
     find_names,
@@ -59,10 +59,10 @@ from snapget12.yolo import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-_USED = {m for k, g in QUEST_GROUPS.items() if k not in EXTRA_CLASSES for m in g}
-KEEP = [c for c in CLASSES12 if c in _USED]           # 9 lop, giu thu tu cu
-DROPPED = list(DROPPED_CLASSES)                      # potted plant, backpack, clock
+KEEP = [c for c in CLASSES12 if c in CLASSES]         # lop model hoc (10 lop tu 2026-12-08), giu thu tu cu
+DROPPED = list(DROPPED_CLASSES)                      # potted plant, backpack
 GROUP_OF = {m: k for k, g in QUEST_GROUPS.items() for m in g if m in KEEP}
+GROUP_OF.update({c: c for c in KEEP if c not in GROUP_OF})  # lop model hoc nhung khong ra de (book) -> nhom rieng
 GROUPS = list(dict.fromkeys(GROUP_OF.values()))      # 6 quest cua y1
 NEG_TOKENS = ("neg", "hardneg")
 NAMES_FILES = ("data.yaml", "data.yml", "classes.txt", "obj.names", "_darknet.labels")

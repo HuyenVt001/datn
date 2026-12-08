@@ -1,10 +1,12 @@
 """
-17 — Danh gia THEO QUEST (6 quest gop nhom: 5 quest vat the + person — bo book 2026-11-28) + chon nguong cho model phu person.
+17 — Danh gia THEO QUEST (quest gop nhom QUEST_GROUPS: quest vat the + person — bo book 2026-11-28, them clock 2026-12-08)
+     + chon nguong cho model phu person.
 
     python scripts/17_eval_quests.py --eval artifacts/eval/y2-s --quest-test /content/quest_test \
         --person-weights yolo11n.pt --out artifacts/quest_eval
 
-1. 5 quest vat the cua model chinh y2 (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle):
+1. Quest vat the cua model chinh (bicycle|motorcycle, laptop|keyboard, umbrella, chair, cup|bottle; + clock neu file diem
+   co cot clock — model 10 lop):
    dung LAI scores_<split>.npz + thresholds.json ma 14_eval_yolo.py da luu — KHONG chay lai model.
    Diem quest = max_c(score_c / thr_c) tren cac lop trong nhom -> pass khi >= 1 (snapget12.metrics.group_scores)
    = dung quyet dinh cua ai-service. Anh duong = anh co BAT KY lop nao trong nhom.
@@ -14,10 +16,10 @@
        quest_test/other/   < 2 nguoi (selfie 1 minh, anh 1 nguoi, anh khong nguoi)
    Chia calib 40% / test 60% (seed co dinh, stratify theo thu muc) -> nguong chon tren calib
    (precision >= --min-precision, toi da recall — cung quy tac 14) -> person/thresholds.json cho 16 --task person.
---cv K (2026-12-05): kiem dinh cheo K-fold — 5 quest vat the dung scores_real_cv.npz cua `14 --cv K` (toan bo anh that,
+--cv K (2026-12-05): kiem dinh cheo K-fold — quest vat the dung scores_real_cv.npz cua `14 --cv K` (toan bo anh that,
    moi anh cham bang nguong cua cac fold khac); quest person chia K fold tren TOAN BO quest_test, nguong deploy
    (person/thresholds.json) chon tren toan bo anh.
-Ra: <out>/quest_metrics.json, quest_metrics.md (bang 6 quest cho bao cao), person/thresholds.json.
+Ra: <out>/quest_metrics.json, quest_metrics.md (bang quest cho bao cao), person/thresholds.json.
 """
 from __future__ import annotations
 
@@ -66,12 +68,14 @@ def eval_y1_groups(eval_dir: Path, split: str) -> dict | None:
     if loaded is None or not thr_path.exists():
         return None
     y, s = loaded
+    # clock them CUOI CLASSES (2026-12-08) -> file diem cu 9 cot (y2-s) = 9 lop dau, khong co quest clock
+    classes = CLASSES[: s.shape[1]]
     # real_cv: diem out-of-fold da chuan hoa (s / nguong cua fold) -> nguong 1.0 moi lop
-    thr = {c: 1.0 for c in CLASSES} if split == "real_cv" else json.loads(thr_path.read_text(encoding="utf-8"))
-    groups = {k: v for k, v in QUEST_GROUPS.items() if all(c in CLASSES for c in v)}
-    yg, sg = group_scores(y, s, thr, groups, CLASSES)
+    thr = {c: 1.0 for c in classes} if split == "real_cv" else json.loads(thr_path.read_text(encoding="utf-8"))
+    groups = {k: v for k, v in QUEST_GROUPS.items() if all(c in classes for c in v)}
+    yg, sg = group_scores(y, s, thr, groups, classes)
     rep = evaluate(yg, sg, {k: 1.0 for k in groups}, list(groups))
-    single = evaluate(y, s, thr, CLASSES)  # so lieu TUNG LOP (truoc khi gop) de so sanh trong bao cao
+    single = evaluate(y, s, thr, classes)  # so lieu TUNG LOP (truoc khi gop) de so sanh trong bao cao
     out = {}
     for k, members in groups.items():
         pc = rates(rep["perClass"][k], rep["n"])
@@ -172,7 +176,7 @@ def num(v) -> str:
 
 def to_markdown(y1: dict | None, person: dict | None) -> str:
     lines = [
-        "# Đánh giá theo quest (5 quest vật thể + quest person)",
+        f"# Đánh giá theo quest ({len(y1['quests']) if y1 else 0} quest vật thể + quest person)",
         "",
         "Quest pass khi **bất kỳ** lớp nào trong nhóm vượt ngưỡng riêng của lớp đó (ngưỡng chọn trên `real_calib`; "
         "tập `real_cv` = kiểm định chéo k-fold trên toàn bộ ảnh thật, mỗi ảnh chấm bằng ngưỡng chọn trên các fold khác). "

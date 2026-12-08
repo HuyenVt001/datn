@@ -5,7 +5,7 @@
 
 Van de: anh VN thuong chi gan box cho VAT CHINH (anh "cup" co ghe, chai ma khong co box). YOLO coi vung
 khong co box la NEN -> model hoc "ghe/chai = nen" -> recall chair/bottle/book tut. Script nay CHI THEM box:
-  - teacher = YOLO11x COCO (80 lop, chi lay 9 lop CLASSES), imgsz 960, conf >= --conf;
+  - teacher = YOLO11x COCO (80 lop, chi lay cac lop CLASSES), imgsz 960, conf >= --conf;
   - box chong (IoU >= --iou) voi box da co (bat ke lop) hay box vua them -> bo: nhan nguoi gan luon thang;
   - anh am / am kho (ten co 'neg') KHONG dong vao — co tinh khong co vat the;
   - CHI vn/labels/{train,val}. Tap test (real_calib / real_test) KHONG BAO GIO bi sua -> so lieu cong bang.

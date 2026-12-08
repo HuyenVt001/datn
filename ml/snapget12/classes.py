@@ -6,6 +6,8 @@ thu tu trong model_meta.json = `AI_MODEL_CLASSES` o server (server/src/common/co
 backpack, clock. Moi lop van GAN NHAN RIENG (cup va bottle la 2 lop); viec gop nhom chi xay ra
 luc cham quest (pass neu bat ky lop nao trong nhom vuot nguong rieng).
 y1 (12 lop, CLASSES_Y1) giu lai de doc du lieu/model cu.
+2026-12-08 (fine-tune 10 lop): THEM LAI clock — dat CUOI danh sach (chi so 9) de chi so 9 lop cu khong doi
+(ONNX (1, 14, 8400); ai-service doc ten lop tu model_meta.json nen khong phai sua).
 """
 
 CLASSES = [
@@ -18,6 +20,7 @@ CLASSES = [
     "umbrella",
     "bicycle",
     "motorcycle",
+    "clock",
 ]
 # y1 (2026-11-23 -> 11-27): 12 lop — thu tu output cua y1 va chi so lop trong cac tap du lieu cu
 CLASSES_Y1 = [
@@ -34,7 +37,7 @@ CLASSES_Y1 = [
     "bicycle",
     "motorcycle",
 ]
-DROPPED_CLASSES = [c for c in CLASSES_Y1 if c not in CLASSES]  # potted plant, backpack, clock
+DROPPED_CLASSES = [c for c in CLASSES_Y1 if c not in CLASSES]  # potted plant, backpack
 CLASS_TO_IDX = {c: i for i, c in enumerate(CLASSES)}
 NUM_CLASSES = len(CLASSES)
 
@@ -52,6 +55,7 @@ QUEST_GROUPS = {
     "umbrella": ["umbrella"],
     "chair": ["chair"],
     "cup": ["cup", "bottle"],
+    "clock": ["clock"],  # 2026-12-08: quest moi (chi danh gia o ml) — server CHUA ra de, them sau khi so lieu clock dat
     "person": ["person"],
 }
 EXTRA_CLASSES = ["person"]  # lop cua model phu (ngoai cac lop cua model chinh)
