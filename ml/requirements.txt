@@ -1,17 +1,15 @@
 # Train/eval (Google Colab) — ai-service co requirements rieng o ml/ai-service/requirements.txt
 torch>=2.2
-torchvision>=0.17
 numpy
 pillow
-scikit-learn
+scikit-learn       # AP / PR curve (snapget12/metrics.py)
 matplotlib
 tqdm
-fiftyone           # tai COCO 2017 subset (01)
+fiftyone           # tai COCO 2017 subset (10)
 onnx
-onnxscript         # torch>=2.9 exporter dynamo can goi nay (05 da dung dynamo=False nhung cai san cho chac)
-onnxruntime        # quantize + kiem tra ONNX (05, 08)
-huggingface_hub    # upload artifact len Space (05)
-transformers>=4.40 # ablation OWL-ViT (07)
-ultralytics>=8.3,<9  # y1: YOLO11 train/val/export (10-16). AGPL-3.0 — chap nhan cho DATN
+onnxscript
+onnxruntime        # kiem tra ONNX (16), danh gia .onnx (14)
+huggingface_hub    # upload model len HF (16)
+ultralytics>=8.3,<9  # YOLO11 train/val/export (10-16). AGPL-3.0 — chap nhan cho DATN
 onnxslim            # ultralytics export simplify=True (16)
 pyyaml              # yolo_class_map.yaml, data.yaml (11)

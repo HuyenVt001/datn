@@ -1,5 +1,5 @@
 """
-13 — Fine-tune YOLO11 tren dataset CLASSES (9 lop tu y2; tu 2026-12-08 bo book, them clock; data.yaml tu 11_merge_external.py) — Google Colab.
+13 — Fine-tune YOLO11 tren dataset CLASSES (9 lop tu y2; data.yaml tu 11_merge_external.py) — Google Colab.
 
     # phien dau
     python scripts/13_train_yolo.py --data /content/yolo/data.yaml --model yolo11s.pt \
@@ -97,9 +97,6 @@ def main() -> None:
     ap.add_argument("--optimizer", default="AdamW", help="AdamW | SGD | auto (khong nen: lr qua lon khi fine-tune)")
     ap.add_argument("--lr0", type=float, default=0.0005, help="AdamW ~0.0005; SGD ~0.002")
     ap.add_argument("--warmup-epochs", type=float, default=1.0)
-    # Dong bang N layer dau (YOLO11s: 0-9 = backbone, 10 = C2PSA) — chi train neck + head. Du lieu VN it ->
-    # train ca mang de lam "quen" dac trung COCO (thi nghiem y3, 2026-12-05). 0 = train het (nhu y2).
-    ap.add_argument("--freeze", type=int, default=0, help="10 = dong bang backbone YOLO11 (thu nghiem y3)")
     ap.add_argument("--fresh", action="store_true", help="XOA lan train cu cung --name roi train lai tu dau")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--export-best", default=None, help="copy best.pt toi day sau khi train (vd artifacts/y2-s/best.pt)")
@@ -121,7 +118,7 @@ def main() -> None:
         ckpt = torch.load(str(last), map_location="cpu", weights_only=False)
         if ckpt.get("optimizer") is None or ckpt.get("epoch", -1) == -1:
             # Lan train da XONG (Ultralytics xoa optimizer khoi last.pt) — resume luc nay Ultralytics se bo qua
-            # data.yaml va train coco8 mac dinh (gap 2026-12-14) -> khong train, chi copy best.pt
+            # data.yaml va train coco8 mac dinh -> khong train, chi copy best.pt
             print(f"{run_dir} da train XONG — khong co gi de resume, chi copy best.pt")
             m = None
         else:
@@ -142,7 +139,6 @@ def main() -> None:
             exist_ok=True,
             fraction=args.fraction, close_mosaic=args.close_mosaic,
             optimizer=args.optimizer, lr0=args.lr0, warmup_epochs=args.warmup_epochs,
-            freeze=args.freeze or None,
             # Augment: mac dinh Ultralytics (mosaic, HSV, scale 0.5, flip ngang) + nhe tay hon ve mau
             # vi anh that la anh dien thoai (den vang/toi) — da co ban cat doc 3:4 tu buoc 10.
             hsv_h=0.015, hsv_s=0.6, hsv_v=0.45, fliplr=0.5, degrees=0.0, mixup=0.0,

@@ -1,8 +1,9 @@
 """
 21 — Gia lap LUONG AI CUA APP tren anh dien thoai that (chi phan loai theo thu muc, KHONG can box) — 2026-12-08.
 
-    python scripts/21_eval_app_flow.py --images /content/app_test --model-dir artifacts/ft10-s/export \
-        [--hf-repo user/snapget-ai-model] --out artifacts/app_eval/ft10-s
+    python scripts/21_eval_app_flow.py --images /content/app_test --model-dir /content/y2_model \
+        --hf-repo user/snapget-ai-model --out artifacts/app_eval/y2-s
+    (--model-dir rong + --hf-repo = tai DUNG model dang deploy tu HF repo; hoac thu muc export cua 16)
 
 Luong that: app chup -> JPEG -> Cloudinary (server chen w_640,h_640,c_limit,f_jpg,q_auto) -> server goi
 ai-service POST /verify {targetClass, targetClasses = nhom lop cua quest} -> matched -> quest hoan thanh.
@@ -15,10 +16,10 @@ Script nay chay DUNG code /verify cua ml/ai-service/app.py (import truc tiep, kh
 Cau truc thu muc anh (ten thu muc = key quest; anh trong thu muc LUON dung voi quest do):
     app_test/
       bicycle/   xe dap HOAC xe may        laptop/   laptop HOAC ban phim     umbrella/
-      chair/                               cup/      coc HOAC chai             clock/
+      chair/                               cup/      coc HOAC chai
       person/    >= 2 nguoi
       none/      (tuy chon) anh KHONG co vat nao cua moi quest -> do "nhan nham" sach
-Thu muc la (khong phai quest) -> bao loi. Thu muc rong / khong co -> bo qua quest do.
+Thu muc la (khong phai quest, vd clock/) -> bo qua. Thu muc rong / khong co -> bo qua quest do.
 
 Chi so:
   - Ti le qua (= do chinh xac theo app): moi anh trong <quest>/ gui dung quest do -> matched?  Truot = "tu choi sai".
@@ -101,8 +102,8 @@ def main() -> None:
     root, out = Path(args.images), Path(args.out)
     subdirs = sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
     unknown = [d for d in subdirs if d not in QUEST_GROUPS and d != NONE_DIR]
-    if unknown:
-        raise SystemExit(f"!! thu muc khong phai quest: {unknown} (hop le: {list(QUEST_GROUPS)} + '{NONE_DIR}')")
+    if unknown:  # vd clock/ (khong phai quest cua y2) -> bo qua, khong tinh
+        print(f"!! bo qua thu muc khong phai quest: {unknown} (quest: {list(QUEST_GROUPS)} + '{NONE_DIR}')")
     svc, client = load_service(Path(args.model_dir), args.hf_repo, args.threshold_overrides)
     if not svc.verifier.ready:
         raise SystemExit(f"!! khong nap duoc model chinh o {args.model_dir} (can model.onnx)")

@@ -10,7 +10,6 @@
   --model NAME=PATH       YOLO .pt (GPU neu co) hoac .onnx (CPU). Model 80 lop COCO (yolo11s.pt) tu dong
                           cat head con cac lop CLASSES = baseline "KHONG fine-tune". Model co NHIEU lop hon
                           CLASSES (vd y1 12 lop) chi lay diem cac lop CLASSES -> so sanh cap anh (khong chay detection).
-  --classifier NAME=ONNX  model v0 (MobileNetV3) — chi co so lieu cap anh (khong co box).
 
 2 cap so lieu:
   1. DETECTION (Ultralytics val, chi YOLO .pt): mAP50, mAP50-95, P/R/F1 tung lop, CONFUSION MATRIX
@@ -45,10 +44,8 @@ from snapget12.metrics import (  # noqa: E402
     plot_pr_curves,
     pr_curves,
     save_json,
-    sigmoid,
 )
 from snapget12.yolo import (  # noqa: E402
-    classifier_preprocess,
     clean_stem,
     image_scores_from_raw,
     label_path_for,
@@ -107,20 +104,18 @@ class OnnxScorer:
 
         self.sess = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
         self.name = self.sess.get_inputs()[0].name
-        self.kind = kind  # yolo | classifier
+        self.kind = kind  # yolo
 
     def one(self, p) -> np.ndarray:
         img = load_rgb(p)
-        if self.kind == "yolo":
-            return image_scores_from_raw(self.sess.run(None, {self.name: letterbox(img)[0]})[0])[0]
-        return sigmoid(self.sess.run(None, {self.name: classifier_preprocess(img)})[0][0].astype(np.float64))
+        return image_scores_from_raw(self.sess.run(None, {self.name: letterbox(img)[0]})[0])[0]
 
     def __call__(self, paths: list[Path], batch: int = 0) -> np.ndarray:
         return np.stack([self.one(p) for p in paths]) if paths else np.zeros((0, len(CLASSES)))
 
     def latency(self, p, n: int = 30) -> dict:
         img = load_rgb(p)
-        x = letterbox(img)[0] if self.kind == "yolo" else classifier_preprocess(img)
+        x = letterbox(img)[0]
         for _ in range(3):
             self.sess.run(None, {self.name: x})
         t = []
@@ -233,7 +228,6 @@ def main() -> None:
     ap.add_argument("--root", default="/content/yolo", help="output cua 11_merge_external.py")
     ap.add_argument("--out", default="artifacts/eval")
     ap.add_argument("--model", action="append", default=[])
-    ap.add_argument("--classifier", action="append", default=[])
     ap.add_argument("--min-precision", type=float, default=MIN_PRECISION_REAL)
     ap.add_argument("--max-coco", type=int, default=2000, help="lay mau COCO test cho nhanh (0 = het)")
     ap.add_argument("--vn-meta", help="metadata.csv cua tap VN -> metric theo dieu kien chup")
@@ -257,9 +251,9 @@ def main() -> None:
     y_cal = labels_for(calib)
     print(f"calib ({calib_name}) {len(calib)} anh | real_test {len(splits['real_test'])} | coco_test {len(splits['coco_test'])}")
 
-    runs = [(n, p, "yolo") for n, p in parse_named(args.model)] + [(n, p, "classifier") for n, p in parse_named(args.classifier)]
+    runs = [(n, p, "yolo") for n, p in parse_named(args.model)]
     if not runs:
-        raise SystemExit("!! can it nhat 1 --model hoac --classifier")
+        raise SystemExit("!! can it nhat 1 --model")
     ablation = []
     for name, path, kind in runs:
         print(f"\n===== {name} ({kind}: {path}) =====")
