@@ -116,9 +116,18 @@ def main() -> None:
     if args.resume:
         if not last.exists():
             raise SystemExit(f"!! khong co {last} de resume — bo --resume de train moi")
-        print(f"Resume tu {last}")
-        m = YOLO(str(last))
-        m.train(resume=True, trainer=keep_head_trainer())
+        import torch
+
+        ckpt = torch.load(str(last), map_location="cpu", weights_only=False)
+        if ckpt.get("optimizer") is None or ckpt.get("epoch", -1) == -1:
+            # Lan train da XONG (Ultralytics xoa optimizer khoi last.pt) — resume luc nay Ultralytics se bo qua
+            # data.yaml va train coco8 mac dinh (gap 2026-12-14) -> khong train, chi copy best.pt
+            print(f"{run_dir} da train XONG — khong co gi de resume, chi copy best.pt")
+            m = None
+        else:
+            print(f"Resume tu {last}")
+            m = YOLO(str(last))
+            m.train(resume=True, trainer=keep_head_trainer())
     else:
         if last.exists():
             raise SystemExit(f"!! {run_dir} da co lan train truoc. Dung --resume de chay tiep, hoac doi --name.")
