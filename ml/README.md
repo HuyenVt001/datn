@@ -39,8 +39,8 @@ ml/
 │   └─ snapget_app_eval.ipynb     ← giả lập app với model y2 đang deploy (21; CPU)
 └─ ai-service/                    FastAPI trên Google Cloud Run — phục vụ y2 (model_meta.json "arch": "yolo")
     ├─ app.py                     /health · /verify · /generate (tắt mặc định)
-    ├─ test_app.py                smoke test (model ONNX giả, cả classifier lẫn yolo)
-    ├─ dev_fake_model.py          model giả để chạy local: mặc định classifier, --arch yolo
+    ├─ test_app.py                smoke test (model YOLO giả 9 lớp + model person giả)
+    ├─ dev_fake_model.py          model YOLO giả 9 lớp để chạy local; --task person
     └─ model/                     RỖNG trong repo — tải từ HF Model repo lúc chạy (env MODEL_REPO)
 ```
 
@@ -60,7 +60,7 @@ Kiểm thử cục bộ (không cần GPU/dữ liệu thật):
 ```bash
 cd ml && pytest snapget12/tests_metrics.py snapget12/tests_yolo.py -q
 cd ml/ai-service && pip install -r requirements.txt onnx pytest && pytest test_app.py -q
-python dev_fake_model.py --arch yolo && $env:API_KEY='dev-key'; python -m uvicorn app:app --port 8080
+python dev_fake_model.py && $env:API_KEY='dev-key'; python -m uvicorn app:app --port 8080
 ```
 
 ## Deploy AI service (Google Cloud Run)

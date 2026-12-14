@@ -1,10 +1,10 @@
 """
-Smoke test cho Space — chay duoc TRUOC KHI co model that:
+Smoke test ai-service — chay duoc KHONG can model that:
     pip install -r requirements.txt onnx pytest && pytest test_app.py -q
 
-Tao 1 model ONNX gia (12 logits = trung binh pixel * w + b, xac dinh) + thresholds
-+ meta vao thu muc tam, roi test /health, auth X-API-Key, /verify (anh phuc vu qua
-httpx mock), /generate khi LLM chua san sang -> 503.
+Tao model YOLO gia 9 lop (dev_fake_model.py, diem theo do sang anh) + thresholds + meta vao thu muc tam,
+roi test /health, auth X-API-Key, /verify (anh phuc vu qua httpx mock), quest gop nhom, model phu person,
+/generate khi LLM chua san sang -> 503.
 """
 from __future__ import annotations
 
@@ -20,29 +20,15 @@ from PIL import Image
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    import onnx
-    from onnx import TensorProto, helper
+    import dev_fake_model
 
     model_dir = tmp_path_factory.mktemp("model")
-    # Model gia: y = ReduceMean(x, axes=[1,2,3]) * W + B  -> (1,12) logits
-    X = helper.make_tensor_value_info("input", TensorProto.FLOAT, [1, 3, 224, 224])
-    Y = helper.make_tensor_value_info("logits", TensorProto.FLOAT, [1, 12])
-    W = helper.make_tensor("W", TensorProto.FLOAT, [1, 12], np.linspace(-2, 2, 12).astype(np.float32).tolist())
-    B = helper.make_tensor("B", TensorProto.FLOAT, [1, 12], np.zeros(12, dtype=np.float32).tolist())
-    axes = helper.make_tensor("axes", TensorProto.INT64, [3], [1, 2, 3])
-    nodes = [
-        helper.make_node("ReduceMean", ["input", "axes"], ["m"], keepdims=1),  # (1,1,1,1)
-        helper.make_node("Reshape", ["m", "shape"], ["m2"]),
-        helper.make_node("Mul", ["m2", "W"], ["mw"]),
-        helper.make_node("Add", ["mw", "B"], ["logits"]),
-    ]
-    shape = helper.make_tensor("shape", TensorProto.INT64, [2], [1, 1])
-    graph = helper.make_graph(nodes, "fake", [X], [Y], initializer=[W, B, axes, shape])
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)])
-    model.ir_version = 9
-    onnx.save(model, model_dir / "model.onnx")
+    # Model YOLO gia 9 lop (dev_fake_model.py): anh trang -> motorcycle cao / cup thap; anh den -> nguoc lai
+    dev_fake_model.build_yolo(model_dir)
     (model_dir / "thresholds.json").write_text(json.dumps({"cup": 0.3, "motorcycle": 0.9}))
-    (model_dir / "model_meta.json").write_text(json.dumps({"modelVersion": "test", "inputSize": 224}))
+    meta = json.loads((model_dir / "model_meta.json").read_text())
+    meta["modelVersion"] = "test"
+    (model_dir / "model_meta.json").write_text(json.dumps(meta))
 
     os.environ["API_KEY"] = "test-key-123"
     os.environ["MODEL_DIR"] = str(model_dir)
@@ -96,16 +82,16 @@ def test_verify_matched_and_not(client, monkeypatch):
     monkeypatch.setattr(app_module, "fetch_image", fake_fetch)
     headers = {"X-API-Key": "test-key-123"}
 
-    # Anh trang: mean pixel sau normalize > 0 -> logits = mean*W: motorcycle (W=+2) cao, cup (W=-2) thap
+    # Anh trang: mean pixel > 0.5 -> motorcycle (W duong) cao, cup (W am) thap
     r = c.post("/verify", json={"imageUrl": "https://x/white.jpg", "targetClass": "motorcycle"}, headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
     assert set(body) == {"matched", "score", "threshold", "scores", "modelVersion", "latencyMs", "box", "matchedClass"}
     assert body["matchedClass"] == "motorcycle"
-    assert len(body["scores"]) == 12
+    assert len(body["scores"]) == 9
     assert body["threshold"] == 0.9
     assert body["matched"] is True and body["score"] >= 0.9
-    assert body["box"] is None  # classifier khong co box
+    assert body["box"] is not None and len(body["box"]) == 4
 
     r = c.post("/verify", json={"imageUrl": "https://x/white.jpg", "targetClass": "cup"}, headers=headers)
     assert r.json()["matched"] is False
@@ -137,7 +123,7 @@ def test_generate_llm_disabled_returns_503(client):
 def test_preprocess_shape_and_exif(client):
     _, app_module = client
     x = app_module.verifier.preprocess(_jpeg((10, 20, 30), size=(640, 480)))
-    assert x.shape == (1, 3, 224, 224) and x.dtype == np.float32
+    assert x.shape == (1, 3, 640, 640) and x.dtype == np.float32
 
 
 # ---------------------------------------------------------------------------
@@ -166,7 +152,7 @@ def test_yolo_letterbox_portrait_geometry(client, yolo_verifier):
     _, app_module = client
     x, info = app_module.letterbox(Image.new("RGB", (300, 400), (255, 0, 0)), 640)
     assert x.shape == (1, 3, 640, 640) and x.dtype == np.float32
-    assert info["pad"] == (80, 0)  # anh doc: KHONG cat, pad 2 ben (khac classifier center-crop)
+    assert info["pad"] == (80, 0)  # anh doc: KHONG cat, pad 2 ben
     assert np.allclose(x[0, :, 320, 0], 114 / 255) and np.allclose(x[0, :, 320, 320], [1.0, 0.0, 0.0])
     assert yolo_verifier.preprocess(_jpeg(size=(1080, 1920))).shape == (1, 3, 640, 640)
 
@@ -180,7 +166,7 @@ def test_yolo_verify_scores_and_box(client, yolo_verifier, monkeypatch):
     monkeypatch.setattr(app_module, "fetch_image", fake_fetch)
     h = {"X-API-Key": "test-key-123"}
     body = c.post("/verify", json={"imageUrl": "https://x/white.jpg", "targetClass": "motorcycle"}, headers=h).json()
-    assert body["matched"] is True and body["modelVersion"] == "fake-dev-yolo" and len(body["scores"]) == 12
+    assert body["matched"] is True and body["modelVersion"] == "fake-dev-yolo" and len(body["scores"]) == 9
     # box gia o giua anh letterbox (320,320,200,200) -> doi ve anh goc 300x400: x (220-80)/1.6/300 ...
     assert body["box"] == pytest.approx([140 / 1.6 / 300, 220 / 1.6 / 400, 340 / 1.6 / 300, 420 / 1.6 / 400], abs=1e-3)
     assert c.post("/verify", json={"imageUrl": "https://x/white.jpg", "targetClass": "cup"}, headers=h).json()["matched"] is False

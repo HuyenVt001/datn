@@ -5,7 +5,7 @@ Phục vụ 2 việc cho tính năng **AI Daily Quest** (kế hoạch: `QUEST_AI
 | Route | Auth | Việc |
 |---|---|---|
 | `GET /health` | public | keep-warm + trạng thái model/LLM |
-| `POST /verify` | `X-API-Key` | ONNX 12 lớp (**tự train**) — ảnh có chứa `targetClass` không. Theo `model_meta.json` `"arch"`: **`yolo`** (y1, YOLO11 detection, letterbox 640, điểm = max theo anchor, trả thêm `box`) hoặc `classifier` (v0, MobileNetV3, mặc định khi không có `arch`). **(2026-11-27)** nhận `targetClasses` (quest gộp nhóm — khớp nếu bất kỳ lớp nào ≥ ngưỡng) + **model phụ** `person/` (YOLO11n COCO, điểm = người thứ 2 sau NMS → quest ≥ 2 người) |
+| `POST /verify` | `X-API-Key` | ONNX y2 9 lớp (**tự train**, YOLO11s detection) — ảnh có chứa `targetClass` không: letterbox 640, điểm = max theo anchor, trả thêm `box`. **(2026-11-27)** nhận `targetClasses` (quest gộp nhóm — khớp nếu bất kỳ lớp nào ≥ ngưỡng) + **model phụ** `person/` (YOLO11n COCO, điểm = người thứ 2 sau NMS → quest ≥ 2 người) |
 | `POST /generate` | `X-API-Key` | (tuỳ chọn) Qwen2.5-1.5B GGUF viết câu quest tiếng Việt — mặc định **TẮT**, xem mục "LLM" |
 
 Chỉ server NestJS gọi service này; app Android không bao giờ gọi trực tiếp.
@@ -67,18 +67,18 @@ Muốn bật tự host: bỏ comment 2 dòng `llama-cpp-python` trong `requireme
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt onnx pytest
-.\.venv\Scripts\python -m pytest test_app.py -q      # 7 test
+.\.venv\Scripts\python -m pytest test_app.py -q      # 16 test
 ```
 
 ### Chạy service local với **model giả** → test end-to-end server ↔ service ↔ app trước khi train
 
 ```powershell
-.\.venv\Scripts\python dev_fake_model.py                 # ghi model/ (model.onnx + thresholds.json + model_meta.json, modelVersion "fake-dev")
+.\.venv\Scripts\python dev_fake_model.py                 # ghi model/ (YOLO giả 9 lớp y2: model.onnx + thresholds.json + model_meta.json, modelVersion "fake-dev-yolo")
 $env:API_KEY='dev-key'; .\.venv\Scripts\python -m uvicorn app:app --port 8080
 # server/.env:  AI_SERVICE_URL=http://localhost:8080   AI_SERVICE_API_KEY=dev-key   → npm run start:dev
 ```
 
-Model giả chấm điểm theo **độ sáng ảnh**: ảnh sáng/trắng → khớp `motorcycle`/`bicycle`/`umbrella`/`clock`; ảnh tối → khớp `cup`/`bottle`/`chair`. Đủ để thấy cả toast "🎯 +30 Astrite" lẫn "doesn't match" trên app, log `aiVerifications` và trang admin. **Không upload model này lên HF/Cloud Run** (`model/*.onnx|json` đã gitignore).
+Model giả chấm điểm theo **độ sáng ảnh**: ảnh sáng/trắng → khớp `motorcycle`/`bicycle`/`umbrella`; ảnh tối → khớp `cup`/`bottle`/`book`. Đủ để thấy cả toast "🎯 +30 Astrite" lẫn "doesn't match" trên app, log `aiVerifications` và trang admin. **Không upload model này lên HF/Cloud Run** (`model/*.onnx|json` đã gitignore).
 
 ## Biến môi trường
 
