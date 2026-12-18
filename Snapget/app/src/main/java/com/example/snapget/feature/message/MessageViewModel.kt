@@ -13,11 +13,16 @@ import com.example.snapget.core.network.serverMessage
 import com.example.snapget.feature.friends.data.FriendsRepository
 import com.example.snapget.feature.message.data.ChatTarget
 import com.example.snapget.feature.message.data.MessageRepository
+import com.example.snapget.feature.profile.data.ProfileRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +32,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 
-/** 1 dong hoi thoai da resolve ten/avatar (tu danh sach ban be). */
+/** 1 dong hoi thoai da resolve ten/avatar (ban be, hoac ho so cong khai neu da huy ket ban). */
 data class ConversationUi(
     val counterpartId: String,
     val name: String,
@@ -35,6 +40,16 @@ data class ConversationUi(
     val preview: String,
     val sendTime: String,
     val unread: Boolean,
+)
+
+/**
+ * (2026-12-15) Nguoi dang chat 1-1. [isFriend] = false (da huy ket ban) -> hoi thoai CHI XEM:
+ * van hien ten/avatar + tin cu, an o nhap / reply / reaction / thu hoi.
+ */
+data class ChatPeer(
+    val name: String,
+    val avatar: String,
+    val isFriend: Boolean,
 )
 
 /**
@@ -47,6 +62,7 @@ data class ConversationUi(
 class MessageViewModel @Inject constructor(
     private val messageRepository: MessageRepository,
     private val friendsRepository: FriendsRepository,
+    private val profileRepository: ProfileRepository,
     private val auth: FirebaseAuth,
 ) : ViewModel() {
 
@@ -55,6 +71,14 @@ class MessageViewModel @Inject constructor(
     /** Ban be (uid -> ten/avatar) de resolve nguoi trong hoi thoai. */
     private val _friendsById = MutableStateFlow<Map<String, FriendUi>>(emptyMap())
     val friendsById: StateFlow<Map<String, FriendUi>> = _friendsById.asStateFlow()
+
+    /** Nguoi dang chat 1-1 (null = chua tai xong). */
+    private val _chatPeer = MutableStateFlow<ChatPeer?>(null)
+    val chatPeer: StateFlow<ChatPeer?> = _chatPeer.asStateFlow()
+    private var chatPeerJob: Job? = null
+
+    /** Ho so nguoi KHONG con la ban be (uid -> ten/avatar) — tranh goi lai moi lan lam moi ngam. */
+    private val formerFriends = mutableMapOf<String, FriendUi>()
 
     private val _conversations = MutableStateFlow<List<ConversationUi>>(emptyList())
     val conversations: StateFlow<List<ConversationUi>> = _conversations.asStateFlow()
@@ -136,18 +160,22 @@ class MessageViewModel @Inject constructor(
             if (!silent) _conversationsStatus.value = LoadStatus.Loading()
             try {
                 // Ban be truoc de co ten/avatar (nhan tin chi voi ban be)
-                val friends = friendsRepository.listFriends().associate { dto ->
-                    dto.uid to FriendUi(
-                        id = dto.uid,
-                        name = dto.fullName ?: "Snapget user",
-                        avatar = dto.avatar.orEmpty(),
-                    )
-                }
-                _friendsById.value = friends
+                val friends = fetchFriends()
 
                 val uid = myUid
-                val withMessages = messageRepository.getConversations().map { convo ->
-                    val friend = friends[convo.counterpartId]
+                val summaries = messageRepository.getConversations()
+                // (2026-12-15) Da huy ket ban -> khong co trong danh sach ban be: lay ten/avatar tu
+                // ho so cong khai (truoc day hien "Snapget user" + avatar trong)
+                if (!silent) formerFriends.clear()
+                val others = coroutineScope {
+                    summaries.map { it.counterpartId }
+                        .filter { it !in friends }
+                        .map { id -> async { id to fetchFormerFriend(id) } }
+                        .awaitAll()
+                        .toMap()
+                }
+                val withMessages = summaries.map { convo ->
+                    val friend = friends[convo.counterpartId] ?: others[convo.counterpartId]
                     val last = convo.lastMessage
                     ConversationUi(
                         counterpartId = convo.counterpartId,
@@ -336,6 +364,7 @@ class MessageViewModel @Inject constructor(
                 _thread.value = _thread.value + sent
             } catch (e: Exception) {
                 _sendError.value = e.serverMessage("Failed to send message.")
+                recheckPeerIfForbidden(e)
                 onFailed()
             }
         }
@@ -428,6 +457,7 @@ class MessageViewModel @Inject constructor(
                 _thread.value = _thread.value + sent
             } catch (e: Exception) {
                 _sendError.value = e.serverMessage("Failed to send message.")
+                recheckPeerIfForbidden(e)
             } finally {
                 _sendingMedia.value = false
             }
@@ -452,6 +482,7 @@ class MessageViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 _sendError.value = e.serverMessage("Failed to react.")
+                recheckPeerIfForbidden(e)
             }
         }
     }
@@ -770,24 +801,77 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * Chi tai danh sach ban be (ten/avatar) neu CHUA co — cho ChatScreen/GroupChatScreen.
-     * Truoc day 2 man nay goi loadConversations() moi lan mo chi de lay ten nguoi chat,
+     * Chi tai danh sach ban be (ten/avatar) neu CHUA co — cho GroupChatScreen (chat 1-1 dung
+     * [loadChatPeer]). Truoc day man chat goi loadConversations() moi lan mo chi de lay ten nguoi chat,
      * keo theo ca GET /messages/conversations (nang) hoan toan thua.
      */
     fun loadFriendsIfNeeded() {
         if (_friendsById.value.isNotEmpty()) return
         viewModelScope.launch {
             try {
-                _friendsById.value = friendsRepository.listFriends().associate { dto ->
-                    dto.uid to FriendUi(
-                        id = dto.uid,
-                        name = dto.fullName ?: "Snapget user",
-                        avatar = dto.avatar.orEmpty(),
-                    )
-                }
+                fetchFriends()
             } catch (_: Exception) {
                 // Ten fallback "Snapget user" — khong chan man chat
             }
+        }
+    }
+
+    /**
+     * (2026-12-15) Tai ten/avatar + trang thai ban be cua nguoi dang chat 1-1. Goi khi mo man,
+     * quay lai app, co push chap nhan ket ban, va khi server tu choi gui tin (403).
+     */
+    fun loadChatPeer(uid: String) {
+        chatPeerJob?.cancel()
+        chatPeerJob = viewModelScope.launch {
+            try {
+                val friend = fetchFriends()[uid]
+                val profile = friend ?: fetchFormerFriend(uid)
+                _chatPeer.value = ChatPeer(
+                    // Khong tai duoc ho so -> giu ten/avatar dang hien (neu co)
+                    name = profile?.name ?: _chatPeer.value?.name ?: "Snapget user",
+                    avatar = profile?.avatar ?: _chatPeer.value?.avatar.orEmpty(),
+                    isFriend = friend != null,
+                )
+            } catch (_: Exception) {
+                // Loi mang -> giu trang thai cu; server van chan gui tin neu khong phai ban be
+            }
+        }
+    }
+
+    /** Server tra 403 khi dang chat 1-1 = doi phuong vua huy ket ban -> cap nhat de khoa o nhap. */
+    private fun recheckPeerIfForbidden(e: Exception) {
+        if (e is HttpException && e.code() == 403) {
+            (deltaTarget as? ChatTarget.User)?.let { loadChatPeer(it.id) }
+        }
+    }
+
+    /** Tai danh sach ban be + cap nhat [friendsById]. Nem loi. */
+    private suspend fun fetchFriends(): Map<String, FriendUi> {
+        val friends = friendsRepository.listFriends().associate { dto ->
+            dto.uid to FriendUi(
+                id = dto.uid,
+                name = dto.fullName ?: "Snapget user",
+                avatar = dto.avatar.orEmpty(),
+            )
+        }
+        _friendsById.value = friends
+        return friends
+    }
+
+    /** Ho so cong khai cua nguoi khong con la ban be; null neu loi / tai khoan da xoa. */
+    private suspend fun fetchFormerFriend(uid: String): FriendUi? {
+        formerFriends[uid]?.let { return it }
+        return try {
+            val profile = profileRepository.getPublicProfile(uid)
+            FriendUi(
+                id = uid,
+                name = profile.fullName ?: "Snapget user",
+                avatar = profile.avatar.orEmpty(),
+            ).also { formerFriends[uid] = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
     }
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon kenh chia se: nen gradient 48x48 + glyph trang (bo 4 icon ic_share_* dung chung khung). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M0,0h48v48h-48z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="24"
+                android:endY="48"
+                android:startX="24"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF98A2B3" android:offset="0.0" />
+                <item android:color="#FF566074" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:scaleX="1.15"
+        android:scaleY="1.15"
+        android:translateX="10.43"
+        android:translateY="10.2">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M15.75,4.5a3,3,0,1,1,.825,2.066l-8.421,4.679a3.002,3.002,0,0,1,0,1.51l8.421,4.679a3,3,0,1,1,-.729,1.31l-8.421,-4.678a3,3,0,1,1,0,-4.132l8.421,-4.679a3,3,0,0,1,-.096,-.755Z" />
+    </group>
+</vector>

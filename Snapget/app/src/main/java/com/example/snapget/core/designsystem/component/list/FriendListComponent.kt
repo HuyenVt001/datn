@@ -69,7 +69,6 @@ import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.data.SampleData
 import com.example.snapget.core.designsystem.component.button.ShowMoreShowLessButton
 import com.example.snapget.core.designsystem.component.circle.Circle
-import com.example.snapget.core.designsystem.component.circle.IconSetting
 import com.example.snapget.core.designsystem.component.container.BlurredContainer
 import com.example.snapget.core.designsystem.skin.SkinIcon
 import com.example.snapget.core.designsystem.skin.SkinIconSize
@@ -233,12 +232,13 @@ fun ThirdPartyAppItem(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    // Icon app ngoai = drawable LOCAL (truoc tai URL wikimedia/icons8 -> hay loi, mat icon)
+    // Icon app ngoai = drawable LOCAL (truoc tai URL wikimedia/icons8 -> hay loi, mat icon).
+    // Nen gradient cua icon phu kin vong tron; chi khi duoc chon moi chua khe cho vien accent.
     Circle(
         outerSize = 56.dp,
-        gap = 1.dp,
-        backgroundColor = Color.White,
-        borderColor = if (isSelected) SkinTheme.colors.accent else SkinTheme.colors.pill,
+        gap = if (isSelected) 4.dp else 0.dp,
+        backgroundColor = Color.Transparent,
+        borderColor = if (isSelected) SkinTheme.colors.accent else Color.Transparent,
         onClick = onClick,
         innerContent = {
             Image(
@@ -261,10 +261,10 @@ data class ThirdPartyApp(
 )
 
 val listThirdPartyApp = listOf(
-    ThirdPartyApp(name = "Messenger", icon = R.drawable.fb, target = ShareTarget.MESSENGER),
-    ThirdPartyApp(name = "Instagram", icon = R.drawable.insta, target = ShareTarget.INSTAGRAM),
-    ThirdPartyApp(name = "Messages", icon = R.drawable.message, target = ShareTarget.SMS),
-    ThirdPartyApp(name = "Others", icon = R.drawable.ic_connection, target = ShareTarget.OTHER),
+    ThirdPartyApp(name = "Messenger", icon = R.drawable.ic_share_messenger, target = ShareTarget.MESSENGER),
+    ThirdPartyApp(name = "Instagram", icon = R.drawable.ic_share_instagram, target = ShareTarget.INSTAGRAM),
+    ThirdPartyApp(name = "Messages", icon = R.drawable.ic_share_messages, target = ShareTarget.SMS),
+    ThirdPartyApp(name = "Others", icon = R.drawable.ic_share_others, target = ShareTarget.OTHER),
 )
 
 private const val PACKAGE_MESSENGER = "com.facebook.orca"
@@ -631,8 +631,8 @@ fun HorizontalShowMoreComponent() {
 }
 
 /**
- * Section chia se link moi ket ban: moi hang mo dung app dich (khong co -> share chooser),
- * hang cuoi "Copy link" chep link vao clipboard.
+ * Section chia se link moi ket ban: moi hang mo dung app dich (khong co -> share chooser).
+ * Chep link = nut Copy trong [InviteLinkCard].
  */
 @Composable
 fun ShareYourLinkComponent(
@@ -674,21 +674,6 @@ fun ShareYourLinkComponent(
                 },
             )
         }
-
-        ShareRow(
-            label = "Copy link",
-            onClick = { copyInviteLink(context, inviteLink) },
-            leading = {
-                Circle(
-                    outerSize = 56.dp,
-                    gap = 14.dp,
-                    backgroundColor = SkinTheme.colors.pill,
-                    borderColor = SkinTheme.colors.onSurfaceVariant,
-                    onClick = { copyInviteLink(context, inviteLink) },
-                    iconSetting = IconSetting(icon = Icons.Outlined.ContentCopy, contentDescription = null),
-                )
-            },
-        )
     }
 }
 

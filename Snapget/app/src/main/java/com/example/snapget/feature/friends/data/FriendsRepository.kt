@@ -61,14 +61,16 @@ class FriendsRepository @Inject constructor(
         /**
          * Rut inviteCode tu noi dung QR / deep link: chap nhan link App Links
          * (https://snapget-d8693.web.app/invite/{code}), scheme du phong
-         * (snapget://invite/{code}) lan ma tho.
+         * (snapget://invite/{code}) lan ma tho go tay
+         * (bo khoang trang, ve chu thuong — server sinh ma hex chu thuong). Dan ca tin
+         * nhan chia se cung duoc: chi lay doan ngay sau /invite/.
          */
         fun parseInviteCode(raw: String): String {
             val trimmed = raw.trim()
             return if (trimmed.contains("/invite/")) {
-                trimmed.substringAfterLast("/invite/").trimEnd('/')
+                trimmed.substringAfterLast("/invite/").takeWhile { it.isLetterOrDigit() || it == '-' || it == '_' }
             } else {
-                trimmed
+                trimmed.filterNot { it.isWhitespace() }.lowercase()
             }
         }
     }

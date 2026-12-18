@@ -51,6 +51,7 @@ import com.example.snapget.core.designsystem.component.layout.bringIntoViewOnKey
 import com.example.snapget.core.designsystem.component.list.FriendList
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheet
 import com.example.snapget.core.designsystem.component.sheet.CaptionBottomSheetData
+import com.example.snapget.core.designsystem.component.sheet.CaptionItem
 import com.example.snapget.core.designsystem.component.sheet.generalCaptions
 import com.example.snapget.core.designsystem.component.sheet.rememberCurrentTime
 import com.example.snapget.core.designsystem.component.video.GifVideoPlayer
@@ -167,6 +168,9 @@ fun SubmitPhotoScreen(
     // Captions List (chip dien noi dung vao o, sua tiep duoc); gui kem khi Send
     var caption by remember { mutableStateOf<String?>(null) }
 
+    // Chip dang ap kieu (gradient + icon) cho o caption; null = pill trang mo mac dinh
+    var captionStyle by remember { mutableStateOf<CaptionItem?>(null) }
+
     // Id chong dang TRUNG: sinh 1 lan cho MOI lan vao man nay, giu nguyen qua cac
     // lan bam dang lai (request truoc timeout nhung bai DA len -> server tra bai cu)
     val submitRequestId = remember { java.util.UUID.randomUUID().toString() }
@@ -206,9 +210,12 @@ fun SubmitPhotoScreen(
                 data = captionBottomSheetData,
                 onDismiss = { showCaptionSheet = false },
                 onCaptionSelected = { item ->
-                    // Chip "Text" -> pill rong de tu go; chip khac -> dien noi dung chip, sua tiep duoc
+                    // Chip "Text" -> pill mac dinh, rong de tu go; chip khac -> dien noi dung
+                    // + giu nguyen kieu (mau, icon) cua chip, sua chu tiep duoc
                     // (goi SAU khi sheet da truot xuong xong)
-                    caption = if (item.title == "Text") "" else item.title
+                    val isPlainText = item.title == "Text"
+                    caption = if (isPlainText) "" else item.title
+                    captionStyle = item.takeUnless { isPlainText }
                     showCaptionSheet = false
                 },
             )
@@ -280,6 +287,7 @@ fun SubmitPhotoScreen(
                         InputCaptionPill(
                             text = caption.orEmpty(),
                             onTextChange = { caption = it },
+                            style = captionStyle,
                         )
                     }
 

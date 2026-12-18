@@ -79,10 +79,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.example.snapget.core.common.LoadStatus
@@ -98,6 +102,7 @@ import com.example.snapget.core.designsystem.skin.SkinIconSize
 import com.example.snapget.core.designsystem.skin.SkinLoading
 import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.designsystem.skin.skinChatWallpaper
+import com.example.snapget.core.fcm.FriendPushEvents
 import com.example.snapget.core.network.dto.MessageDto
 import com.example.snapget.core.util.avatarOrDefault
 import com.example.snapget.core.util.copyUriToCacheFile
@@ -110,6 +115,8 @@ import kotlinx.coroutines.delay
  * Chat 1-1 — doc/gui qua API /messages (da migrate khoi Firestore 2026-07-12).
  * Tin moi: poll DELTA ~10s khi o foreground + ngay khi co push FCM (ThreadPollingEffect, 2026-12-01).
  * Ho tro TEXT + EMOJI (emoji hien to, khong bubble).
+ * (2026-12-15) Da huy ket ban -> CHI XEM tin cu: o nhap thay bang [ChatLockedNotice], an
+ * reply / reaction / thu hoi (kieu block cua Messenger).
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -122,13 +129,14 @@ fun ChatScreen(
     val messenger = rememberMessenger()
     val thread by messageViewModel.thread.collectAsState()
     val threadStatus by messageViewModel.threadStatus.collectAsState()
-    val friendsById by messageViewModel.friendsById.collectAsState()
+    val peer by messageViewModel.chatPeer.collectAsState()
     val sendError by messageViewModel.sendError.collectAsState()
     val myUid = messageViewModel.myUid
 
-    val recipient = friendsById[recipientId]
-    val recipientName = recipient?.name ?: "Snapget user"
-    val recipientAvatar = recipient?.avatar.orEmpty()
+    val recipientName = peer?.name ?: "Snapget user"
+    val recipientAvatar = peer?.avatar.orEmpty()
+    // Chua tai xong (null) -> coi nhu ban be de o nhap khong nhay; server van chan that
+    val canChat = peer?.isFriend != false
 
     val listState = rememberLazyListState()
     // rememberSaveable: xoay man / app bi kill khong mat chu dang go (2026-11-15)
@@ -184,10 +192,29 @@ fun ChatScreen(
         messageViewModel.sendMedia(recipientId, null, file, "audio/mp4", "VOICE")
     }
 
-    // Lan dau: tai ban be (ten/avatar — chi khi chua co) + trang 1 cua thread
+    // Lan dau: tai trang 1 cua thread
     LaunchedEffect(recipientId) {
-        messageViewModel.loadFriendsIfNeeded()
         messageViewModel.refreshThread(recipientId, showLoading = true)
+    }
+    // Ten/avatar + con la ban be khong: tai khi mo man / quay lai app / vua duoc chap nhan ket ban
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(recipientId, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            messageViewModel.loadChatPeer(recipientId)
+            FriendPushEvents.events.collect { type ->
+                if (type == FriendPushEvents.TYPE_FRIEND_ACCEPTED) messageViewModel.loadChatPeer(recipientId)
+            }
+        }
+    }
+    // Vua mat quyen chat khi dang mo man -> bo moi thao tac dang do (chu da go van giu)
+    LaunchedEffect(canChat) {
+        if (!canChat) {
+            selectedMessageId = null
+            actionTarget = null
+            replyTarget = null
+            unsendTarget = null
+            voiceRecorder.cancel()
+        }
     }
     // (2026-12-01) Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan
     ThreadPollingEffect(ChatTarget.User(recipientId)) {
@@ -273,7 +300,14 @@ fun ChatScreen(
         },
         bottomBar = {
             // Dang tim kiem -> an o nhap (giong Messenger), ket qua phu vung tin nhan
-            if (!searchMode) {
+            if (searchMode) {
+                // Khong ve gi
+            } else if (!canChat) {
+                ChatLockedNotice(
+                    name = takeFirstNameOfUser(recipientName),
+                    modifier = Modifier.padding(bottom = 15.dp),
+                )
+            } else {
                 ChatInputPill(
                     messageText = messageText,
                     onTextChange = { messageText = it },
@@ -337,6 +371,15 @@ fun ChatScreen(
                     )
                 }
 
+                // Da huy ket ban + khong con tin nao (vua xoa lich su) -> khong moi "Say hi"
+                thread.isEmpty() && !canChat -> {
+                    EmptyState(
+                        title = "No messages",
+                        message = "There's nothing left in this chat.",
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+
                 // Chat trong -> goi y "Say hi 👋" (bam = gui luon)
                 thread.isEmpty() -> {
                     EmptyState(
@@ -391,7 +434,12 @@ fun ChatScreen(
                                     isFirstInGroup = isNewSenderGroup,
                                     onMediaClick = { url, isVideo -> viewerMedia = url to isVideo },
                                     // Nhan giu -> hien hang icon 😊|↩ ben canh tin
-                                    onLongPress = { selectedMessageId = message.messageId },
+                                    // (khong con la ban be -> khong co hanh dong nao)
+                                    onLongPress = if (canChat) {
+                                        { selectedMessageId = message.messageId }
+                                    } else {
+                                        null
+                                    },
                                     isSelected = selectedMessageId == message.messageId,
                                     onSelect = { selectedMessageId = null },
                                     onReactClick = { actionTarget = message },
@@ -670,6 +718,39 @@ fun ChatTopBar(
             titleContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     )
+}
+
+/**
+ * (2026-12-15) Thay cho o nhap khi 2 nguoi khong con la ban be (kieu block cua Messenger).
+ * Cung le + nen voi [ChatInputPill].
+ */
+@Composable
+private fun ChatLockedNotice(name: String, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(15.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = SkinTheme.shapes.sheet,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            text = "You can't message $name",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "You need to be friends to chat with each other.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 /**

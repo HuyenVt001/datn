@@ -513,7 +513,7 @@ export class MessagesService {
 
   /**
    * Tha reaction len tin nhan — chi nguoi TRONG hoi thoai (1-1: sender/receiver;
-   * nhom: thanh vien). Moi nguoi 1 reaction; bam lai cung emoji = go (toggle).
+   * va con la ban be; nhom: thanh vien). Moi nguoi 1 reaction; bam lai cung emoji = go (toggle).
    * Tra ve tin nhan da cap nhat de app thay reactions ngay khong cho poll.
    */
   async react(uid: string, messageId: string, emoji: string): Promise<Message> {
@@ -532,6 +532,13 @@ export class MessagesService {
       }
     } else if (message.senderId !== uid && message.receiverId !== uid) {
       throw new ForbiddenException('Only conversation members can react.');
+    } else {
+      // (2026-12-15) Da huy ket ban -> hoi thoai chi con xem lai, khong tha/go reaction (giong send)
+      const other = message.senderId === uid ? (message.receiverId ?? '') : message.senderId;
+      const pair = await this.friendshipsRepo.findPair(uid, other);
+      if (!pair || pair.status !== 'ACCEPTED') {
+        throw new ForbiddenException('You can only react to messages from friends.');
+      }
     }
 
     const current = message.reactions?.[uid];

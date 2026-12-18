@@ -197,6 +197,25 @@ val decorativeCaptions = listOf(
     ),
 )
 
+// Gio do chip thoi gian sinh ra ("h:mm a") — AM/PM hoac SA/CH khi may dat tieng Viet
+private val TIME_CAPTION_REGEX = Regex("^\\d{1,2}:\\d{2} (AM|PM|SA|CH)$", RegexOption.IGNORE_CASE)
+
+/**
+ * Suy ra kieu chip tu NOI DUNG caption da dang (server chi luu chu, khong luu kieu):
+ * trung chu 1 chip co san hoac la chuoi gio -> chip do; con lai -> null (caption thuong).
+ */
+fun captionItemFor(caption: String): CaptionItem? {
+    val text = caption.trim()
+    if (TIME_CAPTION_REGEX.matches(text)) {
+        return generalCaptionsSample
+            .first { TIME_CAPTION_REGEX.matches(it.title) }
+            .copy(title = text)
+    }
+    // "Text" la chip tu go, khong phai caption co kieu
+    return (generalCaptionsSample + decorativeCaptions)
+        .firstOrNull { it.title == text && it.title != "Text" && !TIME_CAPTION_REGEX.matches(it.title) }
+}
+
 @Composable
 fun rememberCurrentTime(): String {
     var currentTime by remember { mutableStateOf("") }
@@ -320,28 +339,32 @@ fun CaptionPill(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        when {
-            item.hasVectorIcon() -> Icon(
-                imageVector = item.iconVector!!,
-                contentDescription = item.title,
-                tint = item.textColor,
-                modifier = Modifier.size(20.dp),
-            )
-
-            item.iconString != null -> Text(
-                text = item.iconString,
-                fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                color = item.textColor,
-                modifier = Modifier.padding(end = 8.dp),
-            )
-
-            else -> Spacer(modifier = Modifier.width(0.dp))
-        }
+        CaptionPillIcon(item)
         Spacer(Modifier.width(8.dp))
         Text(
             text = item.title,
             color = item.textColor,
             style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
+/** Icon dau chip caption — dung chung cho chip trong sheet va o caption tren anh. */
+@Composable
+internal fun CaptionPillIcon(item: CaptionItem) {
+    when {
+        item.hasVectorIcon() -> Icon(
+            imageVector = item.iconVector!!,
+            contentDescription = item.title,
+            tint = item.textColor,
+            modifier = Modifier.size(20.dp),
+        )
+
+        item.iconString != null -> Text(
+            text = item.iconString,
+            fontSize = MaterialTheme.typography.bodyMedium.fontSize,
+            color = item.textColor,
+            modifier = Modifier.padding(end = 8.dp),
         )
     }
 }

@@ -51,10 +51,14 @@ val stickerCatalog = listOf(
     "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f97a.png", // 🥺
 )
 
-/** Trang thai ghi am — [toggle] bat/tat (tu xin quyen RECORD_AUDIO neu chua co). */
+/**
+ * Trang thai ghi am — [toggle] bat/tat (tu xin quyen RECORD_AUDIO neu chua co),
+ * [cancel] dung va bo ban ghi (khong gui).
+ */
 class VoiceRecorderState(
     val isRecording: Boolean,
     val toggle: () -> Unit,
+    val cancel: () -> Unit,
 )
 
 /**
@@ -125,6 +129,10 @@ fun rememberVoiceRecorder(onRecorded: (File) -> Unit): VoiceRecorderState {
                 ) == PackageManager.PERMISSION_GRANTED -> start()
                 else -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
+        },
+        cancel = {
+            outFile = null
+            if (isRecording) stop()
         },
     )
 }

@@ -53,7 +53,8 @@
       font-size: 16px;
       margin-bottom: 12px;
     }
-    .hint { font-size: 12px; color: #757575; margin-bottom: 0; }
+    .hint { font-size: 12px; color: #9e9e9e; margin-bottom: 0; }
+    .hint a { color: #fff; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -63,20 +64,38 @@
     <p>Your friend wants to connect on Snapget!<br>Open the app to send a friend request — once the link owner accepts, you're friends.</p>
     <div class="code" id="inviteCode">—</div>
     <a class="btn" id="openApp" href="#">Open Snapget</a>
-    <p class="hint">Don't have Snapget yet? Install the app first (APK from the dev team), then tap this link again or enter the invite code on the "Add new friend" screen.</p>
+    <p class="hint">Don't have Snapget yet? <a href="https://github.com/HuyenVt001/datn/releases">Download the APK</a>, install it, then tap this link again or enter the invite code on the "Add new friend" screen.</p>
   </div>
   <script>
+    // App chưa lên CH Play -> máy chưa cài thì dẫn tới trang tải APK
+    var DOWNLOAD_URL = 'https://github.com/HuyenVt001/datn/releases';
     // Lấy mã mời từ path /invite/{code} (rewrite về index.html nên path còn nguyên)
-    var match = location.pathname.match(/\/invite\/([^\/]+)/);
+    var match = location.pathname.match(/\/invite\/([A-Za-z0-9_-]+)/);
     var code = match ? match[1] : '';
     document.getElementById('inviteCode').textContent = code || 'Code not found';
     var btn = document.getElementById('openApp');
     if (code) {
-      // intent:// mở app qua scheme snapget:// trên Chrome Android; máy khác fallback scheme thô
+      // intent:// mở app qua scheme snapget:// trên Android, chưa cài app thì trình duyệt tự mở
+      // browser_fallback_url; máy khác dùng scheme thô
       var isAndroid = /android/i.test(navigator.userAgent);
       btn.href = isAndroid
-        ? 'intent://invite/' + code + '#Intent;scheme=snapget;package=com.example.snapget;end'
+        ? 'intent://invite/' + code + '#Intent;scheme=snapget;package=com.example.snapget;S.browser_fallback_url='
+          + encodeURIComponent(DOWNLOAD_URL) + ';end'
         : 'snapget://invite/' + code;
+
+      // Dự phòng cho trình duyệt trong app (Messenger, Instagram...) bỏ qua fallback ở trên:
+      // sau 2.5s trang vẫn đang hiện = app không mở được -> sang trang tải.
+      // App mở được thì trang bị ẩn -> huỷ hẹn giờ.
+      var timer = null;
+      var cancel = function () { clearTimeout(timer); };
+      btn.addEventListener('click', function () {
+        cancel();
+        timer = setTimeout(function () {
+          if (!document.hidden) location.href = DOWNLOAD_URL;
+        }, 2500);
+      });
+      document.addEventListener('visibilitychange', function () { if (document.hidden) cancel(); });
+      window.addEventListener('pagehide', cancel);
     } else {
       btn.style.display = 'none';
     }

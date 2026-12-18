@@ -142,10 +142,13 @@ class FriendsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val info = friendsRepository.getInviteInfo(code)
-                _inviteConfirm.value = InviteConfirm(code, info = info)
+                // User da dong dialog / doi ma khac trong luc tai -> bo ket qua cu
+                if (_inviteConfirm.value?.code == code) _inviteConfirm.value = InviteConfirm(code, info = info)
             } catch (e: Exception) {
                 // Ma sai / het han (TTL 30 ngay) -> message tieng Viet cua server
-                _inviteConfirm.value = InviteConfirm(code, error = e.serverMessage("Couldn't read the invite."))
+                if (_inviteConfirm.value?.code == code) {
+                    _inviteConfirm.value = InviteConfirm(code, error = e.serverMessage("Couldn't read the invite."))
+                }
             }
         }
     }
@@ -254,6 +257,16 @@ class FriendsViewModel @Inject constructor(
                 _notice.value = Notice(e.serverMessage("Failed to remove friend."), isError = true)
             }
         }
+    }
+
+    /** Sheet ban be: doi ket qua connect (thanh cong/loi) thanh banner roi reset trang thai. */
+    fun showConnectResultAsNotice() {
+        when (val status = _connectStatus.value) {
+            is LoadStatus.Success -> _notice.value = Notice(lastConnectMessage)
+            is LoadStatus.Error -> _notice.value = Notice(status.error, isError = true)
+            else -> return
+        }
+        resetConnectStatus()
     }
 
     /** Reset trang thai ket ban (goi khi roi man quet / sau khi hien thong bao). */

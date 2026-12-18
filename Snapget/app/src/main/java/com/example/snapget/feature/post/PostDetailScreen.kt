@@ -61,6 +61,8 @@ import coil3.compose.AsyncImage
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.grid.PostGrid
 import com.example.snapget.core.designsystem.component.pill.MessageInputPill
+import com.example.snapget.core.designsystem.component.sheet.CaptionPill
+import com.example.snapget.core.designsystem.component.sheet.captionItemFor
 import com.example.snapget.core.designsystem.component.topbar.SimpleTopBar
 import com.example.snapget.core.designsystem.component.video.GifVideoPlayer
 import com.example.snapget.core.designsystem.skin.SkinAlertDialog
@@ -195,24 +197,36 @@ fun PostDetailContent(
 
                 // Caption
                 post.caption?.let { caption ->
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp) // Add padding to move it up from bottom
-                            .background(
-                                Color.Black.copy(alpha = 0.5f),
-                                shape = SkinTheme.shapes.sheet,
+                    // Trung chip co san -> ve dung mau/icon cua chip; con lai nen den mo
+                    val captionItem = remember(caption) { captionItemFor(caption) }
+                    if (captionItem != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 24.dp),
+                        ) {
+                            CaptionPill(item = captionItem)
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 24.dp) // Add padding to move it up from bottom
+                                .background(
+                                    Color.Black.copy(alpha = 0.5f),
+                                    shape = SkinTheme.shapes.sheet,
+                                )
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                // if the caption length is more than 30 characters, truncate it and add "..."
+                                text = caption.take(30) + if (caption.length > 30) "..." else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White,
+                                lineHeight = 20.sp,
+                                textAlign = TextAlign.Center,
                             )
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            // if the caption length is more than 30 characters, truncate it and add "..."
-                            text = caption.take(30) + if (caption.length > 30) "..." else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White,
-                            lineHeight = 20.sp,
-                            textAlign = TextAlign.Center,
-                        )
+                        }
                     }
                 }
             }

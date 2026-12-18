@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavController
 import com.example.snapget.core.common.LoadStatus
+import com.example.snapget.core.designsystem.component.sheet.InviteConfirmDialog
 import com.example.snapget.core.designsystem.component.sheet.UserDetailBottomSheet
 import com.example.snapget.core.designsystem.component.sheet.UserDetailBottomSheetData
 import com.example.snapget.navigation.Screen
@@ -30,6 +31,8 @@ fun FriendsSheetHost(
     val requests by friendsViewModel.requests.collectAsState()
     val processingIds by friendsViewModel.processingRequestIds.collectAsState()
     val notice by friendsViewModel.notice.collectAsState()
+    val inviteConfirm by friendsViewModel.inviteConfirm.collectAsState()
+    val connectStatus by friendsViewModel.connectStatus.collectAsState()
 
     LaunchedEffect(visible) {
         if (visible) {
@@ -39,7 +42,13 @@ fun FriendsSheetHost(
         } else {
             // Banner cu khong hien lai o lan mo sau
             friendsViewModel.clearNotice()
+            friendsViewModel.dismissInviteConfirm()
         }
+    }
+
+    // Ket qua gui loi moi bang ma nhap tay -> banner trong sheet
+    LaunchedEffect(connectStatus) {
+        friendsViewModel.showConnectResultAsNotice()
     }
 
     fun closeAndGo(route: String) {
@@ -59,6 +68,8 @@ fun FriendsSheetHost(
                 onAcceptRequest = { friendsViewModel.acceptRequest(it.id) },
                 onDeclineRequest = { friendsViewModel.declineRequest(it.id) },
                 onScanQrClick = { closeAndGo(Screen.QrScan.route) },
+                onSubmitInviteCode = { friendsViewModel.startInviteConfirm(it) },
+                isConnecting = connectStatus is LoadStatus.Loading,
                 onRemoveFriend = { friendsViewModel.removeFriend(it.id) },
                 onFriendClick = { closeAndGo("profile?userId=${it.id}") },
                 onMessageFriend = { closeAndGo("chat/${it.id}") },
@@ -74,4 +85,16 @@ fun FriendsSheetHost(
         },
         onDismiss = onDismiss,
     )
+
+    // Nhap ma -> dialog xac nhan giong het quet QR; goi SAU sheet de noi len tren
+    if (visible) {
+        inviteConfirm?.let { confirm ->
+            InviteConfirmDialog(
+                info = confirm.info,
+                error = confirm.error,
+                onConfirm = { friendsViewModel.confirmInvite() },
+                onDismiss = { friendsViewModel.dismissInviteConfirm() },
+            )
+        }
+    }
 }

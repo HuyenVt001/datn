@@ -3,6 +3,8 @@ package com.example.snapget.core.designsystem.component.input
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,14 +17,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.snapget.core.designsystem.component.sheet.CaptionItem
+import com.example.snapget.core.designsystem.component.sheet.CaptionPillIcon
+import com.example.snapget.core.designsystem.component.sheet.decorativeCaptions
 import com.example.snapget.core.designsystem.skin.SkinTheme
 
 // ⚠️ `Color.White` trong file nay la CO Y, KHONG doi sang token skin:
@@ -32,6 +39,8 @@ import com.example.snapget.core.designsystem.skin.SkinTheme
 
 /**
  * Pill nhap caption tren anh (asset: nen trang mo #80F0F0F0, CHU DEN 16sp — DESIGN.md muc 2).
+ * Co [style] (chip chon tu Captions sheet) -> ve GIONG chip do: nen gradient + icon + mau chu,
+ * rong theo noi dung, van sua chu duoc. null = pill trang mo mac dinh.
  * State hoisted: man hinh cha giu text de gui kem moment khi bam Send.
  */
 @Composable
@@ -41,7 +50,18 @@ fun InputCaptionPill(
     width: Dp = 250.dp,
     maxLength: Int = 30,
     placeholder: String = "Add a caption...",
+    style: CaptionItem? = null,
 ) {
+    if (style != null) {
+        StyledCaptionInput(
+            text = text,
+            onTextChange = { if (it.length <= maxLength) onTextChange(it) },
+            placeholder = placeholder,
+            style = style,
+        )
+        return
+    }
+
     Box(
         modifier = Modifier
             .width(width)
@@ -88,6 +108,54 @@ fun InputCaptionPill(
             },
         )
     }
+}
+
+/** Ban sua duoc cua `CaptionPill` — padding/typography giu khop voi chip trong sheet. */
+@Composable
+private fun StyledCaptionInput(
+    text: String,
+    onTextChange: (String) -> Unit,
+    placeholder: String,
+    style: CaptionItem,
+) {
+    val textStyle = MaterialTheme.typography.titleSmall.copy(color = style.textColor)
+    Row(
+        modifier = Modifier
+            .background(brush = style.backgroundBrush, shape = SkinTheme.shapes.pill)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CaptionPillIcon(style)
+        Spacer(Modifier.width(8.dp))
+        BasicTextField(
+            value = text,
+            onValueChange = onTextChange,
+            singleLine = true,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(style.textColor),
+            // Om theo noi dung nhu chip, dai ra khi go them
+            modifier = Modifier.width(IntrinsicSize.Max),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = textStyle.copy(color = style.textColor.copy(alpha = 0.7f)),
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF1C1611)
+@Composable
+private fun InputCaptionPillStyledPreview() {
+    val item = decorativeCaptions.first()
+    var text by remember { mutableStateOf(item.title) }
+    InputCaptionPill(text = text, onTextChange = { text = it }, style = item)
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF1C1611)

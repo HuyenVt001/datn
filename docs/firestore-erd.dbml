@@ -1,6 +1,6 @@
 Project SnapgetFirestore {
   database_type: 'Cloud Firestore (NoSQL)'
-  Note: 'Auto-generated Snapget Firestore ERD (hybrid: code + live Firestore) on 2026-11-28T12:02:35.068Z. Import into https://dbdiagram.io'
+  Note: 'Snapget Firestore ERD, updated 2026-12-15 to match server code (17 root collections + 2 subcollections). Import into https://dbdiagram.io'
 }
 
 Enum friendships_status {
@@ -122,9 +122,6 @@ Table users {
   unlockedSkins jsonb [not null, note: 'number[] matching APK SkinRegistry']
   unlockedEffects jsonb [not null, note: 'number[] matching APK TouchEffectRegistry']
   signupBonusClaimed boolean [not null]
-  avatarUrl varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  name varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  username varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
   Note: 'Firestore path: users (code+firestore, sampled 6 docs). Firebase Auth UID is the document ID. Holds profile, streaks, unlocked items, and Astrite wallet.'
 }
 
@@ -136,9 +133,7 @@ Table friendships {
   status friendships_status [not null]
   requesterUid varchar [note: 'User who clicked invite link']
   createdAt timestamp [not null]
-  friendStreak int [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  lastInteractionAt timestamp [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  Note: 'Firestore path: friendships (code+firestore, sampled 5 docs). Friend relationship & shared streak between two users.'
+  Note: 'Firestore path: friendships (code+firestore, sampled 5 docs). Friend relationship between two users (friend streak removed 2026-11-15).'
 }
 
 Table posts {
@@ -201,6 +196,9 @@ Table messages {
   replyToType messages_reply_to_type
   replyToContent text
   replyToSenderId varchar
+  unsent boolean [note: 'Message was recalled by sender']
+  replyToUnsent boolean [note: 'Replied-to message was recalled']
+  updatedAt timestamp [note: 'Last change time, used for delta polling']
   Note: 'Firestore path: messages (code+firestore, sampled 50 docs). 1-to-1 (receiverId) or group (groupId) messages with optional reply snapshot.'
 }
 
@@ -213,6 +211,14 @@ Table chatGroups {
   createdAt timestamp [not null]
   mutedBy jsonb [note: 'string[] of users.uid']
   Note: 'Firestore path: chatGroups (code+firestore, sampled 4 docs). Group chat rooms (max 20 members).'
+}
+
+Table chatPrefs {
+  uid varchar [pk, not null, note: 'Document ID = users.uid (one doc per user)']
+  pinned jsonb [note: 'string[] of conversation keys: u:<uid> or g:<groupId> (max 4)']
+  mutedUsers jsonb [note: 'string[] of users.uid muted in 1-1 chat']
+  clearedAt jsonb [note: 'Map<conversation key, ISO timestamp> history cleared for this user']
+  Note: 'Firestore path: chatPrefs (added 2026-11-30). Per-user chat settings: pinned conversations, muted users, cleared history markers.'
 }
 
 Table frames {
@@ -272,7 +278,7 @@ Table topupPackages {
   isTest boolean [not null]
   sortOrder int [not null]
   createdAt timestamp [not null]
-  seedKey varchar [not null, note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  seedKey varchar [note: 'Set only by seed script (idempotency key)']
   Note: 'Firestore path: topupPackages (code+firestore, sampled 5 docs). PayOS top-up package catalog managed by admin.'
 }
 
@@ -317,7 +323,6 @@ Table userQuests {
   modelVersion varchar [note: '[optional/unseen in sample]']
   astrite int [note: 'Set on DAILY_REWARD doc']
   createdAt timestamp [note: 'Set on DAILY_REWARD doc']
-  frameId varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
   Note: 'Firestore path: userQuests (code+firestore, sampled 50 docs). Per-user quest completion & daily reward claim markers.'
 }
 
@@ -337,8 +342,8 @@ Table aiVerifications {
   roundTripMs int
   error text
   createdAt timestamp [not null]
-  targetClasses jsonb [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
-  matchedClass varchar [note: 'Discovered in live Firestore (not in TS entity) · [firestore-only]']
+  targetClasses jsonb [note: 'string[] accepted classes']
+  matchedClass varchar [note: 'Class that matched']
   Note: 'Firestore path: aiVerifications (code+firestore, sampled 28 docs). AI quest image verification logs for production accuracy metrics.'
 }
 
@@ -368,6 +373,7 @@ TableGroup Moments_Co_op {
 TableGroup Chat {
   messages
   chatGroups
+  chatPrefs
 }
 
 TableGroup Shop_Economy {
@@ -408,6 +414,7 @@ Ref: messages.receiverId > users.uid
 Ref: messages.groupId > chatGroups.groupId
 Ref: messages.replyToId > messages.messageId
 Ref: messages.replyToSenderId > users.uid
+Ref: chatPrefs.uid - users.uid
 Ref: shopItems.refId > frames.frameId // When itemType = FRAME
 Ref: shopPurchases.uid > users.uid
 Ref: shopPurchases.itemId > shopItems.itemId

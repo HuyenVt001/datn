@@ -72,6 +72,9 @@ data class UserDetailBottomSheetData(
     val onAcceptRequest: (FriendUi) -> Unit = {},
     val onDeclineRequest: (FriendUi) -> Unit = {},
     val onScanQrClick: () -> Unit = {},
+    // O nhap ma ket ban: gui ma/link tho -> man cha mo dialog xac nhan; isConnecting = dang gui loi moi
+    val onSubmitInviteCode: (String) -> Unit = {},
+    val isConnecting: Boolean = false,
     val onRemoveFriend: (FriendUi) -> Unit = {},
     // Bam hang ban -> mo profile; icon chat -> mo chat 1-1 (navigation do man cha quyet dinh)
     val onFriendClick: (FriendUi) -> Unit = {},
@@ -120,6 +123,12 @@ fun UserDetailBottomSheet(
         var showQrDialog by remember { mutableStateOf(false) }
         var friendPendingRemove by remember { mutableStateOf<FriendUi?>(null) }
 
+        // Gui loi moi xong (banner thanh cong) -> xoa o; loi -> giu lai cho user sua ma
+        var codeInput by remember { mutableStateOf("") }
+        LaunchedEffect(sheetData.notice) {
+            if (sheetData.notice != null && !sheetData.noticeIsError) codeInput = ""
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -134,6 +143,15 @@ fun UserDetailBottomSheet(
                 totalFriends = sheetData.friends.size,
                 onAddFriendClick = { showQrDialog = true },
                 modifier = Modifier.padding(top = 0.dp),
+            )
+
+            InviteCodeField(
+                code = codeInput,
+                onCodeChange = { codeInput = it },
+                onSubmit = { sheetData.onSubmitInviteCode(codeInput) },
+                enabled = sheetData.friends.size < MAX_FRIENDS,
+                isLoading = sheetData.isConnecting,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
 
             // Banner ket qua thao tac (tu an sau vai giay)

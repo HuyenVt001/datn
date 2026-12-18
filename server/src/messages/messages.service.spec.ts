@@ -463,7 +463,23 @@ describe('MessagesService', () => {
       await expect(service.react('me', 'm', '💛')).rejects.toThrow(ForbiddenException);
     });
 
+    it('1-1: blocked after unfriending (old chat is read-only)', async () => {
+      repo.findById.mockResolvedValue({
+        messageId: 'm',
+        senderId: 'ex',
+        receiverId: 'me',
+      } as never);
+
+      for (const pair of [null, { status: 'PENDING' }]) {
+        friendshipsRepo.findPair.mockResolvedValue(pair as never);
+        await expect(service.react('me', 'm', '💛')).rejects.toThrow(ForbiddenException);
+      }
+      expect(friendshipsRepo.findPair).toHaveBeenCalledWith('me', 'ex');
+      expect(repo.setReaction).not.toHaveBeenCalled();
+    });
+
     it('conversation member reacts successfully', async () => {
+      friendshipsRepo.findPair.mockResolvedValue({ status: 'ACCEPTED' } as never);
       repo.findById.mockResolvedValue({
         messageId: 'm',
         senderId: 'friend',
@@ -478,6 +494,7 @@ describe('MessagesService', () => {
     });
 
     it('same emoji again = remove reaction (toggle)', async () => {
+      friendshipsRepo.findPair.mockResolvedValue({ status: 'ACCEPTED' } as never);
       repo.findById.mockResolvedValue({
         messageId: 'm',
         senderId: 'friend',
