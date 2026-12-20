@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.snapget.core.common.LoadStatus
+import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.grid.PostGrid
 import com.example.snapget.core.designsystem.component.pill.MessageInputPill
@@ -346,7 +347,8 @@ fun PostScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 110.dp, bottom = 165.dp, start = 16.dp, end = 16.dp),
+                            .padding(top = 110.dp, bottom = 165.dp)
+                            .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING),
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Box(

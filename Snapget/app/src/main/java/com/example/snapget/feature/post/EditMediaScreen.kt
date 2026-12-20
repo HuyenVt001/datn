@@ -81,6 +81,7 @@ import androidx.core.graphics.createBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.designsystem.component.common.CommonTopBar
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.video.GifVideoPlayer
@@ -285,7 +286,7 @@ fun EditMediaScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING),
         ) {
             // ==== Preview vuong bo 20dp: anh (filter) + khung + doodle ====
             Box(

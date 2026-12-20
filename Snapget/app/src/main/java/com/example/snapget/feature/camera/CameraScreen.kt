@@ -48,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.example.snapget.core.common.LoadStatus
+import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.designsystem.component.bottombar.MainBottomBar
 import com.example.snapget.core.designsystem.component.bottombar.takePhotoBar
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
@@ -198,7 +199,7 @@ fun CameraScreen(
                     // Le 16dp + shape giong khung anh man EditMedia de 2 man trong y het nhau
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING),
                     shape = SkinTheme.shapes.image,
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     colors = CardDefaults.cardColors(

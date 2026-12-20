@@ -40,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.example.snapget.core.common.LoadStatus
+import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.designsystem.component.bottombar.MainBottomBar
 import com.example.snapget.core.designsystem.component.bottombar.submitPhotoBar
 import com.example.snapget.core.designsystem.component.celebration.StreakCelebration
@@ -241,6 +242,8 @@ fun SubmitPhotoScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Cung co voi khung camera
+                        .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING)
                         .aspectRatio(1f),
                 ) {
                     if (isVideo) {
@@ -311,6 +314,7 @@ fun SubmitPhotoScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING)
                         .aspectRatio(1f)
                         .background(Color.LightGray.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center,

@@ -221,6 +221,8 @@ fun FriendItem(
                 model = avatarOrDefault(user.avatar, user.username),
                 contentDescription = "Avatar",
                 contentScale = ContentScale.Crop,
+                // Thieu dong nay anh ve theo co goc -> khong lap day vong tron
+                modifier = Modifier.fillMaxSize(),
             )
         },
     )

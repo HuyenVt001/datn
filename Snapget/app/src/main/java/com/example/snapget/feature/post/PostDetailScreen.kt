@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -58,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.example.snapget.core.constants.MeasurementConfig
 import com.example.snapget.core.designsystem.component.feedback.rememberMessenger
 import com.example.snapget.core.designsystem.component.grid.PostGrid
 import com.example.snapget.core.designsystem.component.pill.MessageInputPill
@@ -153,12 +153,13 @@ fun PostDetailContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,
     ) {
-        // Post image / GIF (full width)
+        // Post image / GIF (vuong, le ngang nhu khung camera)
         post.thumbnailUrl.takeIf { it.isNotBlank() }?.let { imageUrl ->
             Box(
                 modifier = Modifier
-                    .height(400.dp)
                     .fillMaxWidth()
+                    // Cung co voi khung camera
+                    .padding(horizontal = MeasurementConfig.MOMENT_IMAGE_HORIZONTAL_PADDING)
                     .aspectRatio(1f),
             ) {
                 if (post.postType == PostType.VIDEO) {
