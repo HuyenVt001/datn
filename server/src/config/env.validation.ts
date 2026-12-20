@@ -18,7 +18,7 @@ export const envValidationSchema = Joi.object({
   CLOUDINARY_API_KEY: Joi.string().optional().allow(''),
   CLOUDINARY_API_SECRET: Joi.string().optional().allow(''),
 
-  // PayOS — nap Astrite bang TIEN THAT (2026-08-05, SHOP_PLAN.md phu luc PayOS).
+  // PayOS — nap Astrite bang TIEN THAT (SHOP_PLAN.md phu luc PayOS).
   // De trong duoc: server van boot, chi rieng luong nap tat (POST /topup/orders
   // tra 503). Nho vay dev/CI khong can khoa that va e2e chay duoc offline.
   PAYOS_CLIENT_ID: Joi.string().optional().allow(''),
@@ -26,10 +26,10 @@ export const envValidationSchema = Joi.object({
   PAYOS_CHECKSUM_KEY: Joi.string().optional().allow(''),
   PAYOS_RETURN_URL: Joi.string().optional().allow(''),
   PAYOS_CANCEL_URL: Joi.string().optional().allow(''),
-  // (2026-12-01) chi script `payos:setup` doc — server khong dung.
+  // chi script `payos:setup` doc — server khong dung.
   PAYOS_WEBHOOK_URL: Joi.string().optional().allow(''),
 
-  // AI Daily Quest (2026-08-15, QUEST_AI_PLAN.md muc 6.3).
+  // AI Daily Quest (QUEST_AI_PLAN.md muc 6.3).
   // Deu optional: thieu URL/API key -> quest AI TAT (moi ngay 2 quest nhu cu),
   // server boot binh thuong. Thieu CRON_SECRET -> endpoint cron tra 503.
   AI_SERVICE_URL: Joi.string().uri().optional().allow(''),

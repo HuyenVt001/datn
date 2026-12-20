@@ -89,11 +89,10 @@ fun CameraScreen(
     val context = LocalContext.current
     val messenger = rememberMessenger()
 
-    // Pill "N Friends" giua top bar -> sheet ban be (user chot 2026-11-15; thay dropdown
+    // Pill "N Friends" giua top bar -> sheet ban be (thay dropdown
     // "Everyone" truoc day chon xong khong co tac dung gi)
     var showFriendSheet by remember { mutableStateOf(false) }
 
-    // Get current user from auth state
     val currentUser by mainViewModel.currentUser.collectAsState()
     val data = mapToUser(currentUser)
 
@@ -104,7 +103,7 @@ fun CameraScreen(
         mainViewModel.fetchCurrentUser()
     }
 
-    // CHUP CHUNG (redesign 2026-08-02): bam nut coop -> popup chon ban -> gui loi
+    // CHUP CHUNG: bam nut coop -> popup chon ban -> gui loi
     // moi (khong kem anh, TTL 5 phut) -> sang man cho/chup coop
     var showCoopPicker by remember { mutableStateOf(false) }
     val coopBusy by coopViewModel.busy.collectAsState()
@@ -142,20 +141,19 @@ fun CameraScreen(
     var startRecordRequestId by remember { mutableIntStateOf(0) }
     var stopRecordRequestId by remember { mutableIntStateOf(0) }
 
-    // Nut 🔄 "Change camera" -> doi camera truoc/sau (truoc 2026-07-26 nut nay chet)
+    // Nut 🔄 "Change camera" -> doi camera truoc/sau
     var flipRequestId by remember { mutableIntStateOf(0) }
     val shutterFeedback = rememberFeedback()
 
     Scaffold(
-        // (2026-11-16) Nen trong suot -> lo backdrop cua skin quanh khung preview
+        // Nen trong suot -> lo backdrop cua skin quanh khung preview
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             MainTopBar(
                 navController = navController,
-                user = data, // Using user 14 as the current user
+                user = data,
                 onMessageClick = { navController.navigate(Screen.Message.route) },
-                // (Bug cu: lambda long lambda — bam avatar khong lam gi. Da sua 2026-07-26)
                 onProfileClick = {
                     data?.id?.let { userId ->
                         navController.navigate("profile?userId=$userId")
@@ -169,7 +167,7 @@ fun CameraScreen(
             )
         },
     ) { paddingValues ->
-        // Box: the loi moi chup chung noi DE LEN tren camera (2026-11-16)
+        // Box: the loi moi chup chung noi DE LEN tren camera
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 verticalArrangement = Arrangement.SpaceEvenly,
@@ -193,8 +191,6 @@ fun CameraScreen(
                         )
                     },
             ) {
-                // Show camera view or post image based on the localCameraMode state
-
                 Card(
                     // Le 16dp + shape giong khung anh man EditMedia de 2 man trong y het nhau
                     modifier = Modifier
@@ -203,26 +199,24 @@ fun CameraScreen(
                     shape = SkinTheme.shapes.image,
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color.Transparent, // removes gray background
+                        containerColor = Color.Transparent,
                     ),
                 ) {
                     CameraPreviewWithZoom(
                         lifecycleOwner = lifecycleOwner,
-                        // Khung VUONG bo goc giong man chinh sua/bai dang (fix 2026-11-15):
+                        // Khung VUONG bo goc giong man chinh sua/bai dang:
                         // truoc la rong-man-hinh x 360dp -> sang EditMedia bi cat 2 ria ngang
                         aspectRatio = 1f,
                         shape = SkinTheme.shapes.image,
                         onPhotoTaken = { photoPath ->
-                            // Chan double-tap nut chup (fix 2026-07-26): tam thu 2 ve khi
+                            // Chan double-tap nut chup: tam thu 2 ve khi
                             // DA roi man camera -> bo qua, khong chong 2 man EditMedia
                             if (navController.currentDestination?.route == Screen.Camera.route) {
-                                // Chup xong -> man chinh sua (khung + filter + ve tay) truoc khi gui
                                 navController.navigate(
                                     Screen.EditMedia.route + "?mediaPath=" + Uri.encode(photoPath),
                                 )
                             }
                         },
-                        // Giu nut chup de quay video <=5s -> cung sang man chinh sua (chi chon khung)
                         onVideoTaken = { videoPath ->
                             if (navController.currentDestination?.route == Screen.Camera.route) {
                                 navController.navigate(
@@ -240,7 +234,7 @@ fun CameraScreen(
                 }
 
                 // Nut CHUP CHUNG (co-op): mo popup chon ban + gui loi moi (TTL 5 phut)
-                // (2026-11-15) Surface(onClick) thay clickable ngoai Surface (ripple tran goc bo),
+                // Surface(onClick) thay clickable ngoai Surface (ripple tran goc bo),
                 // icon that thay emoji 👥, cao >= 48dp, co nhan-lun
                 val coopInteraction = remember { MutableInteractionSource() }
                 Surface(
@@ -293,14 +287,13 @@ fun CameraScreen(
                                 // Tha tay o MOI lan bam — preview tu bo qua neu khong dang quay
                                 onPressRelease = { stopRecordRequestId++ },
                             )
-                            // Nut 🔄: lat camera truoc/sau
                             item.title == "Change camera" -> item.copy(onClick = { flipRequestId++ })
                             else -> item
                         }
                     },
                 )
-                // Goi y "History" + mui ten (2026-11-15): bao user vuot LEN de sang feed (Post).
-                // Bam vao cung mo feed — tranh lai "UI chet" nhu ban cu (da xoa 2026-07-13).
+                // Goi y "History" + mui ten: bao user vuot LEN de sang feed (Post).
+                // Bam vao cung mo feed — tranh lai "UI chet" nhu ban cu (da xoa).
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
@@ -310,7 +303,7 @@ fun CameraScreen(
                         }
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    // Dong bo skin (2026-11-16): icon RIENG cua skin (camera / chevron) + mau
+                    // Dong bo skin: icon RIENG cua skin (camera / chevron) + mau
                     // actionContent — truoc la icon Material Filled + textPrimary (trang o moi skin)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SkinIcon(
@@ -349,7 +342,6 @@ fun CameraScreen(
         }
     }
 
-    // Sheet quan ly ban be (dung chung voi Feed/Profile): dem ban, QR ket ban, loi moi
     FriendsSheetHost(
         visible = showFriendSheet,
         onDismiss = { showFriendSheet = false },
@@ -357,7 +349,6 @@ fun CameraScreen(
         friendsViewModel = friendsViewModel,
     )
 
-    // Popup chon ban gui loi moi chup chung -> thanh cong sang man cho/chup coop
     if (showCoopPicker) {
         CoopFriendPickerDialog(
             friends = apiFriends,

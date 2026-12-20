@@ -26,6 +26,5 @@ class QuestRepository @Inject constructor(
     /** Catalog khung anh + trang thai da mo khoa cua minh. */
     suspend fun getFrames(): List<FrameDto> = frameApi.list().unwrap()
 
-    /** Streak ca nhan hien tai (hien banner dau man quest). */
     suspend fun getMyStreak(): Int = userApi.getMe().unwrap().personalStreak
 }

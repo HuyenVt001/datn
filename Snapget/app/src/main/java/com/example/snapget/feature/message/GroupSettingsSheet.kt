@@ -72,7 +72,7 @@ import com.example.snapget.core.util.avatarOrDefault
 
 /**
  * Sheet cai dat nhom chat — mo tu nut ⋯ tren header GroupChatScreen.
- * Bo cuc theo anh mau Messenger (user chot 2026-08-02): avatar nhom (bam de doi)
+ * Bo cuc theo anh mau Messenger: avatar nhom (bam de doi)
  * + ten nhom (but chi sua) + hang Invite + danh sach thanh vien (⋯ xoa — chi
  * NGUOI TAO nhom thay) + card Mute notifications / Leave group.
  */
@@ -90,10 +90,10 @@ fun GroupSettingsSheet(
     onMuteChange: (Boolean) -> Unit,
     onLeave: () -> Unit,
     onDismiss: () -> Unit,
-    // (2026-11-30) Xoa lich su phia minh (moi thanh vien) + xoa nhom (chi nguoi lap nhom)
+    // Xoa lich su phia minh (moi thanh vien) + xoa nhom (chi nguoi lap nhom)
     onClearHistory: () -> Unit = {},
     onDeleteGroup: () -> Unit = {},
-    // (2026-12-01) Tim kiem + anh & video (truoc la icon tren top bar)
+    // Tim kiem + anh & video (truoc la icon tren top bar)
     onSearch: () -> Unit = {},
     onGallery: () -> Unit = {},
 ) {
@@ -289,14 +289,14 @@ fun GroupSettingsSheet(
                     danger = true,
                 )
                 HorizontalDivider(color = SheetDividerColor)
-                // (2026-11-30) Xoa lich su PHIA MINH — thanh vien khac van thay
+                // Xoa lich su PHIA MINH — thanh vien khac van thay
                 CardActionRow(
                     icon = Icons.Outlined.DeleteSweep,
                     label = "Delete chat history",
                     onClick = { showClearConfirm = true },
                     danger = true,
                 )
-                // (2026-11-30) Xoa nhom — CHI nguoi lap nhom thay (server cung chan)
+                // Xoa nhom — CHI nguoi lap nhom thay (server cung chan)
                 if (isCreator) {
                     HorizontalDivider(color = SheetDividerColor)
                     CardActionRow(

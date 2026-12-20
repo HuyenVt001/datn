@@ -8,7 +8,7 @@ import { QuestsService } from './quests.service';
 
 // AstriteModule: cong 60 Astrite khi xong 2/2 quest.
 // FramesModule: unlockForUser + catalog cho thuong moc streak.
-// AiModule: HTTP client goi AI Space — sinh quest AI + xac minh anh (2026-08-15).
+// AiModule: HTTP client goi AI Space — sinh quest AI + xac minh anh.
 @Module({
   imports: [AstriteModule, FramesModule, AiModule],
   controllers: [QuestsController],

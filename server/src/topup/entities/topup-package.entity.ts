@@ -17,7 +17,7 @@ export interface TopupPackage {
   isActive: boolean;
   /**
    * Goi dung de KIEM THU (5.201.314 Astrite / 2.000d). Van hien cong khai
-   * trong app va KHONG tat (user chot 2026-08-05) — chinh goi nay dung de nap
+   * trong app va KHONG tat — chinh goi nay dung de nap
    * that luc demo. Field nay chi de trang admin danh dau cho de nhan ra.
    */
   isTest: boolean;

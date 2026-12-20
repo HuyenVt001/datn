@@ -160,7 +160,7 @@ class AuthRepository @Inject constructor(
             val fbUser = authResult.user ?: return null
 
             // CHI day ten/avatar Google len server o LAN DANG NHAP DAU (tao tai khoan
-            // — fix 2026-08-03). Truoc day MOI lan re-login deu PATCH fullName/avatar
+            // ). Truoc day MOI lan re-login deu PATCH fullName/avatar
             // theo profile Google/Firebase Auth -> ten (va avatar) user da doi trong
             // app bi ghi de nguoc ve gia tri cu sau khi dang xuat + dang nhap lai.
             // Ho so tren server la nguon chuan; cac lan login sau chi sync FCM token.
@@ -226,7 +226,7 @@ class AuthRepository @Inject constructor(
     /**
      * Send a password reset email.
      *
-     * (2026-11-30) NEM exception thay vi tra `false`: truoc day moi loi (mat mang, gui qua
+     * NEM exception thay vi tra `false`: truoc day moi loi (mat mang, gui qua
      * nhieu lan, email sai dinh dang...) deu bi nuot thanh `false` -> UI chi biet bao
      * "Failed to send password reset". Gio AuthViewModel map exception ra cau cu the.
      */

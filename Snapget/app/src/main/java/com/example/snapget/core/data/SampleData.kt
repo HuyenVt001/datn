@@ -28,7 +28,6 @@ object SampleData {
 
     const val IMAGE_NOT_AVAILABLE = "https://images.unsplash.com/photo-1610513320995-1ad4bbf25e55?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
 
-    // Enhanced user sample data with diverse usernames
     val users = listOf(
         User(username = "hclw"),
         User(username = "jane_smith"),
@@ -47,7 +46,6 @@ object SampleData {
         User(username = "kai_tanaka"),
     )
 
-    // Sample messages with engaging content
     @RequiresApi(Build.VERSION_CODES.O)
     val messages = listOf(
         Message(
@@ -115,7 +113,6 @@ object SampleData {
         ),
     )
 
-    // Sample posts with rich content
     @RequiresApi(Build.VERSION_CODES.O)
     val samplePosts = listOf(
         Post(
@@ -211,7 +208,6 @@ object SampleData {
             thumbnailUrl = "https://picsum.photos/400/300?random=11",
             createdAt = LocalDateTime.now().minusMinutes(30).toString(),
         ),
-        // Add a very recent post from the current user (user 14)
         Post(
             user = users[14],
             postType = PostType.TEXT,
@@ -223,10 +219,9 @@ object SampleData {
 
     // Settings hien thi trong app — dung chung nguon TINH voi runtime
     // (SettingDefaults) de preview khop that, khong lap danh sach.
-    // (2026-11-30) visible thay defaults: preview khong hien cac muc/nhom da an
+    // visible thay defaults: preview khong hien cac muc/nhom da an
     val settingList: List<Setting> = SettingDefaults.visible
 
-    // Sample notifications data
     @RequiresApi(Build.VERSION_CODES.O)
     val notifications = listOf(
         Notification(
@@ -359,7 +354,6 @@ object SampleData {
         ),
     )
 
-    // Sample friendships data
     val friendships = listOf(
         Friendship(
             user1Id = users[0].id,
@@ -410,7 +404,6 @@ object SampleData {
             requesterId = users[0].id,
             addresseeId = users[7].id,
         ),
-        // Add friendships for user 14 (our current user in HomeScreen)
         Friendship(
             user1Id = users[14].id,
             user2Id = users[1].id,
@@ -428,7 +421,6 @@ object SampleData {
         ),
     )
 
-    // Fun statistics for the app
     @RequiresApi(Build.VERSION_CODES.O)
     val stats = mapOf(
         "totalUsers" to users.size,

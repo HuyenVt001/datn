@@ -40,7 +40,7 @@ import com.example.snapget.core.designsystem.skin.SkinIcon
 import com.example.snapget.core.designsystem.skin.SkinIconSize
 import com.example.snapget.core.designsystem.skin.SkinTheme
 
-/** 3 emoji nhanh tren thanh (khop anh mau 2026-07-26) + bo mo rong khi bam ⊕. */
+/** 3 emoji nhanh tren thanh (khop anh mau) + bo mo rong khi bam ⊕. */
 val quickReactionEmojis = listOf("💛", "😂", "💕")
 val extraReactionEmojis = listOf("😄", "❤️", "🔥", "👍", "🎉", "😮", "😢", "💯")
 
@@ -49,10 +49,10 @@ val extraReactionEmojis = listOf("😄", "❤️", "🔥", "👍", "🎉", "😮
  * - [onEmojiClick]: emoji tha REACTION; ⊕ xoe hang mo rong.
  * - [onSendMessage]: bat o GO TEXT that — go noi dung roi bam Send de nhan tin
  *   1-1 toi tac gia bai (co text thi emoji nhuong cho cho nut Send). Tham so thu 2
- *   la `restore`: goi khi gui LOI de tra lai chu da go (2026-11-15).
+ *   la `restore`: goi khi gui LOI de tra lai chu da go.
  * Khong truyen gi -> thanh tinh nhu cu.
  *
- * (2026-11-15 Playful v2) Vung cham emoji/Send/⊕ >= 48dp (truoc ~28dp), emoji
+ * Vung cham emoji/Send/⊕ >= 48dp (truoc ~28dp), emoji
  * "pop" + haptic khi tha, placeholder khong in dam.
  */
 @Composable
@@ -66,7 +66,7 @@ fun MessageInputPill(
     var expanded by remember { mutableStateOf(false) }
 
     // Noi dung dang go (chi dung khi onSendMessage != null)
-    // rememberSaveable: xoay man / app bi kill khong mat chu dang go (2026-11-15)
+    // rememberSaveable: xoay man / app bi kill khong mat chu dang go
     var messageText by rememberSaveable { mutableStateOf("") }
     val feedback = rememberFeedback()
 
@@ -85,7 +85,6 @@ fun MessageInputPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onSendMessage != null) {
-                // O nhap that: placeholder xam khi rong, chu trang khi go
                 BasicTextField(
                     value = messageText,
                     onValueChange = { messageText = it },

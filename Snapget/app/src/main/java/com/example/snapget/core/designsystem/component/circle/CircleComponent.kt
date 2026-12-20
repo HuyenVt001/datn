@@ -257,7 +257,6 @@ fun CirclePreview() {
                 },
             )
 
-            // Custom content: text or anything
             Circle(
                 outerSize = 56.dp,
                 gap = 8.dp,

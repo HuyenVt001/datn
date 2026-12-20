@@ -10,7 +10,7 @@
  * khong ghi de thay doi admin da chinh tren web.
  *
  * ⚠️ Goi #5 (5.201.314 Astrite / 2.000d) la goi TEST nhung van `isActive: true`
- * — user chot 2026-08-05 dung chinh goi nay de nap that luc demo. Muon an thi
+ * — dung chinh goi nay de nap that luc demo. Muon an thi
  * tat bang `isActive` o trang admin, KHONG sua code.
  */
 import 'dotenv/config';

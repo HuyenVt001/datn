@@ -46,7 +46,6 @@ class MainApplication : Application() {
             }
         }
 
-        // Method 1: Using setSafe (recommended)
         SingletonImageLoader.setSafe {
             ImageLoader.Builder(this@MainApplication)
                 .components {

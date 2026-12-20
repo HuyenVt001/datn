@@ -23,7 +23,7 @@ import { UpdateShopItemDto } from './dto/update-shop-item.dto';
 import { ShopService } from './shop.service';
 
 /**
- * Cua hang (2026-11-15 — SHOP_PLAN.md). Thay toan bo `/gacha/*`.
+ * Cua hang (SHOP_PLAN.md). Thay toan bo `/gacha/*`.
  * Goi nap Astrite van o `/topup/*` (khong doi) — app gop chung vao man Shop.
  */
 @ApiTags('shop')

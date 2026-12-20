@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Logic thuan cua man chat (2026-11-30): cua so thu hoi 5 phut + khop tu khoa khong dau. */
+/** Logic thuan cua man chat: cua so thu hoi 5 phut + khop tu khoa khong dau. */
 class MessageRulesTest {
 
     private val sent = "2026-11-30T10:00:00.000Z"

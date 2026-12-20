@@ -60,7 +60,7 @@ import com.example.snapget.feature.shop.ShopScreen
 import com.example.snapget.feature.widget.HowToAddWidgetScreen
 import com.example.snapget.feature.widget.WidgetSettingsScreen
 
-sealed class Screen(val route: String) { // enum
+sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Message : Screen("message")
     object Chat : Screen("chat/{recipientId}")
@@ -87,12 +87,6 @@ sealed class Screen(val route: String) { // enum
     }
 }
 
-// https://developer.android.com/topic/architecture
-// https://developer.android.com/topic/libraries/architecture/viewmodel
-// https://developer.android.com/training/dependency-injection
-// https://developer.android.com/develop/ui/compose/libraries#hilt
-// https://github.com/android/architecture-samples
-
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -113,7 +107,7 @@ fun Navigation(
         }
     }
 
-    // Mo app tu widget: observe PendingRouteStore (fix 2026-07-26 — tap widget khi
+    // Mo app tu widget: observe PendingRouteStore (tap widget khi
     // app DANG chay cung dieu huong duoc, khong chi luc cold start / doi authState).
     // Chua dang nhap thi route nam cho, dang nhap xong se duoc consume.
     val pendingWidgetRoute by PendingRouteStore.pending.collectAsState()
@@ -134,7 +128,7 @@ fun Navigation(
                     return@let
                 }
                 if (MessagePushEvents.isChatRoute(route)) {
-                    // (2026-12-01) Bam thong bao tin nhan -> mo dung cuoc chat (1-1 / nhom)
+                    // Bam thong bao tin nhan -> mo dung cuoc chat (1-1 / nhom)
                     navController.navigate(route) { launchSingleTop = true }
                     return@let
                 }
@@ -144,7 +138,6 @@ fun Navigation(
         }
     }
 
-    // Track current route as state that updates with navigation changes
     val navBackStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry.value?.destination?.route
     val currentProfileUserId = navBackStackEntry.value?.arguments?.getString("userId")
@@ -167,7 +160,7 @@ fun Navigation(
         is AuthState.Initial -> Screen.Login.route
         is AuthState.Authenticated -> Screen.Camera.route
         is AuthState.Unauthenticated -> Screen.Login.route
-        is AuthState.Loading -> Screen.Login.route // Show login while loading
+        is AuthState.Loading -> Screen.Login.route
         is AuthState.Error -> Screen.Login.route
         // Da gui mail dat lai mat khau -> quay ve man Login cho user dang nhap lai
         AuthState.PasswordResetSent -> Screen.Login.route
@@ -246,12 +239,11 @@ fun Navigation(
                 composable(Screen.Login.route) {
                     LoginScreen(
                         onLoginSuccess = {
-                            // Dang nhap xong -> vao thang camera (vuot len de xem feed)
                             navController.navigate(Screen.Camera.route) {
                                 popUpTo(Screen.Login.route) { inclusive = true }
                             }
                         },
-                        // PHAI dung chung AuthViewModel scope Navigation (fix 2026-08-03):
+                        // PHAI dung chung AuthViewModel scope Navigation:
                         // de mac dinh hiltViewModel() thi LoginScreen tao instance RIENG
                         // (scope theo back stack entry "login") -> dang nhap trong phien chi
                         // doi state instance rieng do, instance chung van Unauthenticated.
@@ -259,7 +251,7 @@ fun Navigation(
                         // (StateFlow khong emit) -> LaunchedEffect khong chay, KHONG ve man
                         // Login du Firebase da signOut -> moi API deu 401 "Thieu token".
                         viewModel = authViewModel,
-                        // Link Terms/Privacy cuoi man Login (2026-11-15) — LegalDoc khong can dang nhap
+                        // Link Terms/Privacy cuoi man Login — LegalDoc khong can dang nhap
                         onOpenLegal = { docType -> navController.navigate(Screen.LegalDoc.route(docType)) },
                     )
                 }
@@ -281,7 +273,6 @@ fun Navigation(
                     )
                 }
 
-                // Chat nhom (<=20 thanh vien) — mo tu section "Nhom chat" man Messages
                 composable(
                     route = Screen.GroupChat.route,
                     arguments = listOf(
@@ -300,7 +291,6 @@ fun Navigation(
                 }
 
                 composable(Screen.Post.route) {
-                    // (2026-11-16) Feed LO backdrop cua skin + hat bay (user chot)
                     PostScreen(navController)
                 }
 
@@ -312,7 +302,6 @@ fun Navigation(
                     UserProfile(navController = navController, userId = userId)
                 }
 
-                // Man quet QR ket ban (mo tu dialog "Add new friend" trong sheet ban be)
                 composable(Screen.QrScan.route) {
                     Box(Modifier.fillMaxSize().background(SkinTheme.colors.background)) {
                         QrScanScreen(navController = navController)
@@ -329,7 +318,6 @@ fun Navigation(
                     CameraScreen(navController = navController)
                 }
 
-                // Man chinh sua sau khi chup/quay: chon khung + filter + ve tay -> Tiep -> SubmitPhoto
                 composable(
                     route = Screen.EditMedia.route + "?mediaPath={mediaPath}&isVideo={isVideo}",
                     arguments = listOf(
@@ -381,10 +369,8 @@ fun Navigation(
                     )
                 }
 
-                // Man Daily Quest (2 quest co dinh/ngay + bo suu tap khung)
                 composable(Screen.DailyQuest.route) {
                     DailyQuestScreen(
-                        // Nut GO (quest dang bai / AI) -> ve Camera (giong tab Home footer)
                         onOpenCamera = {
                             if (!navController.popBackStack(Screen.Camera.route, inclusive = false)) {
                                 navController.navigate(Screen.Camera.route) { launchSingleTop = true }
@@ -393,12 +379,10 @@ fun Navigation(
                     )
                 }
 
-                // Man Shop (SHOP_PLAN.md — thay gacha 2026-11-15): 4 tab Astrite/Skins/Frames/Effects
                 composable(Screen.Shop.route) {
                     ShopScreen()
                 }
 
-                // Van ban phap ly tinh (Terms / Privacy) — mo tu Settings
                 composable(
                     route = Screen.LegalDoc.route,
                     arguments = listOf(navArgument("docType") { type = NavType.StringType }),
@@ -409,22 +393,18 @@ fun Navigation(
                     )
                 }
 
-                // Widget: man cai dat (preview + toggle streak + refresh + pin)
                 composable(Screen.WidgetSettings.route) {
                     WidgetSettingsScreen(navController = navController)
                 }
 
-                // Widget: huong dan them widget vao man hinh chinh
                 composable(Screen.HowToAddWidget.route) {
                     HowToAddWidgetScreen(navController = navController)
                 }
 
-                // Doi giao dien (skin) + hieu ung cham + xem bo suu tap khung
                 composable(Screen.Appearance.route) {
                     AppearanceScreen(navController = navController)
                 }
 
-                // Chup chung (redesign 2026-08-02): man cho accept + chup nua anh + doi ghep
                 composable(
                     route = Screen.CoopCapture.route + "?inviteId={inviteId}&name={name}",
                     arguments = listOf(
@@ -449,7 +429,7 @@ fun Navigation(
 /**
  * Route KHONG chay hat bay (so sanh phan truoc '?'):
  * nen DAC che kin backdrop (Login, QR, sua/dang anh, coop) -> ve hat la phi.
- * Camera + Feed: lo backdrop VA chay hat bay (user chot 2026-11-16); tat duoc qua
+ * Camera + Feed: lo backdrop VA chay hat bay; tat duoc qua
  * Settings › Ambient effects hoac reduced motion.
  */
 private val routesCoveringBackdrop = setOf(

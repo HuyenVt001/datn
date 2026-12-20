@@ -10,7 +10,6 @@ import {
   Min,
 } from 'class-validator';
 
-/** Admin them goi nap moi. */
 export class CreateTopupPackageDto {
   @ApiProperty({ description: "Package name shown in the app's top-up popup", maxLength: 60 })
   @IsString()

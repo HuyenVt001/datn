@@ -3,7 +3,7 @@ import { FirebaseService } from '../../firebase/firebase.service';
 import { FirebaseAdminGuard } from './firebase-admin.guard';
 
 /**
- * FirebaseAdminGuard (2026-11-30): luong admin dung Firebase ID token. Bat bien phai giu
+ * FirebaseAdminGuard: luong admin dung Firebase ID token. Bat bien phai giu
  * (RULES.md muc 5): khong tin claim trong token — re-check claim admin, disabled va moc
  * thu hoi tren Firebase Auth MOI request.
  */

@@ -13,7 +13,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 
 /*
- * (2026-12-01) Bo chon tin nhan (hang icon 😊|↩|↶ sau khi nhan giu) khi nguoi dung cham ra ngoai.
+ * Bo chon tin nhan (hang icon 😊|↩|↶ sau khi nhan giu) khi nguoi dung cham ra ngoai.
  * Truoc day chi cham lai CHINH bubble do moi an hang icon — cham vung trong / keo danh sach
  * thi hang icon van nam do.
  */

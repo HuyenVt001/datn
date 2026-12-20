@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
 
 /*
  * Phan "hinh" ve trong [CollectibleItem] cho skin va hieu ung cham — dung CHUNG
- * cho man Appearance va man Shop (tach ra core/ 2026-11-15 vi dung o 2 feature).
+ * cho man Appearance va man Shop (dat o core/ vi dung o 2 feature).
  * Asset cua skin/hieu ung nam trong APK nen app tu ve, khong can anh tu server.
  */
 
@@ -108,7 +108,7 @@ fun EffectDemoCell(effect: TouchEffect, replay: Int, modifier: Modifier = Modifi
     val progress = remember { Animatable(0f) }
     val sheet = rememberEffectSheet(effect)
 
-    // Chay LAP VO HAN khi o dang hien (2026-11-16 — truoc chi chay 1 vong roi
+    // Chay LAP VO HAN khi o dang hien (truoc chi chay 1 vong roi
     // dung o frame tinh). Moi lan bam o (replay doi) thi khoi dong lai tu dau.
     // O cuon khoi man hinh -> LaunchedEffect bi huy, khong ton CPU.
     LaunchedEffect(replay, effect.id) {

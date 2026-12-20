@@ -11,10 +11,10 @@ object SettingIds {
     const val WIDGET_SETTINGS = "widget_settings"
     const val APP_ICON = "app_icon"
 
-    /** Thay cho "theme" cu (go giao dien Light 2026-08-05) — mo man Appearance. */
+    /** Thay cho "theme" cu (go giao dien Light) — mo man Appearance. */
     const val APPEARANCE = "appearance"
 
-    /** Hat bay (tuyet/la…) tren nen skin — Skin v2 2026-11-15. */
+    /** Hat bay (tuyet/la…) tren nen skin — Skin v2. */
     const val AMBIENT_EFFECTS = "ambient_effects"
     const val STREAK_ON_WIDGET = "streak_on_widget"
 
@@ -219,8 +219,8 @@ object SettingDefaults {
 
     /**
      * Cac muc TAM AN khoi man Settings (van giu data de bat lai sau):
-     * - report/suggestion: user chot an (2026-07-26)
-     * - app_icon + change_phone_number: hoan lai dot sau (2026-07-26)
+     * - report/suggestion: user chot an
+     * - app_icon + change_phone_number: hoan lai dot sau
      */
     private val hiddenIds = setOf(
         SettingIds.REPORT_A_PROBLEM,
@@ -230,7 +230,7 @@ object SettingDefaults {
     )
 
     /**
-     * Ca NHOM bi go khoi man Settings (user chot 2026-11-30) — section header cung bien mat
+     * Ca NHOM bi go khoi man Settings — section header cung bien mat
      * vi SettingScreen chi ve header cho nhom con muc:
      * - PRIVACY_SAFETY: Blocked Accounts / Account Visibility / Privacy Choices (chua lam, toan "Coming soon")
      * - ABOUT: TikTok / Instagram / Twitter / Share / Rate / Terms / Privacy Policy.

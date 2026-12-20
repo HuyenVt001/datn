@@ -47,7 +47,7 @@ export class FramesRepository {
   /**
    * Map doc -> entity, chiu duoc 2 the he doc cu (KHONG can migration):
    * - Doc truoc 2026-07-26 chi co `milestone`: co milestone -> STREAK_MILESTONE, khong -> SHOP.
-   * - `unlockType='QUEST_RANDOM'` (truoc 2026-08-05) hoac `'GACHA'` (truoc 2026-11-15) -> SHOP,
+   * - `unlockType='QUEST_RANDOM'` (truoc) hoac `'GACHA'` (truoc) -> SHOP,
    *   vi gacha da bo, cac khung do gio ban trong Cua hang.
    * `milestone` xuat ra luon dong bo voi unlockType de app cu doc khong sai.
    */

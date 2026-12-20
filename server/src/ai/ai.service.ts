@@ -16,7 +16,7 @@ export interface AiVerifyResponse {
   threshold: number;
   /** Diem cac lop cua nhung model da chay (12 lop y1 va/hoac `person`) — de log & debug. */
   scores: Record<string, number>;
-  /** (2026-11-27) Lop da khop — service cu khong tra field nay. */
+  /** Lop da khop — service cu khong tra field nay. */
   matchedClass?: string | null;
   modelVersion: string;
   /** Thoi gian suy luan tren AI service (ms). */
@@ -25,7 +25,7 @@ export interface AiVerifyResponse {
 
 /**
  * Response POST /generate — SERVER PHAI VALIDATE LAI (QuestsService lo).
- * ⚠️ 2026-08-16: user chot BO LLM sinh quest (quest lay tu bo mau 56 cau o
+ * ⚠️ Da BO LLM sinh quest (quest lay tu bo mau 56 cau o
  * ai-quest-templates.ts). Duong nay giu lai lam diem cam san: bat lai bang cach
  * deploy AI service co ENABLE_LLM=1 (hoac doi sang LLM API) — khong phai sua kien truc.
  */
@@ -44,7 +44,7 @@ export interface AiHealthResponse {
  * HTTP client goi AI service (FastAPI, code o `ml/ai-service/`) — NOI DUY NHAT trong
  * server biet toi dich vu nay. App khong bao gio goi truc tiep (server = cua ngo).
  *
- * Noi deploy: **Google Cloud Run free tier** (chot 2026-08-16 — Hugging Face da bat
+ * Noi deploy: **Google Cloud Run free tier** (Hugging Face da bat
  * Docker Space phai tra phi). Doi cho deploy = doi AI_SERVICE_URL, khong sua code.
  *
  * Fail-safe theo pattern PayOS/Cloudinary: thieu AI_SERVICE_URL / AI_SERVICE_API_KEY
@@ -116,7 +116,7 @@ export class AiService {
   /**
    * URL Cloudinary da transform de AI service chi tai ban thu nho (~50-90KB thay vi vai MB):
    * chen `w_640,h_640,c_limit,f_jpg,q_auto/` sau `/upload/`. `c_limit` = thu nho cho canh dai
-   * <= 640, GIU TI LE, KHONG CAT — model YOLO y1 (2026-11-23) tu letterbox ve 640.
+   * <= 640, GIU TI LE, KHONG CAT — model YOLO y1 tu letterbox ve 640.
    * Truoc day dung `w_224,h_224,c_fill`: anh doc 3:4 bi cat vuong mat ~25% tren/duoi + chi con
    * 224px -> vat the nho/lech tam bi mat (1 trong 3 nguyen nhan v0 nhan dien kem, QUEST_AI_PLAN muc 2).
    * Khong phai URL Cloudinary (hoac da co transform) -> tra nguyen — AI service tu resize.

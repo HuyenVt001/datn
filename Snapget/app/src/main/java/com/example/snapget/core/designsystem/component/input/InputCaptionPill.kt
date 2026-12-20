@@ -67,7 +67,6 @@ fun InputCaptionPill(
             .width(width)
             .height(IntrinsicSize.Min), // optional: để chiều cao theo content
     ) {
-        // ✅ Layer 1: Background blur
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -78,7 +77,6 @@ fun InputCaptionPill(
                 .blur(10.dp), // chỉ làm mờ nền
         )
 
-        // ✅ Layer 2: Text input on top
         BasicTextField(
             value = text,
             onValueChange = {

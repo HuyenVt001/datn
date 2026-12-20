@@ -1,7 +1,7 @@
 export type CoopInviteStatus = 'PENDING' | 'ACCEPTED' | 'COMPLETED' | 'DECLINED' | 'EXPIRED';
 
 /**
- * Loi moi chup chung (redesign 2026-08-02): moi KHONG kem anh; nguoi nhan accept
+ * Loi moi chup chung: moi KHONG kem anh; nguoi nhan accept
  * -> ACCEPTED -> ca 2 vao man chup, moi nguoi nop nua anh cua minh; du 2 nua
  * server ghep -> mergedMediaUrl + COMPLETED. Server KHONG tu tao moment nua —
  * moi nguoi cam anh ghep di dang bai theo luong thuong. TTL loi moi: 5 phut.
@@ -22,7 +22,7 @@ export interface CoopInvite {
   /** Legacy (flow cu: server tu tao moment) — khong con ghi moi. */
   momentId?: string;
   /**
-   * TINH LUC TRA VE (khong luu DB — 2026-11-16): moc het han cua trang thai hien tai
+   * TINH LUC TRA VE (khong luu DB): moc het han cua trang thai hien tai
    * (PENDING = han loi moi 5 phut, ACCEPTED = han phien chup 10 phut).
    */
   expiresAt?: string;

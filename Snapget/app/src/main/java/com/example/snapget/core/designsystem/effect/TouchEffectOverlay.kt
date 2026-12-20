@@ -35,7 +35,7 @@ private const val MAX_LIVE_EMISSIONS = 8
 /**
  * 1 lan cham -> 1 animation, tu bien mat khi het vong doi.
  *
- * Tu 2026-08-11 khong con mang `seeds`: hieu ung la spritesheet one-shot nen
+ * Khong con mang `seeds`: hieu ung la spritesheet one-shot nen
  * khong co hat nao can gieo ngau nhien, chuyen dong nam san trong art.
  */
 private class Emission(
@@ -205,7 +205,7 @@ fun TouchEffectOverlay(
 /**
  * Ve 1 frame cua spritesheet, canh giua [origin].
  *
- * Tu 2026-08-11 day la TOAN BO phan ve hieu ung: khong con vong lap hat, khong
+ * Day la TOAN BO phan ve hieu ung: khong con vong lap hat, khong
  * con `sin/cos` tinh quy dao, khong con xoay/scale tung hat. Frame nao duoc ve
  * la do [progress] va [TouchEffect.fps] quyet dinh; chay het frame thi frame
  * cuoi **giu nguyen** cho den het [TouchEffect.durationMs].

@@ -6,7 +6,7 @@ package com.example.snapget.core.network.dto
  * xem thu muc server/src/friendships tren server.
  */
 
-/** 1 nguoi ban trong GET /friendships. (Friend streak da bo 2026-11-15.) */
+/** 1 nguoi ban trong GET /friendships. */
 data class FriendSummaryDto(
     val uid: String,
     val fullName: String?,
@@ -34,7 +34,6 @@ data class InviteInfoDto(
     val expiresAt: String?,
 )
 
-/** Body POST /friendships/connect. */
 data class ConnectFriendRequest(
     val inviteCode: String,
 )

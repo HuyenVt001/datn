@@ -30,7 +30,7 @@ const TYPE_META: Record<ShopItemType, { label: string; color: string }> = {
   EFFECT: { label: 'Touch effect', color: 'purple' },
 };
 
-/** Lịch sử mua vật phẩm toàn hệ thống (2026-11-15 — thay Lịch sử quay). */
+/** Lịch sử mua vật phẩm toàn hệ thống (thay Lịch sử quay). */
 export function ShopHistoryPage() {
   const [uid, setUid] = useState('');
   const [itemType, setItemType] = useState<ShopItemType | undefined>(undefined);

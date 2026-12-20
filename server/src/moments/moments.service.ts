@@ -14,11 +14,11 @@ import { MomentsRepository } from './moments.repository';
 
 /**
  * Response POST /moments: moment vua tao + (tuy chon) ket qua AI xac minh quest AI
- * hom nay (2026-08-15). `aiQuest` CHI co khi server bat AI, moment la PHOTO, hom nay
+ * hom nay. `aiQuest` CHI co khi server bat AI, moment la PHOTO, hom nay
  * co quest AI va user chua xong — con lai y het Moment (app cu bo qua field la).
  */
 /**
- * Ket qua streak cua lan dang bai (2026-11-15 — UI Playful v2 cua app): app dung de
+ * Ket qua streak cua lan dang bai (UI Playful v2 cua app): app dung de
  * hien man an mung "streak +1" / moc streak + khung vua mo. Chi co khi tinh duoc
  * streak (loi cap nhat streak -> khong co field). THEM field = an toan voi app cu.
  */
@@ -111,7 +111,7 @@ export class MomentsService {
         }
       : undefined;
 
-    // Quest AI (2026-08-15): anh vua dang co chua vat the cua quest AI hom nay khong?
+    // Quest AI: anh vua dang co chua vat the cua quest AI hom nay khong?
     // Await vi user can thay ket qua ngay trong response (toast) — QuestsService tu
     // gioi han timeout 3s + tra SKIPPED, va chi goi AI service khi user CHUA xong quest AI.
     // Loi o day KHONG BAO GIO lam fail dang bai.
@@ -120,7 +120,7 @@ export class MomentsService {
       return undefined;
     });
 
-    // 2 hook NANG chay fire-and-forget SAU response (fix 2026-08-03): dem tong bai
+    // 2 hook NANG chay fire-and-forget SAU response: dem tong bai
     // + FCM ca danh sach ban truoc day duoc await lam POST /moments cham nhieu giay
     // tren Render free (2 user coop cung dang 1 luc la client timeout du bai DA len).
     // Ket qua 2 hook nay user khong can thay ngay trong response.
@@ -225,7 +225,7 @@ export class MomentsService {
     await this.repo.markSeen(moment.momentId, viewerId);
   }
 
-  /** Tha emoji (reaction bay). (Friend streak khi tha reaction da bo 2026-11-15.) */
+  /** Tha emoji (reaction bay). */
   async react(momentId: string, reactorId: string, emojiType: string): Promise<Reaction> {
     await this.getMomentForInteraction(momentId, reactorId);
     return this.repo.addReaction(momentId, reactorId, emojiType);
@@ -238,7 +238,7 @@ export class MomentsService {
 
   /**
    * Lay moment de TUONG TAC (seen/reaction) — chi nguoi thay duoc moment tren
-   * feed moi duoc tuong tac (fix 2026-07-26: truoc day ai cam momentId cung
+   * feed moi duoc tuong tac (truoc day ai cam momentId cung
    * seen/react duoc, ke ca nguoi la): chinh chu bai / nguoi chup chung /
    * ban be cua MOT TRONG HAI nguoi tren anh.
    */

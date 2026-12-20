@@ -17,8 +17,7 @@ import com.example.snapget.core.designsystem.skin.SkinImages
  * (Astrite); mo khoa qua `users.unlockedSkins`.
  *
  * Da cam DU bo asset rieng: `thumbnail`, `captureButton` va 12 icon
- * ([AppSkin.icons]). **Art THAT cua user tu 2026-08-18** (truoc do la placeholder
- * ve giong het ban Material fallback).
+ * ([AppSkin.icons]).
  *
  * TOAN BO asset cua skin nay nam trong **`app/src/main/res-skins/skin1_snow/`**
  * (user chot cach gom theo skin; da khai `res.srcDirs` trong build.gradle.kts).
@@ -34,7 +33,7 @@ val SnowSkin = AppSkin(
     thumbnail = R.drawable.skin1_thumb,
     images = SkinImages(
         captureButton = R.drawable.skin1_btn_capture,
-        // Skin v2 (2026-11-15): troi dem sao + rung thong (art cua user)
+        // Skin v2: troi dem sao + rung thong (art cua user)
         screenBackground = R.drawable.skin1_bg,
     ),
     atmosphere = SkinAtmosphere(
@@ -73,7 +72,7 @@ val SnowSkin = AppSkin(
         background = Color(0xFF0B0F1A),
         surface = Color(0xFF10192B),
         surfaceVariant = Color(0xFF1B3A6B),
-        // Trang NGA BANG (2026-11-16): chu chinh cung doi tong theo skin, contrast van > 14:1
+        // Trang NGA BANG: chu chinh cung doi tong theo skin, contrast van > 14:1
         onBackground = Color(0xFFEAF4FF),
         onSurface = Color(0xFFE8F0FF),
         onSurfaceVariant = Color(0xFFA9C1E3), // = textSecondary (8FA8CC truot 4.5:1 tren kinh)
@@ -83,7 +82,7 @@ val SnowSkin = AppSkin(
         pillTranslucent = Color(0xFF1B3A6B).copy(alpha = 0.5f),
         overlay = Color.Black.copy(alpha = 0.5f),
         textPrimary = Color(0xFFEAF4FF),
-        // #8FA8CC chi dat 3.6:1 tren card kinh -> nang len 4.7:1 (Skin v2, 2026-11-15)
+        // #8FA8CC chi dat 3.6:1 tren card kinh -> nang len 4.7:1 (Skin v2)
         textSecondary = Color(0xFFA9C1E3),
         error = Color(0xFFFF6B81),
         // Nen accent SANG -> chu tren no phai TOI moi doc duoc (khac Default:

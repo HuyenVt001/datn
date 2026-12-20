@@ -25,7 +25,7 @@ const MENU_ITEMS = [
   { key: '/moments', icon: <CameraOutlined />, label: 'Posts' },
   { key: '/frames', icon: <PictureOutlined />, label: 'Frames' },
   {
-    // Nhóm Cửa hàng (2026-11-15 — thay gacha): vật phẩm + gói nạp + 2 trang lịch sử
+    // Nhóm Cửa hàng (thay gacha): vật phẩm + gói nạp + 2 trang lịch sử
     key: 'shop-group',
     icon: <ShopOutlined />,
     label: 'Shop',

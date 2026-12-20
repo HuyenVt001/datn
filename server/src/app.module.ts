@@ -25,7 +25,7 @@ import { UsersModule } from './users/users.module';
     FirebaseModule,
     AuthModule,
     AuditModule,
-    // Rate limit toan cuc (2026-07-26): 120 request/60s moi IP — chong spam/abuse.
+    // Rate limit toan cuc: 120 request/60s moi IP — chong spam/abuse.
     // Endpoint nhay cam (login admin) siet chat hon bang @Throttle rieng.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     // Domain
@@ -37,7 +37,7 @@ import { UsersModule } from './users/users.module';
     MessagesModule,
     FramesModule,
     QuestsModule,
-    ShopModule, // cua hang: mua khung / skin / hieu ung bang Astrite (2026-11-15, thay gacha)
+    ShopModule, // cua hang: mua khung / skin / hieu ung bang Astrite (thay gacha)
     TopupModule, // nap Astrite qua PayOS (tien that)
     AdminModule,
   ],

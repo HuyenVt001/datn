@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 4 tab cua Shop — thu tu nay la thu tu hien tren TabRow (user chot 2026-11-15). */
+/** 4 tab cua Shop — thu tu nay la thu tu hien tren TabRow. */
 enum class ShopTab(val title: String, val itemType: String?) {
     ASTRITE("Astrite", null),
     SKINS("Skins", ShopItemDto.TYPE_SKIN),
@@ -26,7 +26,6 @@ enum class ShopTab(val title: String, val itemType: String?) {
     EFFECTS("Effects", ShopItemDto.TYPE_EFFECT),
 }
 
-/** Trang thai man Shop. */
 data class ShopUiState(
     val status: LoadStatus = LoadStatus.Init(),
     val astrite: Int = 0,
@@ -42,7 +41,6 @@ data class ShopUiState(
     val applyPrompt: ShopItemDto? = null,
     val currentSkinId: Int = SkinRegistry.DEFAULT_ID,
     val currentEffectId: Int = TouchEffectRegistry.NONE_ID,
-    /** Thong bao ngan (toast). */
     val message: String? = null,
     /** Luong nap Astrite qua PayOS (tab Astrite). */
     val topup: TopupUiState = TopupUiState(),

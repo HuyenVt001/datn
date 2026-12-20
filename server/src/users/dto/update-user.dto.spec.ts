@@ -3,7 +3,7 @@ import { validate } from 'class-validator';
 import { UpdateUserDto } from './update-user.dto';
 
 /**
- * UpdateUserDto (2026-11-30): mo phong dung ValidationPipe global (transform: true) —
+ * UpdateUserDto: mo phong dung ValidationPipe global (transform: true) —
  * plainToInstance chay @Transform truoc, roi validate.
  */
 async function check(body: Record<string, unknown>) {

@@ -12,10 +12,10 @@ export interface AdminStats {
   chatGroups: number;
   /** So luot hoan thanh quest hom nay (them boi AdminService, khong dem o day). */
   questCompletionsToday?: number;
-  /** **(2026-11-15)** So luot mua o Shop — AdminService dien tu ShopService (thay so luot quay gacha). */
+  /** So luot mua o Shop — AdminService dien tu ShopService (thay so luot quay gacha). */
   shopPurchasesToday?: number;
   shopPurchasesTotal?: number;
-  /** **(2026-08-16)** So lan AI xac minh anh quest hom nay / so lan khop — AdminService dien tu QuestsService. */
+  /** So lan AI xac minh anh quest hom nay / so lan khop — AdminService dien tu QuestsService. */
   aiVerificationsToday?: number;
   aiMatchedToday?: number;
 }
@@ -106,7 +106,7 @@ export class AdminRepository {
   }
 
   /**
-   * **(2026-08-05)** Ten + so du Astrite cua TOAN BO user — 1 query ca
+   * Ten + so du Astrite cua TOAN BO user — 1 query ca
    * collection, dung cho danh sach user cua trang admin (khong doc 2 lan).
    */
   async getAllUserSummaries(): Promise<Map<string, { fullName: string; astrite: number }>> {

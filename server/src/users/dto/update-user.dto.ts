@@ -10,7 +10,7 @@ const trimString = ({ value }: TransformFnParams): unknown =>
 /** Cap nhat ho so — cho phep doi ten hien thi, avatar va ngay sinh (theo nghiep vu). */
 export class UpdateUserDto {
   /**
-   * (2026-11-30) Trim + cam rong: truoc day chi @IsString nen goi API truc tiep dat duoc ten
+   * Trim + cam rong: truoc day chi @IsString nen goi API truc tiep dat duoc ten
    * "" / "   " (UI app da chan nhung server moi la chot chan that). Ten luu da duoc trim.
    */
   @ApiPropertyOptional({
@@ -27,7 +27,7 @@ export class UpdateUserDto {
   fullName?: string;
 
   /**
-   * (2026-11-30, SECURITY.md P8) Chi nhan URL https tu Cloudinary (anh upload qua /upload) hoac
+   * (SECURITY.md P8) Chi nhan URL https tu Cloudinary (anh upload qua /upload) hoac
    * Google (anh dai dien luc dang nhap Google lan dau). Truoc day nhan chuoi bat ky.
    */
   @ApiPropertyOptional({

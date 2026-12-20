@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, IsUrl } from 'class-validator';
 
-/** Gui loi moi chup chung cho 1 nguoi ban (KHONG kem anh — redesign 2026-08-02). */
+/** Gui loi moi chup chung cho 1 nguoi ban (KHONG kem anh). */
 export class CreateCoopInviteDto {
   @ApiProperty({ description: 'uid of the friend invited to the co-op capture' })
   @IsString()

@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Don sach du lieu gacha cu tren Firestore (2026-11-15 — SHOP_PLAN.md muc S7).
+ * Don sach du lieu gacha cu tren Firestore (SHOP_PLAN.md muc S7).
  *
  * Chay thu (MAC DINH — chi dem, KHONG xoa):  npm run cleanup:gacha
  * Xoa that:                                  npm run cleanup:gacha -- --confirm
@@ -17,7 +17,7 @@
  * ⚠️ KHONG HOAN TAC DUOC. Chay `npm run seed:shop` TRUOC (seed doc gachaItems
  * de mang ten/anh sang shopItems).
  * ⚠️ Sau buoc 4, tai khoan tung quay gacha se co tong so cai ≠ so du (cac
- * khoan tru/hoan gacha bien mat khoi so cai) — user da chap nhan 2026-11-15.
+ * khoan tru/hoan gacha bien mat khoi so cai).
  */
 import 'dotenv/config';
 import * as admin from 'firebase-admin';

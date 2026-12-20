@@ -27,8 +27,8 @@ export class CoopRepository {
   }
 
   /**
-   * Loi moi dang cho cua 1 nguoi nhan. Loc status NGAY TREN QUERY (2026-11-16 —
-   * truoc doc TOAN BO lich su loi moi roi loc trong bo nho, cang dung cang cham).
+   * Loi moi dang cho cua 1 nguoi nhan. Loc status NGAY TREN QUERY, khong doc
+   * TOAN BO lich su loi moi roi loc trong bo nho (cang dung cang cham).
    * Chi gom cac dieu kien equality -> Firestore tu ghep index don, KHONG can
    * composite index. Sort trong bo nho (tap PENDING rat nho).
    */
@@ -42,7 +42,7 @@ export class CoopRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  /** Loi moi PENDING cua dung 1 cap nguoi moi -> nguoi nhan (chong gui lap — 2026-11-16). */
+  /** Loi moi PENDING cua dung 1 cap nguoi moi -> nguoi nhan (chong gui lap). */
   async listPendingBetween(inviterId: string, inviteeId: string): Promise<CoopInvite[]> {
     const snap = await this.col
       .where('inviterId', '==', inviterId)

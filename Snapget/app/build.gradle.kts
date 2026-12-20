@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.jetbrains.kotlin.plugin.compose)
     id("com.google.devtools.ksp")
-    // id("kotlin-kapt")
     id("com.google.dagger.hilt.android")
     id("com.google.gms.google-services")
 }
@@ -23,7 +22,7 @@ val serverBaseUrl: String =
     localProperties.getProperty("server.base.url") ?: "http://10.0.2.2:3000/api/"
 
 /**
- * Chan build RELEASE khi `server.base.url` khong phai HTTPS (hardening 2026-07-28).
+ * Chan build RELEASE khi `server.base.url` khong phai HTTPS (hardening).
  *
  * Truoc day: thieu local.properties -> app release duoc build voi
  * "http://10.0.2.2:3000/api/" => Firebase ID token di qua HTTP tran.
@@ -66,7 +65,7 @@ android {
 
     buildTypes {
         release {
-            // BAT R8 (2026-07-28, hardening bao mat). Truoc day isMinifyEnabled=false
+            // BAT R8 (hardening bao mat). Truoc day isMinifyEnabled=false
             // => APK release giu nguyen ten class/method + toan bo chuoi, jadx dich
             // nguoc ra source gan nhu nguyen ban, va moi Log.d khong bi strip.
             // Rule keep day du o proguard-rules.pro (Gson dung reflection tren DTO).
@@ -126,7 +125,7 @@ android {
 
     lint {
         // Lint phai SACH truoc khi xuat APK: `./gradlew :app:lintDebug` = 0 error,
-        // 0 warning (dot don 2026-08-06). Co canh bao moi thi sua, dung de don.
+        // 0 warning (dot don). Co canh bao moi thi sua, dung de don.
         warningsAsErrors = true
         abortOnError = true
 
@@ -149,13 +148,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.identity.doctypes.jvm)
-    implementation(libs.play.services.auth) // hoặc bản mới nhất
+    implementation(libs.play.services.auth)
     implementation(libs.kotlinx.coroutines.play.services)
 
-    // compose platform
     implementation(platform(libs.androidx.compose.bom))
 
-    // ui, preview & material
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
@@ -191,7 +188,6 @@ dependencies {
     implementation(libs.converter.gson)
     implementation(libs.okhttp.urlconnection)
 
-    // accompanist
     implementation(libs.accompanist.systemuicontroller)
     implementation(libs.accompanist.pager)
 
@@ -232,7 +228,6 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
 
-    // splashscreen
     implementation(libs.androidx.core.splashscreen)
 
     implementation(libs.androidx.browser)
@@ -246,7 +241,6 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
 
-    // debug libraries
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

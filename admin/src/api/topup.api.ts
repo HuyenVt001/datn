@@ -28,7 +28,6 @@ export interface TopupFilter {
   limit?: number;
 }
 
-/** Toan bo goi nap, ke ca goi dang tat. */
 export function listTopupPackages(): Promise<TopupPackage[]> {
   return get<TopupPackage[]>('/topup/packages/admin');
 }
@@ -49,7 +48,7 @@ export function deleteTopupPackage(packageId: string) {
 }
 
 /**
- * Doi soat 1 don voi PayOS (2026-12-01): server hoi API PayOS trang thai that.
+ * Doi soat 1 don voi PayOS: server hoi API PayOS trang thai that.
  * PAID ma chua cong (webhook bi lo) -> server cong Astrite DUNG 1 lan.
  */
 export function reconcileTopupOrder(orderCode: number): Promise<ReconcileTopupResult> {

@@ -58,9 +58,7 @@ data class BottomNavItem(
     val route: String,
     // flag để xác định button special (ví dụ camera)
     val isCenter: Boolean = false,
-    // Kích thước tùy chỉnh cho button center
     val customSizeCenter: Dp = 60.dp,
-    // Callback khi nhấn vào item
     val onClick: (() -> Unit)? = null,
     // GIU nut center (long-press) + THA tay — CameraScreen dung de quay video <=5s
     val onLongPress: (() -> Unit)? = null,
@@ -106,7 +104,7 @@ fun MainBottomBar(
     modifier: Modifier = Modifier,
     onItemClick: (BottomNavItem) -> Unit = { },
     // Mau icon 2 ben: man overlay len camera giu trang; man nen theme (feed grid)
-    // truyen mau theo theme de khong "trang tren trang" o Light mode (2026-07-26)
+    // truyen mau theo theme de khong "trang tren trang" o Light mode
     iconTint: Color = SkinTheme.colors.textPrimary,
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
 ) {
@@ -114,7 +112,6 @@ fun MainBottomBar(
     val (orderedItems, centerItem) = normalizeItems(items)
     val centerIconNavigation = items.find { it.isCenter }?.route ?: Screen.Post.route
 
-    // bottom sheet
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
 
@@ -187,7 +184,7 @@ fun MainBottomBar(
                         )
                     }
                 } else if (item.title == "Send") {
-                    // (2026-11-16) Xoay -45° + vung ve 40dp (gap 20) chi dung cho mui ten
+                    // Xoay -45° + vung ve 40dp (gap 20) chi dung cho mui ten
                     // Material. Icon RIENG cua skin da ve dung tu the (vd Snow: chim canh cut
                     // dung tren may bay giay) -> xoay la nghieng ca hinh + bi thu nho.
                     // Co icon skin: KHONG xoay, gap 12 -> vung ve 56dp.
@@ -260,7 +257,6 @@ fun MainBottomBar(
                                 else -> item.selectedIcon
                             }
 
-                            // Only show icon if we have a non-null icon to display
                             iconToUse?.let {
                                 Icon(
                                     imageVector = it,
@@ -285,7 +281,6 @@ fun MainBottomBar(
                     },
                 )
             } else {
-                // Empty box placeholder with same size as navigation items
                 Box(modifier = Modifier.weight(1f))
             }
         }
@@ -340,7 +335,7 @@ val sampleItems2 = listOf(
         route = Screen.Camera.route,
         isCenter = true,
     ),
-    // Placeholder giu nut chup o giua — icon video (SmartDisplay -> Setting) da xoa (2026-08-02)
+    // Placeholder giu nut chup o giua — icon video (SmartDisplay -> Setting) da xoa
     BottomNavItem(
         title = null,
         selectedIcon = null,
@@ -372,7 +367,7 @@ val sampleItems3 = listOf(
 )
 
 val takePhotoBar = listOf(
-    // Icon "Photo Library" DA XOA (user chot 2026-11-15): truoc nay no mo nham Feed
+    // Icon "Photo Library" DA XOA: truoc nay no mo nham Feed
     // chu khong phai thu vien anh. Giu placeholder de nut chup van o GIUA.
     BottomNavItem(
         title = null,

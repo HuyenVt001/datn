@@ -1,7 +1,7 @@
 /**
- * Cac dieu kien mo khoa khung (cap nhat 2026-11-15 — SHOP_PLAN.md):
- * - SHOP:             mua bang Astrite trong Cua hang. THAY `GACHA` (2026-08-05) va `QUEST_RANDOM` cu.
- * - STREAK_MILESTONE: dat moc streak ca nhan (unlockValue = N ngay, admin dat 1..365 — 2026-12-04).
+ * Cac dieu kien mo khoa khung (SHOP_PLAN.md):
+ * - SHOP:             mua bang Astrite trong Cua hang. THAY `GACHA` va `QUEST_RANDOM` cu.
+ * - STREAK_MILESTONE: dat moc streak ca nhan (unlockValue = N ngay, admin dat 1..365).
  * - POST_COUNT:       dang du unlockValue bai (tong so moment cua user).
  * - FRIEND_COUNT:     dat unlockValue ban be (1..MAX_FRIENDS).
  * - COOP_FIRST:       hoan thanh chup chung (co-op capture) lan dau — mo cho ca 2 nguoi.
@@ -28,7 +28,7 @@ export interface Frame {
   frameName: string;
   /** URL anh khung (upload qua /upload hoac admin dan URL). */
   imageUrl?: string;
-  /** Dieu kien mo khoa. Doc cu (truoc 2026-07-26) khong co field nay -> repo suy tu milestone. */
+  /** Dieu kien mo khoa. Doc cu (truoc) khong co field nay -> repo suy tu milestone. */
   unlockType: UnlockType;
   /**
    * Nguong N cua dieu kien: STREAK_MILESTONE (1..365), POST_COUNT (>=1),

@@ -30,7 +30,6 @@ fun MessageInputPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-//            .padding(8.dp)
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = SkinTheme.shapes.sheet,
@@ -76,7 +75,6 @@ fun BottomPreview() {
     MaterialTheme {
         Column {
             MessageInputPill()
-//            MainBottomBar()
         }
     }
 }

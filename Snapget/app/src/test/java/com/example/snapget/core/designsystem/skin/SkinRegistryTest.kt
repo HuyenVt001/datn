@@ -72,7 +72,7 @@ class SkinRegistryTest {
             .first { it.title == title }
             .skinIcon!!
 
-        // "Photo Library" da XOA khoi takePhotoBar (user chot 2026-11-15 — mo nham Feed)
+        // "Photo Library" da XOA khoi takePhotoBar (mo nham Feed)
         assertEquals(null, (takePhotoBar + submitPhotoBar).firstOrNull { it.title == "Photo Library" })
         assertEquals(4, selectorOf("Change camera")(probe))
         assertEquals(5, selectorOf("Cancel")(probe))

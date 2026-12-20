@@ -20,8 +20,8 @@ object SkinRegistry {
         DefaultSkin,
         SnowSkin,
         ForestSkin,
-        LoveSkin, // 3 — them 2026-12-04
-        YellowStarSkin, // 4 — them 2026-12-04
+        LoveSkin, // 3
+        YellowStarSkin, // 4
     )
 
     /** ID cua skin mac dinh — luon so huu, khong ban o Shop. */

@@ -26,7 +26,7 @@ import androidx.compose.ui.composed
 import kotlinx.coroutines.delay
 
 /**
- * Column cho man co o nhap (2026-11-30): ban phim mo -> vung noi dung co lai phia tren ban phim
+ * Column cho man co o nhap: ban phim mo -> vung noi dung co lai phia tren ban phim
  * (imePadding — app bat edge-to-edge nen adjustResize KHONG tu co man) va cuon duoc. Ban phim
  * dong -> cao toi thieu = ca vung, [verticalArrangement] (vd SpaceEvenly / Center) giu bo cuc cu.
  *

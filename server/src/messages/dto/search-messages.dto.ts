@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform, TransformFnParams } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
-/** Tim kiem trong 1 hoi thoai (2026-11-30): khop khong phan biet hoa/thuong va dau tieng Viet. */
+/** Tim kiem trong 1 hoi thoai: khop khong phan biet hoa/thuong va dau tieng Viet. */
 export class SearchMessagesDto {
   @ApiProperty({ description: 'Search text (case- and accent-insensitive)', maxLength: 100 })
   @Transform(({ value }: TransformFnParams): unknown =>

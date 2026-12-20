@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Chot do tuong phan WCAG cho MOI skin trong [SkinRegistry] (Skin v2 — 2026-11-15).
+ * Chot do tuong phan WCAG cho MOI skin trong [SkinRegistry] (Skin v2).
  *
  * Ly do co test: truoc day `textSecondary` cua Snow (#8FA8CC) va Forest (#A8BFA8)
  * truot 4.5:1 tren card kinh ma khong ai phat hien. Them skin moi -> test tu chay.

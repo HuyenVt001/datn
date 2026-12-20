@@ -21,7 +21,6 @@ class AppearanceRepository @Inject constructor(
     private val userApi: UserApi,
 ) {
 
-    /** Catalog khung + `isUnlocked` cua minh. */
     suspend fun getFrames(): List<FrameDto> = frameApi.list().unwrap()
 
     /** Ho so — lay `unlockedSkins` / `unlockedEffects`. */

@@ -185,7 +185,7 @@ def test_unknown_arch_disables_verify(client, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Quest gop nhom (targetClasses) + model phu person (2026-11-27)
+# Quest gop nhom (targetClasses) + model phu person
 # ---------------------------------------------------------------------------
 H = {"X-API-Key": "test-key-123"}
 

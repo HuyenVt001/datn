@@ -132,10 +132,10 @@ fun UserDetailBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.93f) // Limit height to 90% of the screen
+                .fillMaxHeight(0.93f)
                 .background(SkinTheme.colors.background)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp), // Add bottom padding for scroll end
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -154,7 +154,6 @@ fun UserDetailBottomSheet(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
-            // Banner ket qua thao tac (tu an sau vai giay)
             sheetData.notice?.let { text ->
                 NoticeBanner(
                     text = text,
@@ -329,7 +328,7 @@ private fun FriendRequestsSection(
                             )
                         } else {
                             // ✓ chap nhan — nut tron accent (hanh dong chinh); mo khi du 20 ban
-                            // (2026-11-16: truoc nen trang + icon den co dinh -> khong doi theo skin)
+                            // (truoc nen trang + icon den co dinh -> khong doi theo skin)
                             Surface(
                                 shape = CircleShape,
                                 color = SkinTheme.colors.accent.copy(alpha = if (isFull) 0.35f else 1f),

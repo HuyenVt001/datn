@@ -25,10 +25,10 @@ import kotlinx.coroutines.launch
 
 /**
  * ViewModel dung chung: user hien tai + skin dang ap dung.
- * DA DON GOD-VM (2026-07-13): toan bo phan posts/friends/messages doc Firestore
+ * DA DON GOD-VM: toan bo phan posts/friends/messages doc Firestore
  * truc tiep da xoa — cac feature doc qua API server (PostViewModel,
  * FriendsViewModel, MessageViewModel...).
- * Phan danh sach settings da chuyen sang SettingsViewModel (feature/settings, 2026-07-26).
+ * Phan danh sach settings da chuyen sang SettingsViewModel (feature/settings).
  */
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -67,7 +67,6 @@ class MainViewModel @Inject constructor(
             TouchEffectRegistry.find(settingsPreferences.touchEffectId.value),
         )
 
-    // Current user StateFlow
     private val _currentUser = MutableStateFlow<AuthUser?>(null)
     val currentUser: StateFlow<AuthUser?> = _currentUser.asStateFlow()
 

@@ -31,7 +31,7 @@ data class PendingCoopInvite(
 }
 
 /**
- * ViewModel coop (redesign 2026-08-02): moi khong kem anh (TTL 5 phut) ->
+ * ViewModel coop: moi khong kem anh (TTL 5 phut) ->
  * accept -> man chup coop POLL trang thai loi moi (~2.5s) -> moi ben upload +
  * nop nua anh -> server ghep -> client tai anh ghep ve va vao luong dang bai.
  */
@@ -65,7 +65,7 @@ class CoopViewModel @Inject constructor(
     val coopError: StateFlow<String?> = _coopError.asStateFlow()
 
     init {
-        // Push chup chung khi app dang mo (2026-11-16): cap nhat ngay, khong doi poll
+        // Push chup chung khi app dang mo: cap nhat ngay, khong doi poll
         viewModelScope.launch {
             CoopPushEvents.events.collect { event ->
                 when (event.type) {

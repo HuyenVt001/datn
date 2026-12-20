@@ -47,7 +47,7 @@ import com.example.snapget.core.designsystem.skin.SkinTheme
 import com.example.snapget.core.util.avatarOrDefault
 
 /*
- * (2026-12-01) Sheet "⋮" cua chat 1-1 — cung kieu sheet cai dat nhom (GroupSettingsSheet).
+ * Sheet "⋮" cua chat 1-1 — cung kieu sheet cai dat nhom (GroupSettingsSheet).
  * Tim kiem + Anh & video chuyen tu icon tren top bar vao day (top bar chi con 1 nut ⋮).
  * Cac hang dung chung voi GroupSettingsSheet: SheetCard / CardActionRow / SheetMuteRow.
  */

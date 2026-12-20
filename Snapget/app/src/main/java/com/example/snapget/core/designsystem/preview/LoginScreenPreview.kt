@@ -10,7 +10,6 @@ import com.example.snapget.feature.auth.AuthUIActions
 import com.example.snapget.feature.auth.AuthUIState
 import com.example.snapget.feature.auth.LoginScreenContent
 
-// Preview Functions
 @Preview(name = "Login Mode")
 @Composable
 private fun LoginScreenPreview() {

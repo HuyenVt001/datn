@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 /**
  * Seed mat hang Shop (`shopItems`) + chuan hoa khung GACHA / QUEST_RANDOM -> SHOP.
- * (2026-11-15 — SHOP_PLAN.md, thay `seed:gacha`.)
+ * (SHOP_PLAN.md, thay `seed:gacha`.)
  *
  * Chay:  npm run seed:shop
  * Yeu cau .env: FIREBASE_SERVICE_ACCOUNT.

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.getAndUpdate
  * In-memory la du: intent den lai moi lan launch (mirror PendingInviteStore
  * nhung khong can persist).
  *
- * La StateFlow (fix 2026-07-26): tap widget khi app DANG chay di vao onNewIntent
+ * La StateFlow: tap widget khi app DANG chay di vao onNewIntent
  * nhung authState khong doi -> LaunchedEffect(authState) cu khong chay lai,
  * route ket trong store (khong dieu huong + sau nay sign out/login bi nhay man
  * bat ngo). Navigation observe flow nay nen route den luc nao cung xu ly duoc.

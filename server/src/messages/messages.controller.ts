@@ -95,7 +95,7 @@ export class MessagesController {
     return { message: 'Message unsent.', data: message };
   }
 
-  // ==== Cai dat hoi thoai rieng (ghim / tat thong bao 1-1) — 2026-11-30 ====
+  // ==== Cai dat hoi thoai rieng (ghim / tat thong bao 1-1) ====
 
   @Get('prefs')
   @ApiOperation({ summary: 'Your pinned chats (max 4) + 1-1 chats you muted' })
@@ -110,7 +110,7 @@ export class MessagesController {
     return { message: dto.pinned ? 'Chat pinned.' : 'Chat unpinned.', data: result };
   }
 
-  // ==== Thao tac tren hoi thoai 1-1 (2026-11-30) ====
+  // ==== Thao tac tren hoi thoai 1-1 ====
 
   @Get('with/:friendUid/search')
   @ApiOperation({ summary: 'Search text messages in a 1-1 chat (case/accent-insensitive)' })

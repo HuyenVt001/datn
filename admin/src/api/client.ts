@@ -4,7 +4,7 @@ import { firebaseAuth } from '../auth/firebase';
 import type { ApiEnvelope } from '../types';
 
 /**
- * Key localStorage cua phien JWT CU (truoc 2026-11-30). Phien admin gio do Firebase SDK giu
+ * Key localStorage cua phien JWT CU (truoc). Phien admin gio do Firebase SDK giu
  * (IndexedDB) — cac key nay chi con de DON khi khoi dong (AuthContext), khong doc/ghi nua.
  */
 export const LEGACY_SESSION_KEYS = [

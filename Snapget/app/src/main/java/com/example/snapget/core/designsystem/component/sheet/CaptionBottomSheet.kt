@@ -330,7 +330,7 @@ fun CaptionPill(
                     Modifier
                         .clickable(
                             interactionSource = interactionSource,
-                            indication = null, // hoặc bỏ hẳn param này để dùng ripple mặc định
+                            indication = null,
                             onClick = onClick,
                         )
                 } else {

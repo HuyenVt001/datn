@@ -12,13 +12,13 @@ data class MomentDto(
     /** Chup chung (co-op): uid NGUOI NHAN loi moi — moment "cua ca 2" (userId = nguoi moi). */
     val coopUserId: String? = null,
     /**
-     * CHI co trong response POST /moments (2026-08-15): ket qua AI xac minh anh vua dang
+     * CHI co trong response POST /moments: ket qua AI xac minh anh vua dang
      * so voi quest AI hom nay. null o feed/list va khi khong co gi de xac minh
      * (server tat AI / da xong quest / khong phai anh). Nullable + default = an toan Gson.
      */
     val aiQuest: AiQuestResultDto? = null,
     /**
-     * CHI co trong response POST /moments (server 2026-11-15): ket qua streak cua lan
+     * CHI co trong response POST /moments (server): ket qua streak cua lan
      * dang nay -> app hien man an mung "streak +1" / moc streak. Vang = khong an mung.
      */
     val streak: MomentStreakDto? = null,
@@ -76,5 +76,4 @@ data class ReactionDto(
     val createdAt: String,
 )
 
-/** Body POST /moments/{id}/reactions. */
 data class ReactRequest(val emojiType: String)

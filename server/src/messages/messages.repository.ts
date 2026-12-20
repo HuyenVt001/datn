@@ -30,7 +30,7 @@ export class MessagesRepository {
   }
 
   async createMessage(msg: Omit<Message, 'messageId'>): Promise<Message> {
-    // (2026-12-01) updatedAt = moc thay doi cuoi — poll delta doc theo field nay.
+    // updatedAt = moc thay doi cuoi — poll delta doc theo field nay.
     const full = { ...msg, updatedAt: msg.updatedAt ?? msg.sendTime };
     // Firestore khong nhan undefined -> loai field rong truoc khi ghi.
     const data = Object.fromEntries(Object.entries(full).filter(([, v]) => v !== undefined));
@@ -72,7 +72,7 @@ export class MessagesRepository {
   }
 
   /**
-   * (2026-12-01) Tin 1-1 giua a va b co `updatedAt > since` — poll DELTA: moi lan chi doc
+   * Tin 1-1 giua a va b co `updatedAt > since` — poll DELTA: moi lan chi doc
    * vai doc vua doi thay vi ca thread. `orderBy + limit` de 1 lan poll khong bao gio doc
    * qua [max] doc / chieu (service thay du max thi bao app tai lai toan bo).
    *
@@ -97,7 +97,7 @@ export class MessagesRepository {
     return [...sentSnap.docs, ...receivedSnap.docs].map((d) => this.toMessage(d.id, d.data()));
   }
 
-  /** (2026-12-01) Tin nhom co `updatedAt > since`. Can composite index (groupId, updatedAt). */
+  /** Tin nhom co `updatedAt > since`. Can composite index (groupId, updatedAt). */
   async listGroupChangedSince(groupId: string, since: string, max: number): Promise<Message[]> {
     const snap = await this.messages
       .where('groupId', '==', groupId)
@@ -120,7 +120,7 @@ export class MessagesRepository {
   }
 
   /**
-   * Thu hoi tin (2026-11-30): giu doc (de thread hien "Message unsent" dung vi tri) nhung XOA
+   * Thu hoi tin: giu doc (de thread hien "Message unsent" dung vi tri) nhung XOA
    * noi dung, media dinh kem va reaction. Cac tin dang REPLY tin nay cung bi xoa doan trich
    * dan (replyToContent la snapshot — khong xoa thi noi dung thu hoi van lo qua trich dan).
    */
@@ -156,7 +156,7 @@ export class MessagesRepository {
     }
   }
 
-  // ==== Cai dat hoi thoai rieng cua user (chatPrefs/{uid}) — 2026-11-30 ====
+  // ==== Cai dat hoi thoai rieng cua user (chatPrefs/{uid}) ====
 
   async getChatPrefs(uid: string): Promise<ChatPrefs> {
     const snap = await this.prefs.doc(uid).get();
@@ -226,7 +226,7 @@ export class MessagesRepository {
   }
 
   /**
-   * Doi thanh vien nhom AN TOAN khi nhieu nguoi sua cung luc (2026-11-30): doc nhom TRONG
+   * Doi thanh vien nhom AN TOAN khi nhieu nguoi sua cung luc: doc nhom TRONG
    * transaction, goi [decide] voi ban MOI NHAT roi ghi ket qua. Truoc day service doc nhom ->
    * tinh memberIds moi -> ghi de ca mang: 2 thanh vien them nguoi cung luc thi 1 thay doi bi
    * mat, them + xoa cung luc thi nguoi vua bi xoa "song lai".
@@ -262,7 +262,7 @@ export class MessagesRepository {
   }
 
   /**
-   * Xoa toan bo tin nhan cua 1 nhom (2026-11-30 — goi sau khi nhom bi xoa). Truoc day tin
+   * Xoa toan bo tin nhan cua 1 nhom (goi sau khi nhom bi xoa). Truoc day tin
    * nhan nhom bi bo lai trong collection `messages` vinh vien, khong ai truy cap duoc.
    * Batch toi da 500 thao tac -> chia khoi 450. Tin nhan khong co subcollection.
    * File media tren Cloudinary KHONG xoa (giong xoa moment).

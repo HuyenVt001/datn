@@ -120,7 +120,7 @@ export class FramesService {
   }
 
   /**
-   * Dong bo Shop voi dieu kien mo khoa cua khung (2026-11-15, thay dong bo kho
+   * Dong bo Shop voi dieu kien mo khoa cua khung (thay dong bo kho
    * gacha): `listed=true` -> dam bao co mat hang FRAME (them neu chua co, gia
    * mac dinh — khong ghi de gia admin da sua); `false` -> go mat hang neu co.
    * Best-effort: loi chi ghi log, KHONG lam fail thao tac CRUD khung — lan sua
@@ -183,7 +183,7 @@ export class FramesService {
   private assertUnlockRule(type: UnlockType, value: number | undefined): number | null {
     switch (type) {
       case 'STREAK_MILESTONE':
-        // 2026-12-04: admin nhap N tuy y (truoc chi 3/7/14/30)
+        // Admin nhap N tuy y
         if (!value || value < 1 || value > MAX_STREAK_MILESTONE) {
           throw new BadRequestException(
             `Streak milestone needs a number of days from 1 to ${MAX_STREAK_MILESTONE}.`,

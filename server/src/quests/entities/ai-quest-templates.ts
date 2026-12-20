@@ -1,15 +1,15 @@
 import { AI_QUEST_CLASSES, AiQuestClass } from '../../common/constants';
 
 /**
- * Cau quest AI — NGUON CHINH (user chot 2026-08-16 bo LLM sinh quest: AI chi lam
+ * Cau quest AI — NGUON CHINH (bo LLM sinh quest: AI chi lam
  * nhiem vu XAC MINH ANH, noi dung quest lay tu day). Van dong thoi la duong
  * FALLBACK neu sau nay bat lai LLM (`source: 'LLM' | 'FALLBACK'` van giu).
  *
- * 2026-12-05 (user chot): MOI QUEST CHI 1 CAU, ra de TRUC TIEP dung cac lop duoc chap nhan
+ * MOI QUEST CHI 1 CAU, ra de TRUC TIEP dung cac lop duoc chap nhan
  * ("Take a photo of a bicycle or motorbike"). Bo cac cau co noi dung phu (boi canh, goc chup,
  * "dang dung", "o quan cafe"...) vi YOLO chi phat hien VAT THE, khong cham duoc noi dung phu
  * -> user lam dung vat the nhung sai boi canh van qua = de khong trung thuc.
- * 6 quest x 1 cau (2026-11-28 bo book). Quest `person` = anh co >= 2 nguoi.
+ * 6 quest x 1 cau (da bo book). Quest `person` = anh co >= 2 nguoi.
  * Tieng Anh, bat dau bang "Take a photo" hoac "Snap a photo", <= AI_QUEST_CONTENT_MAX ky tu.
  * Giu kieu mang (readonly string[]) de pickFallbackQuest/LLM khong phai doi.
  */

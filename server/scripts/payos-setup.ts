@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Kiem tra cau hinh PayOS + dang ky URL webhook (2026-12-01).
+ * Kiem tra cau hinh PayOS + dang ky URL webhook.
  *
  * Chay:
  *   npm run payos:check   -> chi kiem tra .env (khong goi PayOS, khong doi gi)

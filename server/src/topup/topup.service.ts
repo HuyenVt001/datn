@@ -237,7 +237,7 @@ export class TopupService {
     return now - last >= TOPUP_RECONCILE_INTERVAL_SECONDS * 1000;
   }
 
-  // ==================== Doi soat voi PayOS (V1/V2 — 2026-12-01) ====================
+  // ==================== Doi soat voi PayOS (V1/V2) ====================
 
   /**
    * Hoi API PayOS trang thai THAT cua don va dong bo ve Firestore.
@@ -549,8 +549,6 @@ export class TopupService {
       summary: summarize(matched),
     };
   }
-
-  // ==================== Ho tro ====================
 
   private async requirePackage(packageId: string): Promise<TopupPackage> {
     const pkg = await this.repo.findPackageById(packageId);

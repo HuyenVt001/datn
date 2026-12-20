@@ -3,16 +3,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Button,
-  Card,
-  Col,
   DatePicker,
   Image,
   Input,
   Progress,
-  Row,
   Select,
   Space,
-  Statistic,
   Table,
   Tag,
   Tooltip,
@@ -40,7 +36,7 @@ const OUTCOME_OPTIONS = (Object.keys(OUTCOME_META) as AiVerificationOutcome[]).m
   label: OUTCOME_META[o].label,
 }));
 
-/** Nhãn hiển thị cho 12 lớp model y1 + lớp `person` của model phụ (quest ≥ 2 người, 2026-11-27). */
+/** Nhãn hiển thị cho 12 lớp model y1 + lớp `person` của model phụ (quest ≥ 2 người). */
 const CLASS_VI: Record<string, string> = {
   cup: 'cup',
   bottle: 'bottle',
@@ -132,23 +128,6 @@ export function AiVerificationsPage() {
     placeholderData: keepPreviousData,
   });
 
-  // Tổng hợp trên TRANG đang xem (server phân trang) — đủ để nhìn nhanh; số liệu chuẩn lấy từ notebook.
-  const summary = useMemo(() => {
-    const items = data?.items ?? [];
-    const decided = items.filter((v) => v.outcome !== 'SKIPPED');
-    const matched = items.filter((v) => v.outcome === 'MATCHED').length;
-    const latencies = items.map((v) => v.latencyMs).filter((x): x is number => x !== undefined);
-    return {
-      total: data?.total ?? 0,
-      matched,
-      matchRate: decided.length ? Math.round((matched / decided.length) * 100) : undefined,
-      skipped: items.filter((v) => v.outcome === 'SKIPPED').length,
-      avgLatency: latencies.length
-        ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
-        : undefined,
-    };
-  }, [data]);
-
   const columns: ColumnsType<AiVerification> = [
     {
       title: 'Time',
@@ -195,7 +174,7 @@ export function AiVerificationsPage() {
       render: (cls: string, row) => (
         <Space direction="vertical" size={0}>
           <Tag color="blue">{cls}</Tag>
-          {/* Quest gop nhom (2026-11-27): khop neu anh co BAT KY lop nao */}
+          {/* Quest gop nhom: khop neu anh co BAT KY lop nao */}
           {(row.targetClasses?.length ?? 0) > 1 && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {row.targetClasses!.join(' / ')}
@@ -304,37 +283,6 @@ export function AiVerificationsPage() {
           Reload
         </Button>
       </Space>
-
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={12} lg={6}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic title="Total verifications (all filtered)" value={summary.total} />
-          </Card>
-        </Col>
-        <Col xs={12} lg={6}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic
-              title="Match rate (this page)"
-              value={summary.matchRate ?? '—'}
-              suffix={summary.matchRate !== undefined ? '%' : undefined}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} lg={6}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic title="Skipped (this page)" value={summary.skipped} />
-          </Card>
-        </Col>
-        <Col xs={12} lg={6}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic
-              title="Avg model latency (this page)"
-              value={summary.avgLatency ?? '—'}
-              suffix={summary.avgLatency !== undefined ? 'ms' : undefined}
-            />
-          </Card>
-        </Col>
-      </Row>
 
       <Table<AiVerification>
         rowKey="id"

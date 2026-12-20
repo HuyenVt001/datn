@@ -102,7 +102,7 @@ private val IconSizeSelected = 32.dp
  * Thanh footer 5 tab chinh: Quest - Chat - Home - Shop - Profile.
  * Mau active/inactive doc tu [SkinTheme.colors] de dong bo khi doi skin.
  *
- * (2026-11-15 Playful v2 — user chot) CHI icon, khong nhan chu. Tab dang chon:
+ * CHI icon, khong nhan chu. Tab dang chon:
  * doi mau + PHINH TO 26 -> 32dp bang spring nay. Moi tab co ripple + nhan-lun +
  * haptic (truoc `indication = null` -> bam khong thay gi), semantics `Role.Tab` +
  * selected. Badge chua doc dung token `badge` (= accentGold, bo do hardcode).

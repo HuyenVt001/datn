@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 import { MAX_VIDEO_SECONDS } from '../common/constants';
 
-/** Ket qua upload tra ve cho client. */
 export interface UploadResult {
   url: string;
   publicId: string;
@@ -69,7 +68,7 @@ export class UploadService implements OnModuleInit {
     // Content-Type audio/* de lach luat "anh GIF" <= 3s.
     const isAudio = Boolean((res as UploadApiResponse & { is_audio?: boolean }).is_audio);
 
-    // Enforce rule nghiep vu: "anh GIF" (clip ngan) toi da 3 giay (chot 2026-08-03).
+    // Enforce rule nghiep vu: "anh GIF" (clip ngan) toi da 3 giay.
     // +0.5s dung sai: app tu dong dung o moc 3s nhung timer + finalize lam clip
     // dai ~3.1-3.3s — khong co dung sai thi clip quay du 3s KHONG dang duoc.
     if (!isAudio && resourceType === 'video' && (res.duration ?? 0) > MAX_VIDEO_SECONDS + 0.5) {

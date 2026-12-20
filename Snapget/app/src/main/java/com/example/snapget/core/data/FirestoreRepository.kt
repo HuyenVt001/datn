@@ -9,10 +9,10 @@ import javax.inject.Singleton
 /**
  * Repository Firestore truc tiep — CHI CON user hien tai (tu Firebase Auth).
  *
- * DA DON GOD-REPO (2026-07-13): toan bo posts/friends/messages/notifications
+ * DA DON GOD-REPO: toan bo posts/friends/messages/notifications
  * doc Firestore truc tiep da xoa — data domain di qua API server NestJS
  * (PostRepository, FriendsRepository, MessageRepository...).
- * Settings cung da roi khoi day (2026-07-26): la config UI tinh, xem
+ * Settings cung da roi khoi day: la config UI tinh, xem
  * [SettingDefaults] + [SettingsPreferences].
  */
 @Singleton
@@ -38,7 +38,7 @@ class FirestoreRepository @Inject constructor(
     }
 
     /**
-     * Xoa cache user trong bo nho — BAT BUOC goi khi dang xuat (2026-07-28).
+     * Xoa cache user trong bo nho — BAT BUOC goi khi dang xuat.
      * Day la singleton song suot vong doi process: khong reset thi sau khi dang
      * xuat roi dang nhap tai khoan khac, [getCurrentUser] van tra ve nguoi cu.
      * Goi qua [SessionCleaner].

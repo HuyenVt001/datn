@@ -24,7 +24,7 @@ export class UsersService {
    * - Chua co doc, hoac chi co doc STUB (tao boi grant khung / arrayUnion truoc
    *   khi user dang nhap lan dau) / doc thoi prototype thieu field -> backfill
    *   phan thieu bang set-merge, KHONG ghi de gia tri nguoi dung da co.
-   * Fix 2026-07-26: khong dua key co gia tri undefined vao Firestore (vd token
+   * khong dua key co gia tri undefined vao Firestore (vd token
    * email/password khong co claim `picture`) — firebase-admin se throw va
    * GET /users/me 500 vinh vien voi tai khoan dang ky bang email.
    */
@@ -81,12 +81,10 @@ export class UsersService {
     return fresh ?? { ...base, ...patch, uid: authUser.uid };
   }
 
-  /** Lay ho so cua chinh minh (tu tao neu chua co). */
   async getProfile(authUser: AuthUser): Promise<User> {
     return this.ensureUser(authUser);
   }
 
-  /** Xem ho so cong khai cua user khac. */
   async getPublicProfile(uid: string): Promise<PublicUser> {
     const user = await this.usersRepo.findByUid(uid);
     if (!user) {
@@ -95,7 +93,6 @@ export class UsersService {
     return this.usersRepo.toPublic(user);
   }
 
-  /** Cap nhat ho so (ten hien thi / avatar / ngay sinh). */
   async updateProfile(uid: string, dto: UpdateUserDto): Promise<User> {
     // Ngay sinh khong duoc o TUONG LAI (DTO chi validate format yyyy-MM-dd)
     if (dto.birthday !== undefined && dto.birthday > dateKey()) {
@@ -109,7 +106,7 @@ export class UsersService {
     if (dto.birthday !== undefined) patch.birthday = dto.birthday;
     await this.usersRepo.update(uid, patch);
 
-    // Dong bo len Firebase AUTH (best-effort, 2026-07-26): ten hien thi tren
+    // Dong bo len Firebase AUTH (best-effort): ten hien thi tren
     // trang admin lay tu Firestore nhung displayName cua Auth cung nen khop
     // (het lech ten giua 2 he thong tan goc).
     if (dto.fullName !== undefined || dto.avatar) {
@@ -133,7 +130,7 @@ export class UsersService {
 
   /**
    * Gui FCM cho danh sach uid (gom moi token cua ho) — helper DUY NHAT cho push
-   * (gom tu 4 ban sao o moments/messages/coop/friendships, 2026-07-26).
+   * (gom tu 4 ban sao o moments/messages/coop/friendships).
    * Best-effort: KHONG BAO GIO throw; loi chi log warn.
    */
   async pushToUids(
@@ -194,7 +191,7 @@ export class UsersService {
   }
 
   /**
-   * Cron (2026-11-15 — UI Playful v2 cua app): nhac giu streak cho user co streak > 0
+   * Cron (UI Playful v2 cua app): nhac giu streak cho user co streak > 0
    * ma HOM NAY chua dang bai (lastStreakDate = hom qua -> qua nua dem la mat streak).
    *
    * Gui **DATA-ONLY** (khong field `notification`): app tu dung thong bao + loc theo
@@ -279,7 +276,7 @@ export class UsersService {
   /**
    * Nhu registerActivityForStreak nhung bao them `increased` = streak VUA doi o lan
    * goi nay (bai dau tien trong ngay). App dung de hien man an mung "streak +1"
-   * (UI Playful v2 — UI_UPGRADE_PLAN.md, 2026-11-15).
+   * (UI Playful v2 — UI_UPGRADE_PLAN.md).
    * Luu y: reset ve 1 sau khi dut chuoi cung tinh la increased (bat dau chuoi moi).
    */
   async registerActivityForStreakDetailed(

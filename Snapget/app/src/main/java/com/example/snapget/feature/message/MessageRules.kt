@@ -9,7 +9,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Logic thuan cua man chat (2026-11-30) — tach khoi Compose de unit test duoc.
+ * Logic thuan cua man chat — tach khoi Compose de unit test duoc.
  */
 
 /** ISO server ("2026-11-30T07:30:00.000Z") -> epoch millis (UTC); sai dinh dang -> null. */

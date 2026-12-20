@@ -144,19 +144,18 @@ fun CameraPreviewWithZoom(
     onVideoTaken: ((String) -> Unit)? = null,
     showControls: Boolean = true,
     // Tang gia tri nay tu ngoai (nut center bottom bar) de chup 1 tam anh.
-    // 0 = chua yeu cau. (Nut chup TRONG preview da xoa 2026-07-26 — trung nut.)
+    // 0 = chua yeu cau.
     captureRequestId: Int = 0,
     // Tang tu ngoai de BAT DAU quay video (giu nut center) / DUNG quay (tha tay).
     startRecordRequestId: Int = 0,
     stopRecordRequestId: Int = 0,
-    // Tang tu ngoai (nut 🔄 bottom bar) de doi camera truoc/sau (2026-07-26).
+    // Tang tu ngoai (nut 🔄 bottom bar) de doi camera truoc/sau.
     flipRequestId: Int = 0,
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    // Calculate the actual modifier to use
     val sizeModifier = modifier
         .fillMaxWidth()
         .then(if (aspectRatio != null) Modifier.aspectRatio(aspectRatio) else Modifier.height(height))
@@ -180,7 +179,6 @@ fun CameraPreviewWithZoom(
         }
     }
 
-    // UI changes based on permission state
     if (hasPermission) {
         var flashEnabled by remember { mutableStateOf(false) }
         var zoomRatio by remember { mutableFloatStateOf(1.0f) }
@@ -197,7 +195,7 @@ fun CameraPreviewWithZoom(
         var isFrontCamera by remember { mutableStateOf(false) }
 
         // Doi camera truoc/sau: lat co -> key(isFrontCamera) ben duoi tao lai
-        // AndroidView -> factory chay lai va bind voi cameraSelector moi (2026-07-26)
+        // AndroidView -> factory chay lai va bind voi cameraSelector moi
         LaunchedEffect(flipRequestId) {
             if (flipRequestId > 0) {
                 isFrontCamera = !isFrontCamera
@@ -205,7 +203,7 @@ fun CameraPreviewWithZoom(
         }
 
         // Tat hieu ung cham trong luc quay GIF (SKIN_PLAN.md muc 2.5.4, chot
-        // 2026-08-05) — dung tinh than DESIGN.md 7.5 "khi quay KHONG hien gi
+        // ) — dung tinh than DESIGN.md 7.5 "khi quay KHONG hien gi
         // them". `onDispose` tu nha co khi roi man, ke ca luc quay bi ngat giua
         // chung, nen khong the ket o trang thai tat vinh vien.
         val touchEffectController = LocalTouchEffectController.current
@@ -216,7 +214,7 @@ fun CameraPreviewWithZoom(
 
         // TU DONG DUNG khi cham MAX_VIDEO_SECONDS (3s — server cung enforce).
         // KHONG hien dong ho/vong tien do: "anh GIF" chi la anh biet chuyen dong
-        // nen giu UI sach nhu luc chup anh thuong (chot 2026-08-03).
+        // nen giu UI sach nhu luc chup anh thuong.
         LaunchedEffect(isRecording) {
             if (isRecording) {
                 delay(MAX_VIDEO_SECONDS * 1000L)
@@ -226,7 +224,6 @@ fun CameraPreviewWithZoom(
             }
         }
 
-        // Enhanced UX states
         var isLoading by remember { mutableStateOf(true) }
         var showFocusIndicator by remember { mutableStateOf(false) }
         var focusPoint by remember { mutableStateOf(Pair(0f, 0f)) }
@@ -290,12 +287,10 @@ fun CameraPreviewWithZoom(
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onTap = { offset ->
-                                    // Enhanced tap-to-focus with visual feedback
                                     focusPoint = Pair(offset.x, offset.y)
                                     showFocusIndicator = true
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
 
-                                    // Handle tap-to-focus
                                     cameraControl?.let { control ->
                                         currentPreviewView?.meteringPointFactory?.let { factory ->
                                             val point = factory.createPoint(offset.x, offset.y)
@@ -322,7 +317,7 @@ fun CameraPreviewWithZoom(
                             localPreviewView.doOnLayout {
                                 try {
                                     val cameraProvider = cameraProviderFuture.get()
-                                    // Preview + anh CUNG ti le 4:3 (truoc 2026-11-15 dung
+                                    // Preview + anh CUNG ti le 4:3 (truoc day dung
                                     // setTargetResolution(1280x720) — chi la goi y, 2 stream
                                     // co the ra ti le khac nhau -> anh chup hep hon preview)
                                     val resolutionSelector = ResolutionSelector.Builder()
@@ -345,7 +340,7 @@ fun CameraPreviewWithZoom(
                                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                                         .build()
 
-                                    // WYSIWYG (fix 2026-11-15): gom use case vao 1 UseCaseGroup voi
+                                    // WYSIWYG: gom use case vao 1 UseCaseGroup voi
                                     // ViewPort cua PreviewView -> anh/GIF chup ra bi crop DUNG phan
                                     // dang hien trong khung (FILL_CENTER). Truoc do bind roi nen anh
                                     // chup lech FOV voi preview, sang man chinh sua trong nhu bi zoom.
@@ -369,7 +364,7 @@ fun CameraPreviewWithZoom(
                                     val camera = if (onVideoTaken != null) {
                                         // Quality tu cao xuong thap + fallback: ep cung Quality.HD
                                         // lam nhieu may (va emulator) bind FAIL -> mat han chuc nang
-                                        // quay GIF (fix 2026-08-03)
+                                        // quay GIF
                                         val recorder = Recorder.Builder()
                                             .setQualitySelector(
                                                 QualitySelector.fromOrderedList(
@@ -407,16 +402,11 @@ fun CameraPreviewWithZoom(
                                     cameraControl = camera.cameraControl
                                     cameraInfo = camera.cameraInfo
 
-                                    // Observe zoom state with enhanced feedback
                                     cameraInfo?.zoomState?.observe(lifecycleOwner) { zoomState ->
                                         zoomRatio = zoomState.zoomRatio
                                         minZoom = zoomState.minZoomRatio
                                         maxZoom = zoomState.maxZoomRatio
                                     }
-
-                                    // (Pinch-zoom cu bang setOnTouchListener DA XOA 2026-07-26 —
-                                    // tra ve false nen mat ca gesture, khong zoom duoc. Thay bang
-                                    // pointerInput 2 ngon tren AndroidView ben duoi.)
 
                                     isLoading = false
                                 } catch (exc: Exception) {
@@ -431,33 +421,9 @@ fun CameraPreviewWithZoom(
                 )
             }
 
-            // Loading indicator
-//            AnimatedVisibility(
-//                visible = isLoading,
-//                enter = fadeIn(),
-//                exit = fadeOut()
-//            ) {
-//                Box(
-//                    modifier = Modifier
-//                        .fillMaxSize()
-//                        .background(Color.Black.copy(alpha = 0.8f)),
-//                    contentAlignment = Alignment.Center
-//                ) {
-//                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-//                        CircularProgressIndicator(color = Color.White)
-//                        Spacer(modifier = Modifier.height(16.dp))
-//                        Text(
-//                            text = "Initializing Camera...",
-//                            color = Color.White,
-//                            fontSize = 16.sp
-//                        )
-//                    }
-//                }
-//            }
-
             // Nut chup — CHAM = chup anh, GIU = quay "anh GIF" <=3s (tha tay / het gio
             // thi dung). File luu vao cacheDir roi tra duong dan qua callback tuong ung.
-            // GIF KHONG co tieng nen khong xin quyen ghi am nua (chot 2026-08-03).
+            // GIF KHONG co tieng nen khong xin quyen ghi am nua.
             if (onPhotoTaken != null) {
                 fun takePhoto() {
                     val capture = imageCapture ?: return
@@ -502,7 +468,7 @@ fun CameraPreviewWithZoom(
                     if (onVideoTaken == null || isRecording) return
                     val capture = videoCapture ?: run {
                         // May khong bind duoc VideoCapture (hardware LIMITED) — bao ro
-                        // thay vi im lang de user tuong app do (fix 2026-07-26)
+                        // thay vi im lang de user tuong app do
                         Toast.makeText(
                             context,
                             "GIF recording isn't supported on this device.",
@@ -516,7 +482,7 @@ fun CameraPreviewWithZoom(
                         "snapget_${System.currentTimeMillis()}.mp4",
                     )
                     // GIF = anh biet chuyen dong -> quay KHONG TIENG (khong withAudioEnabled,
-                    // khong xin RECORD_AUDIO). Chot 2026-08-03.
+                    // khong xin RECORD_AUDIO).
                     activeRecording = capture.output
                         .prepareRecording(context, FileOutputOptions.Builder(videoFile).build())
                         .start(ContextCompat.getMainExecutor(context)) { event ->
@@ -552,7 +518,7 @@ fun CameraPreviewWithZoom(
                     if (stopRecordRequestId > 0 && isRecording) {
                         // Tha tay qua nhanh (giu ~0.5s vua qua nguong long-press) thi
                         // Recorder tra ERROR_NO_VALID_DATA -> mat clip. Giu du MIN_GIF_MS
-                        // roi moi dung de GIF nao cung dung (fix 2026-08-03).
+                        // roi moi dung de GIF nao cung dung.
                         val elapsed = System.currentTimeMillis() - recordStartedAt
                         if (elapsed < MIN_GIF_MS) {
                             delay(MIN_GIF_MS - elapsed)
@@ -560,15 +526,8 @@ fun CameraPreviewWithZoom(
                         activeRecording?.stop() // Finalize callback tra file ve onVideoTaken
                     }
                 }
-
-                // (Nut chup 72dp trong preview DA XOA 2026-07-26 — trung voi nut center
-                // bottom bar. Chup/quay deu dieu khien tu ngoai qua captureRequestId +
-                // start/stopRecordRequestId.)
-                // Dong ho dem giay + vong tien do do DA XOA 2026-08-03: "anh GIF" chi la
-                // anh biet chuyen dong (<=3s) nen giu UI sach y het luc chup anh thuong.
             }
 
-            // Enhanced flash toggle with animation (only show if controls enabled)
             if (showControls) {
                 val flashScale by animateFloatAsState(
                     targetValue = if (isFlashAnimating) 1.2f else 1f,
@@ -600,9 +559,7 @@ fun CameraPreviewWithZoom(
                                 cameraControl?.enableTorch(flashEnabled)
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
-                                // Flash animation
                                 isFlashAnimating = true
-                                // Reset animation after a short delay
                                 kotlinx.coroutines.GlobalScope.launch {
                                     delay(200)
                                     isFlashAnimating = false
@@ -619,7 +576,6 @@ fun CameraPreviewWithZoom(
                     }
                 }
 
-                // Enhanced zoom display with better styling (only show if controls enabled)
                 if (showControls) {
                     AnimatedVisibility(
                         visible = showZoomValue,
@@ -644,10 +600,7 @@ fun CameraPreviewWithZoom(
                         }
                     }
 
-                    // (Toggle wide-mode "W/N" DA XOA 2026-07-27 theo yeu cau user —
-                    // icon chu N gay kho hieu; zoom van chinh duoc bang pinch/nut +/-)
                     if (showControls) {
-                        // Enhanced zoom controls (only show if controls enabled)
                         if (showControls) {
                             AnimatedVisibility(
                                 visible = showZoomControls,
@@ -708,7 +661,6 @@ fun CameraPreviewWithZoom(
                                 }
                             }
 
-                            // Focus indicator with animation
                             AnimatedVisibility(
                                 visible = showFocusIndicator,
                                 enter = scaleIn() + fadeIn(),
@@ -749,7 +701,6 @@ fun CameraPreviewWithZoom(
                                                 )
                                                 .clip(CircleShape),
                                         ) {
-                                            // Focus ring animation
                                             repeat(2) { index ->
                                                 val delay = index * 200
                                                 val animatedScale by animateFloatAsState(
@@ -777,7 +728,6 @@ fun CameraPreviewWithZoom(
                                     }
                                 }
 
-                                // Hide focus indicator after 2 seconds
                                 LaunchedEffect(showFocusIndicator) {
                                     if (showFocusIndicator) {
                                         delay(2000)
@@ -787,7 +737,6 @@ fun CameraPreviewWithZoom(
                             }
                         }
                     } else {
-                        // Enhanced permission request UI
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -839,9 +788,8 @@ fun CameraPreviewWithZoom(
                     }
                 }
             }
-        } // End of Box
+        }
     } else {
-// Enhanced permission request UI
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -899,7 +847,7 @@ fun CameraPreviewWithZoom(
  * (khong de tag EXIF) vi moi noi tieu thu doc EXIF mot kieu: Coil hien nua anh
  * coop ngay sau khi chup, Cloudinary luu, sharp ghep — anh camera SAU (pixel
  * ngang + tag "xoay 90°") tung bi Coil hien khong xoay -> crop vao o doc 1:2
- * chi thay ~28% chieu rong, trong nhu zoom ~3x (fix 2026-08-04). Anh da dung
+ * chi thay ~28% chieu rong, trong nhu zoom ~3x. Anh da dung
  * chieu va khong can lat -> giu nguyen file, khong re-encode mat chat luong.
  */
 private fun normalizeCapturedPhoto(file: File, mirror: Boolean) {

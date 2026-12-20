@@ -309,7 +309,7 @@ describe('CoopService', () => {
       expect(repo.update).toHaveBeenCalledWith('i1', { mergedMediaUrl: 'https://cdn/merged.jpg' });
       expect(result.status).toBe('COMPLETED');
       expect(result.mergedMediaUrl).toBe('https://cdn/merged.jpg');
-      // Khung COOP_FIRST cho CA 2 (friend streak da bo 2026-11-15)
+      // Khung COOP_FIRST cho CA 2 (friend streak da)
       expect(framesService.unlockCoopFrames).toHaveBeenCalledWith('alice');
       expect(framesService.unlockCoopFrames).toHaveBeenCalledWith('bob');
     });

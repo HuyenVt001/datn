@@ -5,7 +5,7 @@ import android.view.Window
 import android.view.WindowManager
 
 fun statusBarConfig(window: Window) {
-    // FLAG_LAYOUT_NO_LIMITS DA XOA (fix 2026-07-27): flag nay lam window bo qua
+    // FLAG_LAYOUT_NO_LIMITS DA XOA: flag nay lam window bo qua
     // MOI insets -> WindowInsets.ime luon = 0 -> imePadding() vo dung, ban phim
     // CHE o nhap tin nhan. Ve full-man-hinh da co enableEdgeToEdge() lo
     // (edgeToEdgeWithStyle trong MainActivity), hinh anh khong doi.

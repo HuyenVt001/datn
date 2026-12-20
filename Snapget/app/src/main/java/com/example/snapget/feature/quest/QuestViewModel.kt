@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Trang thai man Daily Quest. */
 data class QuestUiState(
     val status: LoadStatus = LoadStatus.Init(),
     val quests: List<TodayQuestDto> = emptyList(),
@@ -38,7 +37,7 @@ class QuestViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(QuestUiState())
     val uiState: StateFlow<QuestUiState> = _uiState.asStateFlow()
 
-    // ---- Ruong ngay (Quest redesign 2026-11-15) ----
+    // ---- Ruong ngay (Quest) ----
     // Thuong +60 server DA cong khi xong 2/2; "mo ruong" chi la hieu ung -> chi can
     // nho cuc bo "hom nay da mo" (theo ngay may) de khong mo lai moi lan vao man.
     private val chestPrefs = context.getSharedPreferences("snapget_quest", Context.MODE_PRIVATE)
@@ -62,7 +61,7 @@ class QuestViewModel @Inject constructor(
     /**
      * Tai quest hom nay + streak (2 call song song).
      *
-     * Bo suu tap khung KHONG tai o day nua (2026-08-05): luoi "Frame collection"
+     * Bo suu tap khung KHONG tai o day nua: luoi "Frame collection"
      * da chuyen sang man Appearance tab Frames.
      */
     fun load() {

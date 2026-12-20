@@ -40,8 +40,7 @@ internal fun formatVnd(amount: Int): String = NumberFormat.getInstance(Locale.US
 internal fun formatAstrite(amount: Int): String = NumberFormat.getInstance(Locale.US).format(amount)
 
 /**
- * Tab Astrite cua Shop — danh sach goi nap PayOS (chuyen tu `TopupSheet` cua
- * man Gacha cu, 2026-11-15: tu bottom sheet thanh 1 tab).
+ * Tab Astrite cua Shop — danh sach goi nap PayOS.
  *
  * Bam 1 goi -> server tao don + link PayOS -> man hinh mo link bang Chrome
  * Custom Tabs. App **khong** tu tinh tien va **khong** tu cong Astrite: bam nut

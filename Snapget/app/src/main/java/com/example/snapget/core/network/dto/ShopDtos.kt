@@ -21,7 +21,6 @@ data class ShopItemDto(
     }
 }
 
-/** Ket qua GET /shop/items. */
 data class ShopCatalogDto(
     val astrite: Int = 0,
     val items: List<ShopItemDto> = emptyList(),
@@ -42,7 +41,6 @@ data class ShopPurchaseDto(
     val createdAt: String = "",
 )
 
-/** Ket qua POST /shop/buy. */
 data class BuyShopItemResultDto(
     val purchase: ShopPurchaseDto = ShopPurchaseDto(),
     val astriteAfter: Int = 0,

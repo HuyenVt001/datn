@@ -20,7 +20,7 @@ export interface AdminUserRow {
   admin: boolean;
   createdAt: string;
   lastSignInAt?: string;
-  /** **(2026-08-05)** So du Astrite (doc Firestore; user chua co field = 0). */
+  /** So du Astrite (doc Firestore; user chua co field = 0). */
   astrite: number;
 }
 
@@ -50,7 +50,7 @@ export class AdminService {
   /**
    * Danh sach nguoi dung (tu Firebase Auth), tim kiem + phan trang trong bo nho.
    * Quy mo DATN (< 1000 user) nen listUsers 1 trang 1000 la du.
-   * fullName Firestore duoc merge TRUOC khi search (fix 2026-07-26): ten hien
+   * fullName Firestore duoc merge TRUOC khi search: ten hien
    * thi la ten Firestore nen search phai chay tren ten do, khong phai
    * displayName cua Auth (user doi ten trong app khong sync len Auth).
    */

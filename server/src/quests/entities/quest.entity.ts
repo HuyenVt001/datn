@@ -1,13 +1,12 @@
 import { AiQuestClass } from '../../common/constants';
 
 /**
- * Daily quest — 3 quest/ngay theo thiet ke goc (nang tu 2 len 3 ngay 2026-08-15,
- * xem QUEST_AI_PLAN.md):
+ * Daily quest — 3 quest/ngay theo thiet ke goc (xem QUEST_AI_PLAN.md):
  *   - LOGIN: dang nhap vao app (tu hoan thanh khi goi GET /quests/today)
  *   - POST_MOMENT: dang 1 anh/video bat ky (tu hoan thanh khi tao moment)
  *   - AI_CHALLENGE: quest AI ("Take a photo of a cup or a bottle") — tu hoan thanh khi
  *     anh user DANG LEN FEED duoc model AI xac minh co chua BAT KY lop nao cua quest
- *     (`AI_QUEST_GROUPS[targetClass]`, gop nhom tu 2026-11-27; quest `person` = >= 2 nguoi).
+ *     (`AI_QUEST_GROUPS[targetClass]`, gop nhom; quest `person` = >= 2 nguoi).
  *     Chi ton tai khi server co cau hinh AI (thieu env -> ngay do chi co 2 quest).
  */
 export type QuestType = 'LOGIN' | 'POST_MOMENT' | 'AI_CHALLENGE';
@@ -26,7 +25,7 @@ export const QUEST_CONTENT: Record<FixedQuestType, string> = {
 };
 
 /**
- * Nguon sinh noi dung quest AI. Tu 2026-08-16 THUC TE luon la FALLBACK (user chot bo
+ * Nguon sinh noi dung quest AI. THUC TE luon la FALLBACK (da bo
  * LLM sinh quest — quest lay tu bo mau 56 cau); giu lai gia tri LLM lam diem cam san.
  */
 export type AiQuestSource = 'LLM' | 'FALLBACK';
@@ -76,12 +75,10 @@ export interface TodayQuest extends DailyQuest {
   completedAt?: string;
 }
 
-/** Ket qua GET /quests/today. */
 export interface TodayQuestsResult {
   quests: TodayQuest[];
   /**
-   * So Astrite da thuong hom nay khi xong 2/2 quest CO DINH (doi tu `rewardFrameId`
-   * ngay 2026-08-05 — G2 cua GACHA_PLAN cu). Quest AI thuong rieng (+30), khong tinh vao day.
+   * So Astrite da thuong hom nay khi xong 2/2 quest CO DINH. Quest AI thuong rieng (+30), khong tinh vao day.
    * undefined = chua xong 2/2 · number = da nhan · null = ngay cu (thuong khung).
    */
   rewardAstrite?: number | null;

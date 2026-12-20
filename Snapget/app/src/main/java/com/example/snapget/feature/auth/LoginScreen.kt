@@ -92,7 +92,6 @@ enum class AuthMode {
 
 val cornerShape: Dp = 12.dp
 
-// Data class to hold the UI state
 data class AuthUIState(
     val authState: AuthState = AuthState.Initial,
     val isLoading: Boolean = false,
@@ -103,7 +102,6 @@ data class AuthUIState(
     val passwordVisible: Boolean = false,
 )
 
-// Callback interface for handling UI actions
 interface AuthUIActions {
     fun onLogin(email: String, password: String)
     fun onRegister(email: String, password: String, name: String)
@@ -113,7 +111,6 @@ interface AuthUIActions {
     fun clearError()
 }
 
-// Main LoginScreen composable with ViewModel
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
@@ -166,7 +163,6 @@ fun LoginScreen(
     )
 }
 
-// Pure UI composable without dependencies
 @Composable
 fun LoginScreenContent(
     uiState: AuthUIState,
@@ -182,7 +178,7 @@ fun LoginScreenContent(
     var authMode by rememberSaveable { mutableStateOf(uiState.authMode) }
     var email by rememberSaveable { mutableStateOf(uiState.email) }
 
-    // KHONG dung rememberSaveable cho MAT KHAU (sua 2026-07-28): rememberSaveable
+    // KHONG dung rememberSaveable cho MAT KHAU: rememberSaveable
     // ghi gia tri vao Bundle savedInstanceState, va Bundle do co the bi he thong
     // ghi ra dia khi process bi kill => mat khau nam duoi dang plaintext tren may.
     // `remember` chi giu trong bo nho, mat khi process chet — dung y do o day.
@@ -193,7 +189,7 @@ fun LoginScreenContent(
 
     val focusManager = LocalFocusManager.current
 
-    // ---- Validate phia client (them 2026-07-28) ----
+    // ---- Validate phia client ----
     // Truoc day chi kiem tra isNotBlank(): go thieu dau @ hay thua khoang trang
     // deu goi len Firebase roi nhan ve loi tieng Anh kho hieu.
     // Luu y: day chi la lop chan UX — server + Firebase van la chot chan that.
@@ -230,14 +226,13 @@ fun LoginScreenContent(
         }
     }
 
-    // Handle auth state changes
     LaunchedEffect(uiState.authState) {
         when (uiState.authState) {
             is AuthState.Authenticated -> {
                 actions.onLoginSuccess()
             }
 
-            // (2026-11-15) Loi CHI hien inline duoi nut (gan field), khong snackbar nua —
+            // Loi CHI hien inline duoi nut (gan field), khong snackbar nua —
             // truoc hien 2 lan va clearError() ngay sau snackbar lam dong inline bien mat.
             // Loi tu xoa khi nguoi dung go lai (xem clearErrorOnEdit).
             is AuthState.Error -> feedback.error()
@@ -275,7 +270,7 @@ fun LoginScreenContent(
                     ),
                 ),
         ) {
-            // (2026-11-30) Ban phim mo -> form co len tren ban phim + cuon duoc, o dang go tu hien
+            // Ban phim mo -> form co len tren ban phim + cuon duoc, o dang go tu hien
             // (truoc: verticalScroll nhung KHONG imePadding -> ban phim che o mat khau + nut Sign in)
             KeyboardAwareColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -284,7 +279,6 @@ fun LoginScreenContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                // App Logo/Branding
                 Card(
                     modifier = Modifier
                         .size(120.dp)
@@ -309,7 +303,6 @@ fun LoginScreenContent(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // App Title
                 Text(
                     text = "Welcome to Snapget",
                     style = MaterialTheme.typography.headlineMedium,
@@ -319,7 +312,6 @@ fun LoginScreenContent(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Subtitle
                 Text(
                     text = "Share moments with your friends",
                     style = MaterialTheme.typography.bodyLarge,
@@ -329,7 +321,6 @@ fun LoginScreenContent(
 
                 Spacer(modifier = Modifier.height(48.dp))
 
-                // Auth Card with different content based on authMode
                 Card(
                     // Ban phim mo -> cuon hien CA form (email + mat khau + Sign In), khong chi o dang go
                     modifier = Modifier
@@ -345,7 +336,6 @@ fun LoginScreenContent(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // Title changes based on auth mode
                         Text(
                             text = when (authMode) {
                                 AuthMode.LOGIN -> "Sign in to continue"
@@ -359,7 +349,6 @@ fun LoginScreenContent(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // Email Field - common for all modes
                         OutlinedTextField(
                             value = email,
                             onValueChange = {
@@ -386,7 +375,7 @@ fun LoginScreenContent(
                                         focusManager.moveFocus(FocusDirection.Down)
                                     }
                                 },
-                                // (2026-11-15) Qua submit() de co validate + trim nhu nut bam
+                                // Qua submit() de co validate + trim nhu nut bam
                                 // (truoc goi onResetPassword(email) tho, bo qua kiem tra)
                                 onDone = {
                                     if (authMode == AuthMode.FORGOT_PASSWORD) submit()
@@ -396,7 +385,6 @@ fun LoginScreenContent(
                             singleLine = true,
                         )
 
-                        // Name field - only for register
                         if (authMode == AuthMode.REGISTER) {
                             Spacer(modifier = Modifier.height(16.dp))
                             OutlinedTextField(
@@ -422,7 +410,6 @@ fun LoginScreenContent(
                             )
                         }
 
-                        // Password field - not for forgot password
                         if (authMode != AuthMode.FORGOT_PASSWORD) {
                             Spacer(modifier = Modifier.height(16.dp))
                             OutlinedTextField(
@@ -474,7 +461,6 @@ fun LoginScreenContent(
                             modifier = Modifier.fillMaxWidth(),
                         )
 
-                        // Helper links - different based on mode
                         Spacer(modifier = Modifier.height(16.dp))
 
                         when (authMode) {
@@ -533,7 +519,6 @@ fun LoginScreenContent(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // Google Login Button
                             Button(
                                 onClick = {
                                     activity?.let { actions.onGoogleLogin(it) }
@@ -565,7 +550,6 @@ fun LoginScreenContent(
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        // Google Icon
                                         Icon(
                                             painter = painterResource(id = R.drawable.google),
                                             contentDescription = "Google",
@@ -582,7 +566,6 @@ fun LoginScreenContent(
                             }
                         }
 
-                        // Error state display
                         if (uiState.authState is AuthState.Error) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Row(
@@ -609,7 +592,7 @@ fun LoginScreenContent(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Privacy Notice — (2026-11-15) bo maxLines=1 (bi cat tren may hep) + 2 cum
+                // Privacy Notice — bo maxLines=1 (bi cat tren may hep) + 2 cum
                 // chu thanh LINK mo LegalDocScreen (truoc khong bam duoc)
                 val linkStyle = TextLinkStyles(
                     style = SpanStyle(

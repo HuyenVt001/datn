@@ -32,7 +32,6 @@ val buttons = listOf(
     Triple(Icons.AutoMirrored.Outlined.KeyboardArrowRight, Screen.Post.route, "Home"),
 )
 
-// Nut "Get Locket Gold" da XOA (2026-07-13): toan bo tinh nang mien phi, khong co thanh toan
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileTopBar(
@@ -66,7 +65,7 @@ fun UserProfileTopBar(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
-                            // Theo skin (2026-11-16): truoc la onBackground = trang o MOI skin
+                            // Theo skin: truoc la onBackground = trang o MOI skin
                             contentColor = SkinTheme.colors.actionContent,
                         ),
                         modifier = Modifier.size(40.dp),

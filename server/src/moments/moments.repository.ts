@@ -47,7 +47,7 @@ export class MomentsRepository {
   }
 
   /**
-   * Toan bo moment, moi nhat truoc — trang admin KIEM DUYET (2026-07-26).
+   * Toan bo moment, moi nhat truoc — trang admin KIEM DUYET.
    * orderBy 1 field (postTime) dung index tu dong; gioi han 500 bai gan nhat
    * roi phan trang trong bo nho — du cho quy mo DATN.
    */
@@ -67,7 +67,7 @@ export class MomentsRepository {
   /**
    * Xoa moment + subcollection views/reactions (Firestore KHONG tu xoa
    * subcollection khi xoa doc cha). Batch gioi han 500 ops -> chia CHUNK 450
-   * (fix 2026-07-26: bai >500 view/reaction lam commit() fail nguyen batch,
+   * (bai >500 view/reaction lam commit() fail nguyen batch,
    * khong xoa duoc bai). Doc cha xoa SAU CUNG de fail giua chung con thu lai duoc.
    */
   async delete(momentId: string): Promise<void> {

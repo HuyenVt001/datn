@@ -46,7 +46,7 @@ interface MessageApi {
     ): ApiResponse<PaginatedData<MessageDto>>
 
     /**
-     * (2026-12-01) Poll DELTA 1-1: chi tin moi / vua sua sau [since] (cursor lan truoc).
+     * Poll DELTA 1-1: chi tin moi / vua sua sau [since] (cursor lan truoc).
      * Thay cho poll lai ca trang [getThread] — server chi doc vai doc vua doi.
      */
     @GET("messages/with/{friendUid}/changes")
@@ -55,7 +55,7 @@ interface MessageApi {
         @Query("since") since: String,
     ): ApiResponse<MessageChangesDto>
 
-    /** (2026-12-01) Poll DELTA thread nhom (member-only). */
+    /** Poll DELTA thread nhom (member-only). */
     @GET("messages/groups/{groupId}/changes")
     suspend fun getGroupThreadChanges(
         @Path("groupId") groupId: String,
@@ -77,7 +77,6 @@ interface MessageApi {
     @POST("messages/groups")
     suspend fun createGroup(@Body body: CreateGroupRequest): ApiResponse<ChatGroupDto>
 
-    /** Danh sach nhom chat cua minh. */
     @GET("messages/groups")
     suspend fun listGroups(): ApiResponse<List<ChatGroupDto>>
 
@@ -124,8 +123,6 @@ interface MessageApi {
         @Path("groupId") groupId: String,
         @Body body: MuteGroupRequest,
     ): ApiResponse<ChatGroupDto>
-
-    // ==== (2026-11-30) ====
 
     /** Thu hoi tin cua minh trong 5 phut (moi nguoi thay "Message unsent"). */
     @POST("messages/{id}/unsend")

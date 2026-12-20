@@ -76,7 +76,7 @@ export function DashboardPage() {
         { title: 'Messages', value: data?.messages, icon: <MessageOutlined /> },
         { title: 'Friend pairs', value: data?.friendships, icon: <HeartOutlined /> },
         { title: 'Group chats', value: data?.chatGroups, icon: <UsergroupAddOutlined /> },
-        // Shop (2026-11-15 — thay luot quay gacha)
+        // Shop (thay luot quay gacha)
         { title: 'Total purchases', value: data?.shopPurchasesTotal, icon: <ShoppingOutlined /> },
       ],
     },
@@ -86,7 +86,7 @@ export function DashboardPage() {
         { title: 'Posts', value: data?.momentsToday, icon: <FireOutlined /> },
         { title: 'Quest completions', value: data?.questCompletionsToday, icon: <TrophyOutlined /> },
         { title: 'Purchases', value: data?.shopPurchasesToday, icon: <ShoppingCartOutlined /> },
-        // Quest AI (2026-08-16): so lan AI xac minh anh hom nay va so lan khop (quest AI tick)
+        // Quest AI: so lan AI xac minh anh hom nay va so lan khop (quest AI tick)
         { title: 'AI photo verifications', value: data?.aiVerificationsToday, icon: <RobotOutlined /> },
         { title: 'AI quests matched', value: data?.aiMatchedToday, icon: <CheckCircleOutlined /> },
       ],

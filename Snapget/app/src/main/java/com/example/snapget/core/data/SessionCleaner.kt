@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Xoa sach du lieu cuc bo cua phien dang nhap (them 2026-07-28).
+ * Xoa sach du lieu cuc bo cua phien dang nhap.
  *
  * Truoc day dang xuat chi goi `auth.signOut()` + xoa snapshot widget, con lai
  * giu nguyen tren may:

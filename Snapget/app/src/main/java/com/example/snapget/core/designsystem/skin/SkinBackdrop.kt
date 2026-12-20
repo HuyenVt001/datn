@@ -50,7 +50,7 @@ import kotlin.random.Random
  * (camera, xem/sua anh) giu nen dac `colors.background` va tu che backdrop.
  *
  * Chi 1 bitmap nen duoc decode cho ca app (khong decode lai moi man).
- * Ornament KHONG ve o day (2026-11-16) — chi o popup/sheet/thong bao.
+ * Ornament KHONG ve o day — chi o popup/sheet/thong bao.
  * Doi skin -> crossfade 400ms rieng lop nen, khong ve lai cay UI.
  *
  * @param animateParticles false = khong ve hat bay (man noi dung dang che nen,
@@ -73,7 +73,7 @@ fun SkinBackdrop(
             if (animateParticles && decor.particle != null) {
                 SkinParticles(decor, Modifier.fillMaxSize())
             }
-            // (2026-11-16) Ornament KHONG con ve o nen toan man hinh — chi o popup/sheet/
+            // Ornament KHONG con ve o nen toan man hinh — chi o popup/sheet/
             // thong bao (skinPopupOrnament, SkinSheetDragHandle) theo yeu cau user.
         }
     }

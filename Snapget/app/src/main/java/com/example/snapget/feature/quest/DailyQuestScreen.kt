@@ -85,8 +85,8 @@ private const val AI_QUEST_REWARD = 30
 private const val CHEST_REWARD_PREVIEW = 60
 
 /**
- * Man Daily Quest — THIET KE LAI "Hero streak + ruong" (user chot 2026-11-15,
- * UI_UPGRADE_PLAN.md): hero lua Lottie + so streak + dai 7 ngay · the quest co
+ * Man Daily Quest — THIET KE LAI "Hero streak + ruong"
+ * (UI_UPGRADE_PLAN.md): hero lua Lottie + so streak + dai 7 ngay · the quest co
  * thanh tien do, chip thuong, nut GO · ruong ngay mo bang hieu ung · duong moc
  * 3·7·14·30. Khong can API moi: suy tu `personalStreak` + `completed`.
  */
@@ -399,7 +399,6 @@ private fun QuestCard(
             }
         }
         Spacer(Modifier.height(12.dp))
-        // Thanh tien do 0/1
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier

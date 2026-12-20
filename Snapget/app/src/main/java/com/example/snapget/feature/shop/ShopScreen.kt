@@ -398,7 +398,7 @@ private fun ItemsGrid(
 }
 
 /**
- * 1 o hang (Shop redesign "chi nang cap o item" — user chot 2026-11-15):
+ * 1 o hang (Shop redesign "chi nang cap o item"):
  * THE CHUNKY (day day 4dp, nhan lun) chua anh + ten + nut gia; huy hieu goc
  * ✓ Owned / Equipped; vua mua xong -> o "pop" + Lottie lap lanh + rung.
  */
@@ -615,7 +615,7 @@ private fun PriceButton(
     onBuy: () -> Unit,
     onApply: () -> Unit,
 ) {
-    // (2026-11-15) Nut CHUNKY 44dp (truoc pill phang 36dp — duoi nguong vung cham)
+    // Nut CHUNKY 44dp (truoc pill phang 36dp — duoi nguong vung cham)
     val height = 40.dp
     when {
         !item.isOwned || isBuying -> ChunkyButton(
@@ -715,7 +715,7 @@ private fun BuyConfirmDialog(
     )
 }
 
-/** Mua xong skin/effect -> hoi ap dung luon (user chot 2026-11-15). */
+/** Mua xong skin/effect -> hoi ap dung luon. */
 @Composable
 private fun ApplyNowDialog(item: ShopItemDto, onApply: () -> Unit, onDismiss: () -> Unit) {
     SkinAlertDialog(

@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
-/** Ghim / bo ghim 1 hoi thoai len dau danh sach (2026-11-30, toi da 4 — nguoi + nhom). */
+/** Ghim / bo ghim 1 hoi thoai len dau danh sach (toi da 4 — nguoi + nhom). */
 export class PinConversationDto {
   @ApiProperty({
     enum: ['USER', 'GROUP'],

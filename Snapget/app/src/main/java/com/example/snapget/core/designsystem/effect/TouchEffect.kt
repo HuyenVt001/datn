@@ -8,7 +8,7 @@ import androidx.compose.runtime.Immutable
  * 2.5.1): luu rieng (`touchEffectId`), mo khoa rieng (mua o Shop), chon o tab
  * rieng — nguoi dung tron tu do "skin xanh + hieu ung hoa".
  *
- * ### Tu 2026-08-11: spritesheet one-shot, KHONG con particle system
+ * ### Spritesheet one-shot, KHONG con particle system
  * Truoc day 1 lan cham sinh N hat bay theo quy dao tinh bang `sin/cos`, moi hat
  * la CUNG MOT anh tinh duoc xoay/scale/fade (`particleCount`, `distanceDp`,
  * `EmitDirection`, `swayDp`, `spinDegPerSec`, `scaleFrom/To`...). Nay 1 lan cham

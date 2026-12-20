@@ -33,7 +33,7 @@ import com.example.snapget.core.util.avatarOrDefault
  * Dialog XAC NHAN GUI LOI MOI ket ban (mo tu deep link hoac quet QR): hien
  * avatar + ten chu link (GET /friendships/invite-info) + han link; bam
  * "Gui loi moi" -> POST /connect tao loi moi PENDING — CHU LINK phai chap nhan
- * (trong sheet ban be cua ho) thi 2 nguoi moi thanh ban (chot 2026-07-19).
+ * (trong sheet ban be cua ho) thi 2 nguoi moi thanh ban.
  * Style theo DESIGN.md: surface toi bo 20dp, nut chinh pill trang chu den.
  *
  * @param info null (va [error] null) = dang tai thong tin nguoi moi.
@@ -50,7 +50,7 @@ fun InviteConfirmDialog(
         Surface(
             shape = SkinTheme.shapes.image,
             color = SkinTheme.colors.surface,
-            // Dai ornament cua skin o mep tren popup (2026-11-16) — nam trong padding 24dp
+            // Dai ornament cua skin o mep tren popup — nam trong padding 24dp
             modifier = Modifier.skinPopupOrnament(SkinTheme.colors.surface, SkinTheme.shapes.image),
         ) {
             Column(

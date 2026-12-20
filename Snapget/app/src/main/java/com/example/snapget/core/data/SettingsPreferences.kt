@@ -40,7 +40,7 @@ class SettingsPreferences @Inject constructor(
         if (settingId == SettingIds.AMBIENT_EFFECTS) _ambientEffectsEnabled.value = isToggled
     }
 
-    // Hat bay tren nen skin (Skin v2 — 2026-11-15). Can StateFlow (khong chi doc 1 lan)
+    // Hat bay tren nen skin (Skin v2). Can StateFlow (khong chi doc 1 lan)
     // de bat/tat trong Settings la backdrop dung/chay lai ngay.
     private val _ambientEffectsEnabled = MutableStateFlow(prefs.getBoolean(SettingIds.AMBIENT_EFFECTS, true))
     val ambientEffectsEnabled: StateFlow<Boolean> = _ambientEffectsEnabled.asStateFlow()
@@ -48,7 +48,7 @@ class SettingsPreferences @Inject constructor(
     /** Doc truc tiep trang thai toggle 1 setting (widget doc live, khong qua list). */
     fun isToggled(settingId: String, default: Boolean): Boolean = prefs.getBoolean(settingId, default)
 
-    // ==== Skin + hieu ung touch (2026-08-05 — thay cho themeMode da xoa) ====
+    // ==== Skin + hieu ung touch (thay cho themeMode da xoa) ====
     // Hai lua chon DOC LAP nhau: nguoi dung tron tu do (skin xanh + hieu ung lua).
     // StateFlow tren singleton nay la cau noi giua AppearanceViewModel (ghi) va
     // MainActivity/MainViewModel (doc) — khong can DI them.

@@ -20,9 +20,9 @@ import com.example.snapget.core.designsystem.skin.SkinShapes
  * (Astrite); mo khoa qua `users.unlockedSkins`.
  *
  * Asset trong `app/src/main/res-skins/skin2_forest/`:
- * - **12 icon vector** (`drawable/skin2_ic_*.xml`) — ve 2026-11-15: glyph be
+ * - **12 icon vector** (`drawable/skin2_ic_*.xml`): glyph be
  *   `#E8D9A8` + la 2 tong; SVG goc o `Sources/skin-assets/skin2_forest/`.
- * - **Skin v2** (art cua user, 2026-11-15): `skin2_bg` (rung nhin tu duoi len),
+ * - **Skin v2** (art cua user): `skin2_bg` (rung nhin tu duoi len),
  *   `skin2_ornament` (dai la/day leo), `skin2_particle` (chiec la bay).
  * - `skin2_thumb`, `skin2_btn_capture` van la placeholder.
  * Thay file = ghi de cung ten, khong phai sua code.
@@ -79,7 +79,7 @@ val ForestSkin = AppSkin(
         background = Color(0xFF0E2416),
         surface = Color(0xFF14301F),
         surfaceVariant = Color(0xFF1E4530),
-        // Trang NGA KEM (2026-11-16): chu chinh cung doi tong theo skin, contrast van > 13:1
+        // Trang NGA KEM: chu chinh cung doi tong theo skin, contrast van > 13:1
         onBackground = Color(0xFFF5F0DC),
         onSurface = Color(0xFFF2EEDF),
         onSurfaceVariant = Color(0xFFBCD0BC), // = textSecondary (A8BFA8 truot 4.5:1 tren kinh)
@@ -89,7 +89,7 @@ val ForestSkin = AppSkin(
         pillTranslucent = Color(0xFF1E4530).copy(alpha = 0.5f),
         overlay = Color.Black.copy(alpha = 0.5f),
         textPrimary = Color(0xFFF5F0DC),
-        // #A8BFA8 chi dat 4.3:1 tren card kinh -> nang len 5.3:1 (Skin v2, 2026-11-15)
+        // #A8BFA8 chi dat 4.3:1 tren card kinh -> nang len 5.3:1 (Skin v2)
         textSecondary = Color(0xFFBCD0BC),
         error = Color(0xFFE57373),
         onAccent = Color(0xFF14301F),

@@ -110,14 +110,12 @@ fun WidgetSettingsScreenContent(
         ) {
             Spacer(modifier = Modifier.height(0.dp))
 
-            // Preview widget (mock bang Compose thuong — widget that render qua Glance)
             WidgetPreviewCard(
                 imagePath = snapshot.imagePath.takeIf { snapshot.kind == WidgetStateKind.OK },
                 streak = snapshot.streak,
                 showStreak = streakOnWidget,
             )
 
-            // Toggle streak — cung key voi muc "Streak on widget" ben man Settings
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -144,7 +142,6 @@ fun WidgetSettingsScreenContent(
                 }
             }
 
-            // Refresh tay + thoi diem cap nhat gan nhat
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onRefreshNow, enabled = !isRefreshing) {
                     if (isRefreshing) {

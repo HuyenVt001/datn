@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * ViewModel cua man Settings: danh sach setting (tinh + toggle local),
  * ho so (prefill dialog Edit Name/Birthday) va invite link (Share).
  *
- * Giao dien KHONG con quan ly o day (2026-08-05): Light da xoa, viec chon skin
+ * Giao dien KHONG con quan ly o day: Light da xoa, viec chon skin
  * va hieu ung touch chuyen sang man Appearance rieng.
  */
 @HiltViewModel
@@ -51,7 +51,7 @@ class SettingsViewModel @Inject constructor(
     init {
         _settings.value = settingsPreferences.applyOverrides(SettingDefaults.visible)
         loadProfile()
-        // Chi tai link moi khi muc Share Snapget con hien (nhom About an tu 2026-11-30) —
+        // Chi tai link moi khi muc Share Snapget con hien (nhom About an tu) —
         // khong goi API thua moi lan mo Settings
         if (SettingDefaults.isVisible(SettingIds.SHARE_SNAPGET)) reloadInviteLink()
     }
@@ -77,7 +77,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Cap nhat toggle: luu local + cap nhat state hien thi. */
     fun updateToggle(settingId: String, isToggled: Boolean) {
         settingsPreferences.setToggle(settingId, isToggled)
         _settings.value = _settings.value.map {
@@ -103,7 +102,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Luu ngay sinh dang ISO yyyy-MM-dd. */
     fun saveBirthday(isoDate: String) {
         if (_saveStatus.value is LoadStatus.Loading) return
         viewModelScope.launch {

@@ -49,7 +49,7 @@ fun AddFriendQrDialog(
         Surface(
             shape = SkinTheme.shapes.image,
             color = SkinTheme.colors.surface,
-            // Dai ornament cua skin o mep tren popup (2026-11-16) — nam trong padding 24dp
+            // Dai ornament cua skin o mep tren popup — nam trong padding 24dp
             modifier = Modifier.skinPopupOrnament(SkinTheme.colors.surface, SkinTheme.shapes.image),
         ) {
             Column(
@@ -121,7 +121,6 @@ fun AddFriendQrDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Divider "hoặc" — cùng kiểu divider "OR" của màn login
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),

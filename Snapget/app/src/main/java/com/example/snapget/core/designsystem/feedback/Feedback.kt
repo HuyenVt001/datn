@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalView
  * Phan hoi XUC GIAC (rung) theo bang DESIGN.md muc 0.4.
  * Rung qua `View.performHapticFeedback` -> ton trong cai dat rung cua he thong.
  *
- * (2026-11-15) App KHONG co am thanh — user chot bo hoan toan (da xoa SoundEffects,
+ * App KHONG co am thanh — user chot bo hoan toan (da xoa SoundEffects,
  * res/raw/sfx_*, setting "Sound effects"). Chi con rung.
  *
  * Dung: `val feedback = rememberFeedback()` roi `feedback.tap()` / `.success()`...

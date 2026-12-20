@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  * Receives FCM pushes and displays a local notification. Also keeps the current
  * user's FCM token synced with the server when it rotates.
  *
- * onNewToken di qua POST /users/me/fcm-tokens (fix 2026-07-27) — truoc day ghi
+ * onNewToken di qua POST /users/me/fcm-tokens — truoc day ghi
  * THANG Firestore tu client (sai kien truc "server la cua ngo duy nhat", va rules
  * co the chan) -> token xoay vong la mat push (loi moi ket ban, tin nhan...).
  */
@@ -108,7 +108,7 @@ class SnapgetMessagingService : FirebaseMessagingService() {
             ?: message.data["body"]
             ?: ""
 
-        // Nhac giu streak (2026-11-15): server gui DATA-ONLY de app tu quyet hien hay
+        // Nhac giu streak: server gui DATA-ONLY de app tu quyet hien hay
         // khong theo toggle "Streak reminders" (push co `notification` thi Android tu
         // hien khi app o nen, khong loc duoc). Bam -> mo thang Camera.
         if (message.data["type"] == TYPE_STREAK_REMINDER) {
@@ -127,7 +127,7 @@ class SnapgetMessagingService : FirebaseMessagingService() {
             return
         }
 
-        // Chup chung (2026-11-16): bao VM dang song cap nhat ngay (the loi moi / man
+        // Chup chung: bao VM dang song cap nhat ngay (the loi moi / man
         // chup coop). COOP_CANCELLED la data-only -> chi cap nhat, KHONG hien thong bao.
         // Bam thong bao loi moi -> ve Camera (noi hien the Accept/Decline).
         if (CoopPushEvents.isCoopType(type)) {
@@ -140,7 +140,7 @@ class SnapgetMessagingService : FirebaseMessagingService() {
             return
         }
 
-        // Tin nhan moi (2026-12-01): bao man chat dang mo poll delta ngay; dang xem dung hoi
+        // Tin nhan moi: bao man chat dang mo poll delta ngay; dang xem dung hoi
         // thoai do thi khong hien thong bao (tin da hien tren man hinh).
         if (type == MessagePushEvents.TYPE_CHAT_MESSAGE) {
             val event = MessagePushEvents.Event(

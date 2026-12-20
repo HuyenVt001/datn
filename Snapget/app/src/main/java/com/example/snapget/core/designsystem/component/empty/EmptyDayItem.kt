@@ -34,20 +34,18 @@ fun EmptyDayItem(dayNumber: Int? = null) {
         contentAlignment = Alignment.Center,
     ) {
         if (dayNumber != null) {
-            // Show day number for empty days
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopStart,
             ) {
                 Text(
                     text = dayNumber.toString(),
-                    style = MaterialTheme.typography.labelSmall, // toi thieu 12sp (2026-11-15, truoc 10sp)
+                    style = MaterialTheme.typography.labelSmall, // toi thieu 12sp (truoc 10sp)
                     color = SkinTheme.colors.textSecondary, // bo alpha 0.5 (contrast ~3:1)
                     modifier = Modifier.padding(4.dp),
                 )
             }
         } else {
-            // Subtle dot indicator for completely empty cells
             Box(
                 modifier = Modifier
                     .size(4.dp)

@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
  * ```
  *
  * ⚠️ **Icon rieng cua skin ve NGUYEN MAU GOC** (`Color.Unspecified` — chot voi
- * user 2026-08-14): designer to mau san cho ca bo icon, khop bang mau cua skin
+ *): designer to mau san cho ca bo icon, khop bang mau cua skin
  * do; app tint vao la de bet het ve 1 mau, mat luon phan phoi mau da thiet ke.
  * [tint] CHI con tac dung o nhanh fallback Material — icon Material la vector
  * don sac, khong tint thi chim vao nen.
@@ -39,7 +39,7 @@ fun SkinIcon(
     modifier: Modifier = Modifier,
     tint: Color = SkinTheme.colors.textPrimary,
 ) {
-    // LUON co kich thuoc (fix 2026-11-16): icon skin dang WebP trong drawable-nodpi
+    // LUON co kich thuoc: icon skin dang WebP trong drawable-nodpi
     // (Snow: 192-288px) co intrinsic size = so PIXEL -> khong truyen size thi Icon ve
     // theo 192px roi bi chan boi cho chua -> cho to cho nho, va lech han icon vector
     // (Forest, 24dp). `size` dat SAU modifier cua caller: caller da co size thi size
@@ -63,7 +63,7 @@ fun SkinIcon(
 }
 
 /**
- * Kich thuoc CHUAN cho icon skin (2026-11-16) — moi cho goi [SkinIcon] chon 1 bac
+ * Kich thuoc CHUAN cho icon skin — moi cho goi [SkinIcon] chon 1 bac
  * theo VAI TRO, khong tu dat so le (truoc: send 20dp o chat, 26dp o feed; chevron
  * nhom khong co size, chevron 1-1 16dp -> cung 1 man ma icon to nho khac nhau).
  */

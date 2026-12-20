@@ -80,19 +80,19 @@ data class SkinColors(
     val navBarInactive: Color = onSurfaceVariant,
     /**
      * Icon + chu cua NUT HANH DONG noi tren chrome (top bar profile, goi y "History"
-     * o camera, nut sua…) — 2026-11-16. Mac dinh = mau tab footer dang chon nen cung
+     * o camera, nut sua…). Mac dinh = mau tab footer dang chon nen cung
      * 1 "giong" voi footer: Default trang, Snow xanh bang, Forest be.
      * Truoc day cac cho nay dung `onBackground`/`textPrimary` (trang o MOI skin) ->
      * doi skin khong thay doi gi.
      */
     val actionContent: Color = navBarActive,
     /**
-     * Nen + vien nut tron GIUA bottom bar khi co icon (Camera / Send o man Submit) —
-     * 2026-11-16. Mac dinh = xam cu (`Color.Gray`) nen Default khong doi; skin khai
+     * Nen + vien nut tron GIUA bottom bar khi co icon (Camera / Send o man Submit).
+     * Mac dinh = xam cu (`Color.Gray`) nen Default khong doi; skin khai
      * rieng de khong con "1 cuc xam" giua giao dien xanh/la.
      */
     val centerButton: Color = Color.Gray,
-    // ---- Token CHUC NANG "Playful Dark" (DESIGN.md muc 0.7 — chot 2026-11-15) ----
+    // ---- Token CHUC NANG "Playful Dark" (DESIGN.md muc 0.7) ----
     // Co gia tri mac dinh nen skin cu khong phai sua; skin muon hop tong thi khai rieng.
     /** Thanh cong: quest xong, check, thao tac OK. */
     val success: Color = Color(0xFF58CC7A),
@@ -105,7 +105,7 @@ data class SkinColors(
     val onBadge: Color = onAccent,
     /** Day "day" cua nut chunky — accent toi 30% (DESIGN.md 0.3). */
     val accentShadow: Color = accent.darken(0.7f),
-    // ---- Bac be mat M3 (Skin v2 — 2026-11-15) ----
+    // ---- Bac be mat M3 (Skin v2) ----
     // Truoc day KHONG khai -> ModalBottomSheet/AlertDialog/Card/NavigationBar cua M3
     // roi ve mau xam ngau tim baseline, lech tong skin. Mac dinh suy tu token san co.
     /** Nen ModalBottomSheet. */
@@ -173,7 +173,7 @@ fun Color.darken(factor: Float): Color = Color(
  * [SkinColors]. `null` = skin nay chua ve icon do -> [SkinIcon] tu fallback ve
  * Material icon, nen skin thieu asset van chay duoc, khong vo man nao.
  *
- * ⚠️ Icon o day ve NGUYEN MAU trong file (chot 2026-08-14): designer to mau san
+ * ⚠️ Icon o day ve NGUYEN MAU trong file: designer to mau san
  * cho ca bo cho khop bang mau skin, app khong tint. Chi nhanh fallback Material
  * moi an `tint` theo token — xem [SkinIcon].
  */
@@ -222,7 +222,7 @@ data class SkinShapes(
 )
 
 /**
- * Khong khi nen cua skin (Skin v2 "Atmosphere" — SKIN_PLAN.md, chot 2026-11-15).
+ * Khong khi nen cua skin (Skin v2 "Atmosphere" — SKIN_PLAN.md).
  *
  * Ve boi [SkinBackdrop] MOT lan o goc app (sau NavHost). Thu tu uu tien:
  * anh [SkinImages.screenBackground] (+ lop toi [imageScrim]) -> [gradient] -> mau

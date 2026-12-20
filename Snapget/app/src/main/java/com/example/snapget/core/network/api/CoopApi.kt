@@ -9,7 +9,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 
-/** Endpoint /moments/coop — chup chung (redesign 2026-08-02, TTL 5 phut). */
+/** Endpoint /moments/coop — chup chung (TTL 5 phut). */
 interface CoopApi {
 
     /** Gui loi moi chup chung (khong kem anh; chi moi duoc ban be). */

@@ -40,7 +40,7 @@ import kotlin.random.Random
 // ============================ Ornament popup / thong bao ============================
 
 /**
- * Dai ornament cua skin o MEP TREN 1 popup/thong bao (dialog, banner) — 2026-11-16.
+ * Dai ornament cua skin o MEP TREN 1 popup/thong bao (dialog, banner).
  *
  * User chot: ornament KHONG con o nen toan man hinh, CHI o popup + thong bao.
  * Cat phan TREN cua anh ornament (noi art day nhat) thanh dai cao [band], ti le
@@ -132,7 +132,7 @@ fun SkinAlertDialog(
 // ============================ Hoa van nen chat ============================
 
 /**
- * Hoa van nen chat (Skin v2 — 2026-11-15): rai CHINH particle cua skin thanh luoi
+ * Hoa van nen chat (Skin v2): rai CHINH particle cua skin thanh luoi
  * lech (moi o 76dp 1 hat, lech/xoay/co ngau nhien co dinh seed) o do mo
  * [SkinDecor.patternAlpha] — khong can them asset nao.
  *

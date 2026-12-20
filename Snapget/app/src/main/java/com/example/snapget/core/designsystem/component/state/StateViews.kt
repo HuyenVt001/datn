@@ -22,7 +22,7 @@ import com.example.snapget.core.designsystem.skin.SkinTheme
 
 /**
  * 3 trang thai tach bach (DESIGN.md muc 0.10): Loading / **Error + Retry** / **Empty + CTA**.
- * Truoc 2026-11-15 nhieu man hien loi mang nhu "trong" (vd feed "No posts to show")
+ * Truoc day nhieu man hien loi mang nhu "trong" (vd feed "No posts to show")
  * va khong co cach thu lai.
  */
 @Composable

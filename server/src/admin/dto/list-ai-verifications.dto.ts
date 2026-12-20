@@ -5,7 +5,7 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 export const AI_VERIFICATION_OUTCOMES = ['MATCHED', 'NOT_MATCHED', 'SKIPPED'] as const;
 export type AiVerificationOutcome = (typeof AI_VERIFICATION_OUTCOMES)[number];
 
-/** Query log AI xac minh anh quest (trang admin, 2026-08-16). */
+/** Query log AI xac minh anh quest (trang admin). */
 export class ListAiVerificationsDto extends PaginationDto {
   @ApiPropertyOptional({ enum: AI_VERIFICATION_OUTCOMES, description: 'Filter by outcome' })
   @IsOptional()

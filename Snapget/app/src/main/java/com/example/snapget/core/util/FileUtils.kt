@@ -25,7 +25,7 @@ fun copyUriToCacheFile(context: Context, uri: Uri, prefix: String = "upload"): F
  * Tai file tu URL (https Cloudinary...) ve cacheDir — vd anh ghep coop de dua vao
  * luong edit -> dang bai (EditMediaScreen chi nhan duong dan file local). Loi -> null.
  * Co TIMEOUT ro rang (URL.openStream mac dinh KHONG timeout — mang treo la man
- * coop ket o "Merging photos" vo han; fix 2026-08-03).
+ * coop ket o "Merging photos" vo han).
  */
 suspend fun downloadToCacheFile(context: Context, url: String, prefix: String = "download"): File? = withContext(Dispatchers.IO) {
     try {

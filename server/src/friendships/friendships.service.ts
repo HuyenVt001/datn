@@ -53,7 +53,7 @@ export class FriendshipsService {
   }
 
   /**
-   * GUI LOI MOI ket ban qua ma moi (thiet ke 2 buoc — chot 2026-07-19):
+   * GUI LOI MOI ket ban qua ma moi (thiet ke 2 buoc):
    * nguoi bam link chi TAO loi moi PENDING; CHU LINK phai accept moi thanh ban.
    * Ngoai le: 2 ben cung moi nhau (PENDING nguoc chieu) -> ACCEPTED luon.
    * Kiem tra ma con han + khong tu moi minh; phan con lai (cap da ton tai +
@@ -164,7 +164,7 @@ export class FriendshipsService {
     }
   }
 
-  /** Ten hien thi cho noi dung FCM (push ket ban viet tieng Anh — khop UI app, 2026-11-15). */
+  /** Ten hien thi cho noi dung FCM (push ket ban viet tieng Anh — khop UI app). */
   private async displayName(uid: string): Promise<string> {
     const user = await this.usersRepo.findByUid(uid).catch(() => null);
     return user?.fullName ?? 'Someone';
@@ -180,7 +180,7 @@ export class FriendshipsService {
     await this.usersService.pushToUids([uid], title, body, data);
   }
 
-  /** Danh sach ban be (kem ten/avatar). Friend streak da bo 2026-11-15. */
+  /** Danh sach ban be (kem ten/avatar). */
   async listMyFriends(uid: string): Promise<FriendSummary[]> {
     const friendships = await this.repo.listAccepted(uid);
     const summaries = await Promise.all(
@@ -197,7 +197,6 @@ export class FriendshipsService {
     return summaries;
   }
 
-  /** Xoa ban be. */
   async removeFriend(currentUid: string, friendUid: string): Promise<void> {
     const existing = await this.repo.findPair(currentUid, friendUid);
     if (!existing) {

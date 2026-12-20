@@ -188,7 +188,7 @@ export class QuestsRepository {
    * So Astrite da thuong cho user trong ngay:
    * undefined = chua xet thuong · null = da xet nhung chua cong xong · number = so Astrite da cong.
    *
-   * Doc CU (truoc 2026-08-05) giu `frameId` thay vi `astrite` — doc do tra ve
+   * Doc CU (truoc) giu `frameId` thay vi `astrite` — doc do tra ve
    * null (da xet thuong roi), dung y nghia: hom do da nhan thuong (khung) roi.
    */
   async getDailyReward(date: string, uid: string): Promise<number | null | undefined> {

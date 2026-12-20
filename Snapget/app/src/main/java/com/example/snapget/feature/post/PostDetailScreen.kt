@@ -136,9 +136,9 @@ fun BoxScope.FlyingEmojiOverlay(flyingEmojis: SnapshotStateList<FlyingEmoji>) {
 }
 
 /**
- * Noi dung 1 post (khop anh mau 2026-07-26): anh/GIF vuong bo 20dp + khung +
+ * Noi dung 1 post (khop anh mau): anh/GIF vuong bo 20dp + khung +
  * caption de day anh, duoi la hang tac gia (avatar 40 + ten Bold + "1d" xam).
- * Moment VIDEO = "anh GIF": tu phat + lap vo han + khong tieng (2026-08-03).
+ * Moment VIDEO = "anh GIF": tu phat + lap vo han + khong tieng.
  * KHONG chua top bar / message pill / bottom bar — man chua tu bo tri
  * (PostScreen dat trong VerticalPager, PostDetailScreen dat trong Scaffold).
  */
@@ -153,7 +153,6 @@ fun PostDetailContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,
     ) {
-        // Post image / GIF (vuong, le ngang nhu khung camera)
         post.thumbnailUrl.takeIf { it.isNotBlank() }?.let { imageUrl ->
             Box(
                 modifier = Modifier
@@ -163,8 +162,7 @@ fun PostDetailContent(
                     .aspectRatio(1f),
             ) {
                 if (post.postType == PostType.VIDEO) {
-                    // "Anh GIF": phat TU DONG + lap vo han + khong tieng (2026-08-03 —
-                    // truoc day phai cham nut play moi xem duoc)
+                    // "Anh GIF": phat TU DONG + lap vo han + khong tieng
                     GifVideoPlayer(
                         source = imageUrl,
                         modifier = Modifier
@@ -194,9 +192,6 @@ fun PostDetailContent(
                     )
                 }
 
-                // (Nut play 72dp DA XOA 2026-08-03 — GIF tu chay lap, khong can bam)
-
-                // Caption
                 post.caption?.let { caption ->
                     // Trung chip co san -> ve dung mau/icon cua chip; con lai nen den mo
                     val captionItem = remember(caption) { captionItemFor(caption) }
@@ -212,7 +207,7 @@ fun PostDetailContent(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 24.dp) // Add padding to move it up from bottom
+                                .padding(bottom = 24.dp)
                                 .background(
                                     Color.Black.copy(alpha = 0.5f),
                                     shape = SkinTheme.shapes.sheet,
@@ -233,7 +228,6 @@ fun PostDetailContent(
             }
         }
 
-        // Hang tac gia: avatar + ten Bold + thoi gian tuong doi kieu "1d" (khop mau)
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             horizontalArrangement = Arrangement.Center,
@@ -269,8 +263,8 @@ fun PostDetailContent(
 
 /**
  * Man xem POST CU tu profile (bam o calendar) — feed chinh KHONG dung man nay
- * (PostScreen tu hien pager rieng tu 2026-07-26).
- * 2026-08-02 (lan 2): chuyen thanh VERTICAL PAGER giong het feed chinh — nhan
+ * (PostScreen tu hien pager rieng tu).
+ * VERTICAL PAGER giong het feed chinh — nhan
  * TOAN BO post cu (moi -> cu), mo dung post cua ngay vua bam, vuot len/xuong de
  * xem cac post khac (cung ngay roi den ngay khac); icon luoi mo GRID tong hop
  * tat ca post cu (bam 1 o -> ve pager dung post do); nut chup vien vang ve
@@ -282,8 +276,7 @@ fun PostDetailContent(
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun PostDetailScreen(
-    // TOAN BO post cu (moi -> cu) — pager vuot doc nhu feed chinh (2026-08-02:
-    // truoc day chi nhan 1 post -> khong vuot xem duoc cac bai khac trong ngay)
+    // TOAN BO post cu (moi -> cu) — pager vuot doc nhu feed chinh
     posts: List<Post>,
     // Post cua o calendar vua bam — pager mo dung trang nay
     initialPostId: String?,
@@ -328,11 +321,10 @@ fun PostDetailScreen(
     val selectedEmojiByPost = remember { mutableStateMapOf<String, String>() }
     val flyingEmojis = remember { mutableStateListOf<FlyingEmoji>() }
 
-    // Get current user from auth state
     val currentUser by mainViewModel.currentUser.collectAsState()
     val data = mapToUser(currentUser)
 
-    // Dong bo avatar/ten cua MINH cho top bar (fix 2026-07-27): man nay mo tu
+    // Dong bo avatar/ten cua MINH cho top bar: man nay mo tu
     // calendar profile co MainViewModel scope RIENG — khong goi fetchCurrentUser
     // thi currentUser rong -> avatar top bar sai/khong dong bo voi cac man khac
     LaunchedEffect(Unit) {
@@ -349,7 +341,6 @@ fun PostDetailScreen(
             .toMap()
     }
 
-    // Toast ket qua gui tin nhan/xoa (one-shot)
     val actionMessage by postViewModel.actionMessage.collectAsState()
     LaunchedEffect(actionMessage) {
         actionMessage?.let {
@@ -358,12 +349,11 @@ fun PostDetailScreen(
         }
     }
 
-    // Ten chu profile cho tieu de top bar
     val ownerName = userPosts.firstOrNull()?.user?.username.orEmpty()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            // Top bar co dinh (2026-11-15): truoc khong co -> anh post/grid bi day lech
+            // Top bar co dinh: truoc khong co -> anh post/grid bi day lech
             // len sat status bar. Back: grid -> pager; pager -> calendar profile
             topBar = {
                 SimpleTopBar(
@@ -417,7 +407,6 @@ fun PostDetailScreen(
             }
         }
 
-        // Emoji bay len tu thanh message roi mo dan
         FlyingEmojiOverlay(flyingEmojis)
 
         // Overlay day man hinh: pill nhan tin (chi bai nguoi khac) + hang nut
@@ -427,7 +416,7 @@ fun PostDetailScreen(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Message Pill — AN voi bai cua CHINH MINH (fix 2026-07-27); currentUser
+            // Message Pill — AN voi bai cua CHINH MINH; currentUser
             // chua tai xong (id "unknown") cung an de khong loe pill tren bai minh
             if (!showGrid && currentPost != null && data.id != "unknown" && currentPost.user.id != data.id) {
                 key(currentPost.id) {
@@ -454,7 +443,6 @@ fun PostDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Luoi: mo grid tong hop cac post cua user
                     IconButton(onClick = { showGrid = true }) {
                         SkinIcon(
                             res = SkinTheme.icons.grid,
@@ -465,7 +453,6 @@ fun PostDetailScreen(
                         )
                     }
 
-                    // ⋯ mo tuy chon Share / Download / Delete
                     IconButton(
                         onClick = { showOptions = true },
                         enabled = currentPost != null,

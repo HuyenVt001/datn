@@ -78,7 +78,6 @@ fun StreakCelebration(
     // So dem len: bat dau tu N-1, sau 1 nhip chuyen sang N
     var target by remember { mutableIntStateOf(((streak ?: 1) - 1).coerceAtLeast(0)) }
     val shown by animateIntAsState(target, tween(if (reduced) 0 else 700), label = "streakUp")
-    // Noi dung "nay" vao (scale 0.6 -> 1)
     val enter = remember { Animatable(if (reduced) 1f else 0.6f) }
 
     LaunchedEffect(Unit) {
@@ -109,7 +108,7 @@ fun StreakCelebration(
                 onClick = onDismiss,
             ),
     ) {
-        // (2026-11-16) Skin co particle: hat cua skin no toa ra (ca streak +1, moc
+        // Skin co particle: hat cua skin no toa ra (ca streak +1, moc
         // streak no nhieu hon). Skin khong particle / reduced motion: confetti Lottie cu.
         if (hasSkinParticle) {
             SkinParticleBurst(

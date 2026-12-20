@@ -19,7 +19,6 @@ class SettingsRepository @Inject constructor(
     private val friendshipApi: FriendshipApi,
 ) {
 
-    /** Ho so cua minh — prefill dialog Edit Name / Edit Birthday. */
     suspend fun getMe(): UserDto = userApi.getMe().unwrap()
 
     /** Doi ten hien thi (PATCH /users/me — field null giu nguyen). */
@@ -28,6 +27,5 @@ class SettingsRepository @Inject constructor(
     /** Doi ngay sinh yyyy-MM-dd (PATCH /users/me). */
     suspend fun updateBirthday(birthday: String): UserDto = userApi.updateMe(UpdateUserRequest(birthday = birthday)).unwrap()
 
-    /** Link moi ket ban (dung cho muc Share Snapget). */
     suspend fun getInviteLink(): InviteLinkDto = friendshipApi.getInviteLink().unwrap()
 }

@@ -56,7 +56,7 @@ class PostViewModel @Inject constructor(
     }
 
     /**
-     * Ket qua quest AI cua bai vua dang (2026-08-15): server tra `aiQuest` trong response
+     * Ket qua quest AI cua bai vua dang: server tra `aiQuest` trong response
      * POST /moments khi hom nay co quest AI & minh chua xong. UI toast roi clear.
      * MATCHED -> "+30 Astrite"; NOT_MATCHED -> goi y thu lai; SKIPPED/null -> im lang.
      */
@@ -64,7 +64,7 @@ class PostViewModel @Inject constructor(
     val aiQuestMessage: StateFlow<String?> = _aiQuestMessage.asStateFlow()
 
     /**
-     * Khoanh khac an mung sau khi dang (UI Playful v2, 2026-11-15): streak vua tang
+     * Khoanh khac an mung sau khi dang (UI Playful v2): streak vua tang
      * (bai dau ngay) va/hoac quest AI khop. null = khong an mung, ve feed luon.
      */
     private val _celebration = MutableStateFlow<PostCelebration?>(null)
@@ -78,7 +78,6 @@ class PostViewModel @Inject constructor(
         _aiQuestMessage.value = null
     }
 
-    /** Feed cua minh + ban be. */
     private val _feed = MutableStateFlow<List<MomentDto>>(emptyList())
     val feed: StateFlow<List<MomentDto>> = _feed.asStateFlow()
 
@@ -183,7 +182,6 @@ class PostViewModel @Inject constructor(
         }
     }
 
-    /** Tai feed (trang dau). */
     fun loadFeed() {
         viewModelScope.launch {
             _feedStatus.value = LoadStatus.Loading()
@@ -204,7 +202,7 @@ class PostViewModel @Inject constructor(
         viewModelScope.launch {
             _userMomentsStatus.value = LoadStatus.Loading()
             // Xoa bai cua tab TRUOC ngay: khong hien tam bai cua ban cu duoi ten
-            // ban moi trong luc cho mang (fix 2026-07-26)
+            // ban moi trong luc cho mang
             _userMoments.value = emptyList()
             try {
                 _userMoments.value = if (uid == null) {
@@ -235,7 +233,6 @@ class PostViewModel @Inject constructor(
         }
     }
 
-    /** Tha emoji len moment. */
     fun react(momentId: String, emojiType: String) {
         viewModelScope.launch {
             try {
@@ -283,7 +280,7 @@ class PostViewModel @Inject constructor(
      * Tin gui KEM anh/video cua bai (attachment) de nguoi nhan biet dang reply bai nao.
      */
     /**
-     * @param onFailed goi khi gui loi — UI tra lai chu da go (2026-11-15: truoc day
+     * @param onFailed goi khi gui loi — UI tra lai chu da go (truoc day
      * o nhap bi xoa ngay khi bam Send, gui loi la mat chu).
      */
     fun sendMessageToAuthor(post: Post, text: String, onFailed: () -> Unit = {}) {

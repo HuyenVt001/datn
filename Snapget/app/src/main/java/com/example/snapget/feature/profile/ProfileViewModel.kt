@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Ho so hien thi tren man profile (data that tu API). */
 data class ProfileUi(
     val uid: String,
     val name: String,

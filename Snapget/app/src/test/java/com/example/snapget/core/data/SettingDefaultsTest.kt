@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Danh sach hien tren man Settings (go nhom Privacy & Safety + About — 2026-11-30). */
+/** Danh sach hien tren man Settings (go nhom Privacy & Safety + About). */
 class SettingDefaultsTest {
 
     @Test

@@ -38,7 +38,6 @@ fun ShowMoreShowLessButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        // line trái
         HorizontalDivider(
             color = SkinTheme.colors.textPrimary.copy(alpha = 0.3f),
             modifier = Modifier
@@ -48,7 +47,6 @@ fun ShowMoreShowLessButton(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Text + icon group
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -77,7 +75,6 @@ fun ShowMoreShowLessButton(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // line phải
         HorizontalDivider(
             color = SkinTheme.colors.textPrimary.copy(alpha = 0.3f),
             modifier = Modifier

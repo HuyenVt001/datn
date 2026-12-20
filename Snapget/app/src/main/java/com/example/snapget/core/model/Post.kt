@@ -20,11 +20,8 @@ data class Post(
     val createdAt: String = LocalDateTime.now().toString(),
     // "PUBLIC", "FRIEND", "PRIVATE"
     val visibility: String = Visibility.FRIEND.toString(),
-    // Quick boolean check
     val friendsOnly: Boolean = false,
-    // Tags for categorization
     val tags: List<String> = emptyList(),
-    // Track modifications
     val updatedAt: String? = null,
 )
 

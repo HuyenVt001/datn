@@ -78,7 +78,6 @@ fun Pill(
             modifier = modifier
                 .padding(horizontal = 3.dp)
                 .onGloballyPositioned { coordinates ->
-                    // Get the width of the title in pixels
                     width = coordinates.size.width
                 },
         ) {
@@ -110,7 +109,7 @@ fun PillPreview() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .padding(paddingValues)
-                .background(SkinTheme.colors.surface) // Dark background for the column
+                .background(SkinTheme.colors.surface)
                 .padding(16.dp),
         ) {
             Pill(data = "Sample Data", endIcon = {

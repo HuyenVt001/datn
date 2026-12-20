@@ -84,20 +84,18 @@ class MessageRepository @Inject constructor(
     /** Tao nhom chat (<=20 thanh vien — server enforce). */
     suspend fun createGroup(groupName: String, memberIds: List<String>): ChatGroupDto = messageApi.createGroup(CreateGroupRequest(groupName, memberIds)).unwrap()
 
-    /** Danh sach nhom cua minh. */
     suspend fun listGroups(): List<ChatGroupDto> = messageApi.listGroups().unwrap()
 
     /** Thread nhom — trang 1 = 50 tin moi nhat, items theo thu tu cu -> moi. */
     suspend fun getGroupThread(groupId: String, page: Int = 1, limit: Int = 50): List<MessageDto> = messageApi.getGroupThread(groupId, page, limit).unwrap().items
 
-    /** Danh sach hoi thoai (tin moi nhat voi tung nguoi). */
     suspend fun getConversations(): List<ConversationSummaryDto> = messageApi.getConversations().unwrap()
 
     /** Thread 1-1 — trang 1 = 50 tin moi nhat, items theo thu tu cu -> moi. */
     suspend fun getThread(friendUid: String, page: Int = 1, limit: Int = 50): List<MessageDto> = messageApi.getThread(friendUid, page, limit).unwrap().items
 
     /**
-     * (2026-12-01) Poll DELTA 1 hoi thoai: tin moi + tin vua bi sua sau [since].
+     * Poll DELTA 1 hoi thoai: tin moi + tin vua bi sua sau [since].
      * Thay cho poll lai ca trang 1 moi lan (server doc toan bo hoi thoai).
      */
     suspend fun getChanges(target: ChatTarget, since: String): MessageChangesDto = when (target) {
@@ -110,7 +108,6 @@ class MessageRepository @Inject constructor(
         messageApi.markSeen(messageId).ensureSuccess()
     }
 
-    /** Chi tiet nhom + ho so thanh vien (member-only). */
     suspend fun getGroupDetail(groupId: String): ChatGroupDetailDto = messageApi.getGroupDetail(groupId).unwrap()
 
     /** Doi ten / anh dai dien nhom (truyen it nhat 1 truong). */
@@ -122,15 +119,13 @@ class MessageRepository @Inject constructor(
     /** Xoa thanh vien khoi nhom (chi nguoi tao nhom). */
     suspend fun removeGroupMember(groupId: String, memberUid: String): ChatGroupDto = messageApi.removeGroupMember(groupId, memberUid).unwrap()
 
-    /** Roi nhom (nguoi cuoi cung roi -> server xoa nhom). */
     suspend fun leaveGroup(groupId: String) {
         messageApi.leaveGroup(groupId).ensureSuccess()
     }
 
-    /** Bat/tat thong bao nhom cho rieng minh. */
     suspend fun setGroupMuted(groupId: String, muted: Boolean): ChatGroupDto = messageApi.muteGroup(groupId, MuteGroupRequest(muted)).unwrap()
 
-    // ==== (2026-11-30) Thu hoi / tim kiem / xem anh / xoa lich su / ghim / tat thong bao 1-1 ====
+    // ==== Thu hoi / tim kiem / xem anh / xoa lich su / ghim / tat thong bao 1-1 ====
 
     /** Thu hoi tin cua minh (server chan sau 5 phut) — tra ve tin da thu hoi. */
     suspend fun unsend(messageId: String): MessageDto = messageApi.unsend(messageId).unwrap()
@@ -161,7 +156,6 @@ class MessageRepository @Inject constructor(
     /** Ghim / bo ghim (toi da 4 — server tra loi than thien khi vuot) — tra ve danh sach ghim moi. */
     suspend fun setPinned(target: ChatTarget, pinned: Boolean): List<PinnedConversationDto> = messageApi.setPinned(PinConversationRequest(target.apiType, target.id, pinned)).unwrap().pinned
 
-    /** Bat/tat thong bao chat 1-1 cho rieng minh. */
     suspend fun setUserMuted(friendUid: String, muted: Boolean) {
         messageApi.muteThread(friendUid, MuteGroupRequest(muted)).ensureSuccess()
     }

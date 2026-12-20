@@ -9,17 +9,17 @@ export const ADMIN_ACTIONS = [
   'FRAME_DELETE',
   'FRAME_GRANT',
   'MOMENT_DELETE',
-  // (2026-11-15 — thay GACHA_ITEM_*) quan ly mat hang Shop + tang vat pham
+  // (thay GACHA_ITEM_*) quan ly mat hang Shop + tang vat pham
   'SHOP_ITEM_CREATE',
   'SHOP_ITEM_UPDATE',
   'SHOP_ITEM_DELETE',
   'SHOP_ITEM_GRANT',
-  // (2026-08-05 — G6) quan ly goi nap PayOS. Doi gia/so Astrite la hanh dong
+  // (G6) quan ly goi nap PayOS. Doi gia/so Astrite la hanh dong
   // lien quan TIEN THAT nen bat buoc co dau vet ai sua, luc nao.
   'TOPUP_PACKAGE_CREATE',
   'TOPUP_PACKAGE_UPDATE',
   'TOPUP_PACKAGE_DELETE',
-  // (2026-12-01) admin bam doi soat don nap voi PayOS — co the CONG Astrite
+  // admin bam doi soat don nap voi PayOS — co the CONG Astrite
   // that (webhook bi lo) nen phai co dau vet.
   'TOPUP_ORDER_RECONCILE',
 ] as const;

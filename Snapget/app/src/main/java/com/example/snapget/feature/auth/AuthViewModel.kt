@@ -72,7 +72,7 @@ class AuthViewModel @Inject constructor(
                 _authState.value = AuthState.Loading
                 val user = authRepository.getCurrentUser()
                 _authState.value = if (user != null) {
-                    // Dang ky lai FCM token moi lan mo app (fix 2026-07-27): lan dang ky
+                    // Dang ky lai FCM token moi lan mo app: lan dang ky
                     // luc login co the fail ma phien van giu -> khong nhan push mai mai
                     launch { authRepository.ensureFcmTokenRegistered() }
                     AuthState.Authenticated(user)
@@ -100,7 +100,7 @@ class AuthViewModel @Inject constructor(
                     AuthState.Error(genericMessage(AuthAction.GOOGLE))
                 }
             } catch (e: Exception) {
-                // (2026-11-30) Cau than thien thay cho e.message tho cua Firebase/Credential Manager
+                // Cau than thien thay cho e.message tho cua Firebase/Credential Manager
                 _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.GOOGLE))
             } finally {
                 _isLoading.value = false
@@ -119,7 +119,7 @@ class AuthViewModel @Inject constructor(
                 if (success) {
                     _authState.value = AuthState.Unauthenticated
                     // Xoa cache anh (512MB anh rieng tu), cache user, ma moi dang cho
-                    // + dua widget ve trang thai "Sign in" (2026-07-28)
+                    // + dua widget ve trang thai "Sign in"
                     clearLocalSessionData()
                 } else {
                     _authState.value = AuthState.Error("Failed to logout")
@@ -142,7 +142,7 @@ class AuthViewModel @Inject constructor(
                 val success = authRepository.logoutFromAllDevices()
                 if (success) {
                     _authState.value = AuthState.Unauthenticated
-                    // (2026-11-30) Don du lieu cuc bo GIONG logout(): truoc day thieu buoc nay ->
+                    // Don du lieu cuc bo GIONG logout(): truoc day thieu buoc nay ->
                     // cache anh rieng tu / cache user / widget con nguyen sau khi dang xuat
                     clearLocalSessionData()
                 } else {
@@ -209,7 +209,7 @@ class AuthViewModel @Inject constructor(
                     _authState.value = AuthState.Error(genericMessage(AuthAction.LOGIN))
                 }
             } catch (e: Exception) {
-                // (2026-11-30) Truoc: "Login failed: The supplied auth credential is incorrect,
+                // Truoc: "Login failed: The supplied auth credential is incorrect,
                 // malformed or has expired." -> gio: "Incorrect email or password."
                 _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.LOGIN))
             } finally {
@@ -228,7 +228,7 @@ class AuthViewModel @Inject constructor(
                 authRepository.resetPassword(email)
                 _authState.value = AuthState.PasswordResetSent
             } catch (e: Exception) {
-                // (2026-11-30) Repository gio nem exception -> bao dung nguyen nhan
+                // Repository gio nem exception -> bao dung nguyen nhan
                 // (mat mang / qua nhieu lan / email sai...) thay vi 1 cau chung chung
                 _authState.value = AuthState.Error(authErrorMessage(e, AuthAction.RESET_PASSWORD))
             } finally {

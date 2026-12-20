@@ -83,7 +83,7 @@ describe('MomentsService', () => {
       expect(result.momentId).toBe('m1');
     });
 
-    // ==== Field streak cho man an mung cua app (2026-11-15) ====
+    // ==== Field streak cho man an mung cua app ====
 
     it('first post of the day -> streak.increased true, no milestone hit -> milestone null', async () => {
       repo.create.mockResolvedValue({ momentId: 'm1', userId: 'me' } as never);
@@ -169,7 +169,7 @@ describe('MomentsService', () => {
       await expect(service.create(me, dto)).resolves.toBeDefined();
     });
 
-    // ==== Quest AI (2026-08-15) ====
+    // ==== Quest AI ====
 
     it('nothing to verify (AI off / already done) -> response has NO aiQuest field', async () => {
       repo.create.mockResolvedValue({ momentId: 'm1', userId: 'me' } as never);

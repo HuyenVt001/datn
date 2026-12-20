@@ -115,7 +115,6 @@ fun UserProfile(
     friendsViewModel: FriendsViewModel = hiltViewModel(),
     profileViewModel: ProfileViewModel = hiltViewModel(),
 ) {
-    // Ho so + moment tu API (ProfileViewModel) — thay Firestore cu 2026-07-12
     val profile by profileViewModel.profile.collectAsState()
     val moments by profileViewModel.moments.collectAsState()
     val profileStatus by profileViewModel.status.collectAsState()
@@ -192,7 +191,7 @@ fun UserProfileContent(
     var selectedPost by remember { mutableStateOf<Post?>(null) }
 
     // Cac thang cua calendar (cu -> moi), LUON co thang hien tai ke ca acc chua dang bai;
-    // lap day ca thang trong o giua de cuon len/xuong lien mach (2026-11-15)
+    // lap day ca thang trong o giua de cuon len/xuong lien mach
     val calendarMonths = remember(posts) { buildCalendarMonths(posts) }
 
     // Mac dinh hien THANG HIEN TAI (item cuoi); cuon len = thang cu hon. State dat
@@ -200,22 +199,20 @@ fun UserProfileContent(
     // hien tai khi doi profile / so thang thay doi (reload binh thuong khong nhay)
     val listState = rememberLazyListState()
     // (uid, so thang) da tu cuon toi — tranh nhay lai khi reload ma khong doi gi.
-    // FIX 2026-11-16: truoc day scroll chay khi status=Loading (LazyColumn CHUA compose,
+    // Truoc day scroll chay khi status=Loading (LazyColumn CHUA compose,
     // vd quay lai tab profile: VM con giu profile/moments cu) -> lenh cuon bi mat, lich
     // dung o item 0 = thang dang bai dau tien. Gio scroll nam TRONG nhanh hien LazyColumn.
     var autoScrolledKey by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
-    // Sheet ban be — data that tu API /friendships (FriendsViewModel)
     var showFriendSheet by remember { mutableStateOf(false) }
 
-    // Sheet quan ly ban be: dem ban, QR ket ban, loi moi, xoa ban (FriendsSheetHost)
     friendsSheet(showFriendSheet) { showFriendSheet = false }
 
     when {
         selectedPost != null -> {
             PostDetailScreen(
                 // TOAN BO post cu (moi -> cu) — pager vuot doc nhu feed, mo dung
-                // post cua ngay vua bam; icon luoi hien grid tong hop (2026-08-02)
+                // post cua ngay vua bam; icon luoi hien grid tong hop
                 posts = posts.sortedByDescending { it.createdAt },
                 initialPostId = selectedPost!!.id,
                 onBack = { selectedPost = null },
@@ -301,13 +298,11 @@ fun UserProfileContent(
                             )
                         }
 
-                        // Scrollable content area
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .weight(1f),
                         ) {
-                            // Scrollable posts content
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
@@ -341,7 +336,6 @@ fun UserProfileContent(
                             ) {
                                 val statsBackground = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
                                 Column {
-                                    // Gradient fade
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -369,7 +363,6 @@ fun UserProfileContent(
                 }
             }
 
-            // Dialog sua ho so: doi ten + chon avatar tu thu vien
             if (showEditDialog) {
                 EditProfileDialog(
                     currentName = profileData.name,
@@ -399,9 +392,8 @@ private fun ProfileHeader(
         Column(
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.weight(1f), // Take available space
+            modifier = Modifier.weight(1f),
         ) {
-            // Username + nut sua (chi ho so cua minh)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = name,
@@ -413,7 +405,7 @@ private fun ProfileHeader(
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = "Edit profile",
-                            // Nut hanh dong -> mau "giong" footer cua skin (2026-11-16)
+                            // Nut hanh dong -> mau "giong" footer cua skin
                             tint = SkinTheme.colors.actionContent,
                             modifier = Modifier.size(20.dp),
                         )
@@ -442,7 +434,6 @@ private fun ProfileHeader(
             }
         }
 
-        // Profile Picture
         Circle(
             outerSize = 100.dp,
             gap = 5.dp,
@@ -492,7 +483,6 @@ private fun EditProfileDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                // Avatar: cham de chon anh moi tu thu vien
                 Box(
                     modifier = Modifier
                         .size(96.dp)
@@ -559,7 +549,7 @@ private fun ProfileStats(
     showMoments: Boolean, // false khi xem profile nguoi khac (chi hien streak)
     modifier: Modifier = Modifier,
 ) {
-    // Gradient vien theo token (2026-11-15): truoc hardcode cam/vang chanh -> lech tong
+    // Gradient vien theo token: truoc hardcode cam/vang chanh -> lech tong
     // khi doi sang Honey Gold va khi doi skin
     val goldColors = listOf(
         SkinTheme.colors.accentGold,
@@ -571,7 +561,6 @@ private fun ProfileStats(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Main Stats Row
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
@@ -587,7 +576,7 @@ private fun ProfileStats(
                     .background(
                         brush = Brush.linearGradient(
                             // Truoc hardcode vang/cam (0x40FFD700/0x20FFA500) -> Snow/Forest
-                            // van vang. Nay theo accentGold/accent cua skin (2026-11-16)
+                            // van vang. Nay theo accentGold/accent cua skin
                             colors = listOf(
                                 SkinTheme.colors.accentGold.copy(alpha = 0.25f),
                                 SkinTheme.colors.accent.copy(alpha = 0.12f),
@@ -694,13 +683,10 @@ private fun MonthSection(
                 shape = RoundedCornerShape(12.dp),
             ),
     ) {
-        // Month header
-
         Box(
             modifier = Modifier
                 .fillMaxWidth(),
         ) {
-            // Layer 1: Gradient background with blur
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -708,7 +694,7 @@ private fun MonthSection(
                     .background(
                         brush = Brush.verticalGradient(
                             // Truoc xam cung (0xCC424242/0xCC616161) -> moi skin deu xam.
-                            // Nay nhuom accent cua skin tren surfaceVariant (2026-11-16)
+                            // Nay nhuom accent cua skin tren surfaceVariant
                             colors = listOf(
                                 SkinTheme.colors.accent.copy(alpha = 0.22f),
                                 SkinTheme.colors.surfaceVariant.copy(alpha = 0.55f),
@@ -718,7 +704,6 @@ private fun MonthSection(
                     .blur(16.dp), // only blurs the background layer
             )
 
-            // Layer 2: Text on top
             Box(
                 contentAlignment = Alignment.TopStart,
                 modifier = Modifier
@@ -739,7 +724,6 @@ private fun MonthSection(
             modifier = Modifier.height(10.dp),
         )
 
-        // Calendar Grid for this month
         MonthCalendarGrid(
             monthPosts = monthPosts,
             onPostClick = onPostClick,
@@ -756,11 +740,9 @@ private fun MonthCalendarGrid(
     val daysInMonth = calculateDaysOfMonthInYear(monthPosts.month, monthPosts.year)
     val postsByDay = groupPostsByDay(monthPosts.posts, daysInMonth)
 
-    // Get the first day of the month and calculate offset
     val firstDayOfMonth = LocalDate.of(monthPosts.year, monthPosts.month.ordinal + 1, 1)
     val startDayOffset = (firstDayOfMonth.dayOfWeek.value - 1) % 7 // Monday = 0, Sunday = 6
 
-    // Calculate total cells needed (offset + days in month)
     val totalCells = startDayOffset + daysInMonth
     val rows = (totalCells + 6) / 7 // Round up to get number of rows
 
@@ -778,7 +760,6 @@ private fun MonthCalendarGrid(
             )
             .padding(16.dp),
     ) {
-        // Day headers (Mon, Tue, Wed, etc.)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -800,7 +781,6 @@ private fun MonthCalendarGrid(
             }
         }
 
-        // Calendar grid rows
         repeat(rows) { rowIndex ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -815,12 +795,9 @@ private fun MonthCalendarGrid(
                             .height(65.dp),
                     ) {
                         when {
-                            // Empty cell before month starts
                             cellIndex < startDayOffset -> {
-                                // Invisible placeholder to maintain grid structure
                                 Box(modifier = Modifier.fillMaxSize())
                             }
-                            // Days within the month
                             cellIndex < startDayOffset + daysInMonth -> {
                                 val dayNumber = cellIndex - startDayOffset + 1
                                 val dayPostGroup = postsByDay[dayNumber]
@@ -834,7 +811,6 @@ private fun MonthCalendarGrid(
                                     EmptyDayItem(dayNumber = dayNumber)
                                 }
                             }
-                            // Empty cells after month ends (shouldn't happen with our calculation)
                             else -> {
                                 Box(modifier = Modifier.fillMaxSize())
                             }

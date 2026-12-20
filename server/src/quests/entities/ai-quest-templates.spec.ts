@@ -9,7 +9,7 @@ import {
 import { AI_QUEST_TEMPLATES, pickFallbackQuest, seededIndex } from './ai-quest-templates';
 
 /**
- * Bo mau quest AI la NGUON CHINH cua noi dung quest (2026-08-16) — khoa chat luong
+ * Bo mau quest AI la NGUON CHINH cua noi dung quest — khoa chat luong
  * de them cau ve sau khong lam vo rang buoc phia server/app.
  */
 describe('AI_QUEST_TEMPLATES', () => {
@@ -39,13 +39,13 @@ describe('AI_QUEST_TEMPLATES', () => {
         used.add(c);
       }
     }
-    // 2026-11-27: 3 lop da bo khoi ca quest lan model y2
+    // 3 lop da bo khoi ca quest lan model y2
     for (const dropped of ['backpack', 'clock', 'potted plant']) {
       expect(known).not.toContain(dropped);
       expect(used.has(dropped)).toBe(false);
     }
     // y2 chi hoc dung cac lop cua quest -> moi lop model deu thuoc 1 quest
-    // tru book: model van hoc nhung quest da bo (2026-11-28)
+    // tru book: model van hoc nhung quest da bo
     for (const c of AI_MODEL_CLASSES) expect(used.has(c)).toBe(c !== 'book');
   });
 

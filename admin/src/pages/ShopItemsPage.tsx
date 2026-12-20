@@ -78,7 +78,7 @@ interface ItemForm {
 }
 
 /**
- * Trang quản lý mặt hàng Shop (2026-11-15 — thay Kho vật phẩm gacha).
+ * Trang quản lý mặt hàng Shop (thay Kho vật phẩm gacha).
  *
  * - Khung ảnh có điều kiện "Bán tại Cửa hàng" được server TỰ niêm yết (giá 320)
  *   khi tạo/sửa ở trang Khung ảnh; ở đây sửa giá / tên / ảnh / bật-tắt.

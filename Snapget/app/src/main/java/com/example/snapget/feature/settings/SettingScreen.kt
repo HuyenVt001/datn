@@ -208,7 +208,6 @@ fun SettingScreenContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // Group settings by type
             val groupedSettings = settings.groupBy { it.type }
 
             groupedSettings.forEach { (settingType, settingItems) ->
@@ -248,7 +247,7 @@ fun SettingSectionHeader(settingType: SettingType) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 8.dp),
     ) {
-        // (2026-11-15) Bot vang: header dung textSecondary — vang de danh cho
+        // Bot vang: header dung textSecondary — vang de danh cho
         // toggle dang bat + gamification (DESIGN.md 1.2). Icon trang tri -> null.
         Icon(
             imageVector = icon,
@@ -298,7 +297,6 @@ fun SettingItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Setting icon
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -326,7 +324,6 @@ fun SettingItem(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Setting details
             Column(
                 modifier = Modifier.weight(1f),
             ) {

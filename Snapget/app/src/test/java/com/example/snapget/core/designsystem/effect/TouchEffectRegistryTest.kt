@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * Rang buoc cua kho hieu ung cham.
  *
- * Tu 2026-08-11 hieu ung la **spritesheet one-shot**, nen cai de sai nhat khong
+ * Hieu ung la **spritesheet one-shot**, nen cai de sai nhat khong
  * con la "quen cam anh hat" ma la **khai bao luoi lech voi anh that**: sheet 4
  * cot × 2 hang ma ghi `columns = 3` thi moi frame ve ra se bi cat mat mot phan
  * va lay lan sang frame ben canh — nhin nhu anh bi xe. Test o day khoa nhung
@@ -46,7 +46,7 @@ class TouchEffectRegistryTest {
 
     @Test
     fun `ids do not exceed 10 effects`() {
-        // User chot 2026-08-11: toi da 10 hieu ung cham.
+        // Toi da 10 hieu ung cham.
         playable.forEach { effect ->
             assertTrue("Effect '${effect.displayName}' has id=${effect.id}, must be within 1..10", effect.id in 1..10)
         }

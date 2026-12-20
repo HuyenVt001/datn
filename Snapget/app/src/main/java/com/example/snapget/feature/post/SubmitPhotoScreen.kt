@@ -98,7 +98,6 @@ fun SubmitPhotoScreen(
     val celebration by postViewModel.celebration.collectAsState()
     val apiFriends by friendsViewModel.friends.collectAsState()
 
-    // Tai ban be 1 lan khi mo man (de list chon nguoi gui kem co data that)
     LaunchedEffect(Unit) {
         friendsViewModel.loadFriends()
         // Catalog khung: de man an mung moc streak hien duoc anh khung vua mo khoa
@@ -121,7 +120,6 @@ fun SubmitPhotoScreen(
         }
     }
 
-    // FriendUi (API) -> User cho FriendList
     val friendUsers = remember(apiFriends) {
         apiFriends.map { User(id = it.id, username = it.name, email = "", avatar = it.avatar) }
     }
@@ -176,20 +174,16 @@ fun SubmitPhotoScreen(
     // lan bam dang lai (request truoc timeout nhung bai DA len -> server tra bai cu)
     val submitRequestId = remember { java.util.UUID.randomUUID().toString() }
 
-    // Get current time to use as remember key
     val currentTime = rememberCurrentTime()
 
-    // Get captions with current time dependency
     val captions = generalCaptions()
 
-    // Optimize by using remember with time dependency - only recreates when time changes
     val captionBottomSheetData = remember(currentTime) {
         CaptionBottomSheetData(
             items = captions,
         )
     }
 
-    // Get current user from auth state
     val currentUser by mainViewModel.currentUser.collectAsState()
     val data = mapToUser(currentUser)
 
@@ -200,12 +194,11 @@ fun SubmitPhotoScreen(
             CommonTopBar(
                 navController = navController,
                 // Mac dinh la DANG THANG len feed; gui cho ban cu the chi la tuy chon
-                // (nut Download cu da XOA 2026-07-19 — UI chet, bam chi ghi log)
+                // (nut Download cu da XOA — UI chet, bam chi ghi log)
                 title = "New Post",
             )
         },
     ) { paddingValues ->
-        // Add CaptionBottomSheet when needed
         if (showCaptionSheet) {
             CaptionBottomSheet(
                 data = captionBottomSheetData,
@@ -222,7 +215,7 @@ fun SubmitPhotoScreen(
             )
         }
 
-        // (2026-11-30) Go caption -> ban phim day noi dung len (anh + o caption hien tren ban phim,
+        // Go caption -> ban phim day noi dung len (anh + o caption hien tren ban phim,
         // cuon duoc); dong ban phim -> SpaceEvenly nhu cu
         KeyboardAwareColumn(
             verticalArrangement = Arrangement.SpaceEvenly,
@@ -233,8 +226,6 @@ fun SubmitPhotoScreen(
                 // imePadding khong tru TRUNG phan Scaffold da cong
                 .consumeWindowInsets(paddingValues),
         ) {
-            // Show camera view or post image based on the localCameraMode state
-
             Log.d("SubmitPhotoScreen", "Current user: ${data.username}, ID: ${data.id}")
 
             // Anh VUA CHUP tu camera (luong dang bai that) — uu tien hien thi
@@ -277,8 +268,7 @@ fun SubmitPhotoScreen(
                         )
                     }
 
-                    // O caption LUON hien tren anh de go truc tiep (2026-08-02 —
-                    // truoc day chi hien sau khi chon chip tu Captions List).
+                    // O caption LUON hien tren anh de go truc tiep.
                     // Pill trang mo chu den, placeholder "Add a caption..." (DESIGN.md 7.7)
                     Box(
                         modifier = Modifier
@@ -294,7 +284,6 @@ fun SubmitPhotoScreen(
                         )
                     }
 
-                    // Overlay loading khi dang upload + tao moment
                     if (submitStatus is LoadStatus.Loading) {
                         Box(
                             modifier = Modifier
@@ -310,7 +299,6 @@ fun SubmitPhotoScreen(
                     }
                 }
             } else {
-                // Placeholder for camera view or empty state
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -327,7 +315,6 @@ fun SubmitPhotoScreen(
                 }
             }
 
-            // (PageIndicator 5 cham cu da XOA 2026-07-19 — trang tri gia, khong co trang nao)
             MainBottomBar(
                 navController,
                 items = submitPhotoBar,
@@ -363,7 +350,6 @@ fun SubmitPhotoScreen(
                 },
             )
 
-            // Friend list centered with submit button
             Box(
                 modifier = Modifier.fillMaxWidth(),
             ) {

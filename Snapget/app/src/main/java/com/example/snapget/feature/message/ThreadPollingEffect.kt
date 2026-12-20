@@ -16,12 +16,12 @@ import kotlinx.coroutines.launch
 /**
  * Chu ky poll delta khi DA co push FCM kich hoat: tin moi thuong den ngay qua push, vong nay
  * chi bat thay doi KHONG co push (seen / reaction / thu hoi cua doi phuong) va push bi lo.
- * Truoc 2026-12-01 la 5s va tai lai ca trang moi lan.
+ * Truoc day la 5s va tai lai ca trang moi lan.
  */
 internal const val THREAD_POLL_INTERVAL_MS = 10_000L
 
 /**
- * (2026-12-01) Vong cap nhat thread cua man chat dang mo — dung chung ChatScreen/GroupChatScreen:
+ * Vong cap nhat thread cua man chat dang mo — dung chung ChatScreen/GroupChatScreen:
  *
  * 1. **Chi chay khi man hinh o foreground** (`repeatOnLifecycle(STARTED)`): app xuong nen thi
  *    dung han (truoc day `while (true)` trong LaunchedEffect van poll khi app o nen); quay lai

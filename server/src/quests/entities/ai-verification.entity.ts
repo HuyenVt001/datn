@@ -1,7 +1,7 @@
 import { AiQuestClass } from '../../common/constants';
 
 /**
- * Log 1 lan AI xac minh anh quest — collection `aiVerifications` (2026-08-15).
+ * Log 1 lan AI xac minh anh quest — collection `aiVerifications`.
  * Ghi MOI lan verify (ke ca truot, ke ca SKIPPED) — nguon so lieu "accuracy thuc
  * te tren production" cho bao cao DATN va de calibrate lai nguong. Ghi best-effort
  * nhu adminLogs: loi log khong anh huong dang bai.
@@ -15,9 +15,9 @@ export interface AiVerification {
   date: string;
   /** Key quest (log truoc 2026-11-27 la 1 lop don, co the ngoai 7 quest hien tai). */
   targetClass: AiQuestClass | string;
-  /** (2026-11-27) Cac lop duoc chap nhan cua quest gop nhom (vd ['cup','bottle']). */
+  /** Cac lop duoc chap nhan cua quest gop nhom (vd ['cup','bottle']). */
   targetClasses?: string[];
-  /** (2026-11-27) Lop da khop (chi khi MATCHED va AI service moi). */
+  /** Lop da khop (chi khi MATCHED va AI service moi). */
   matchedClass?: string;
   /** Ket qua verify: khop / khong khop / AI service loi-timeout. */
   outcome: 'MATCHED' | 'NOT_MATCHED' | 'SKIPPED';

@@ -83,21 +83,18 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
-// Generic interface for list items
 interface ListItem {
     val id: String
     val displayName: String
     val imageUrl: String?
 }
 
-// Extension for User to implement ListItem
 fun User.asListItem(): ListItem = object : ListItem {
     override val id: String = this@asListItem.id
     override val displayName: String = this@asListItem.username
     override val imageUrl: String? = this@asListItem.avatar.ifEmpty { null }
 }
 
-// Extension for ThirdPartyApp to implement ListItem
 fun ThirdPartyApp.asListItem(): ListItem = object : ListItem {
     override val id: String = this@asListItem.name
     override val displayName: String = this@asListItem.name
@@ -118,15 +115,13 @@ fun <T> GenericCircleList(
     val finalItems = remember(items, currentUser, addEveryoneOption, addCurrentUserOption) {
         val result = mutableListOf<T?>()
 
-        // Ban be truoc
         result.addAll(items)
 
-        // Add current user option if requested
         if (addCurrentUserOption && currentUser != null) {
             result.add(currentUser)
         }
 
-        // "Everyone" nam CUOI danh sach (yeu cau UX 2026-07-19)
+        // "Everyone" nam CUOI danh sach
         if (addEveryoneOption) {
             @Suppress("UNCHECKED_CAST")
             result.add(createEveryoneItem<T>() as T?)
@@ -593,7 +588,6 @@ fun HorizontalShowMoreComponent() {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // line trái
         HorizontalDivider(
             color = SkinTheme.colors.textPrimary.copy(alpha = 0.3f),
             modifier = Modifier
@@ -603,7 +597,6 @@ fun HorizontalShowMoreComponent() {
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Text + icon group
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -622,7 +615,6 @@ fun HorizontalShowMoreComponent() {
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // line phải
         HorizontalDivider(
             color = SkinTheme.colors.textPrimary.copy(alpha = 0.3f),
             modifier = Modifier
@@ -955,7 +947,6 @@ fun TotalFriendComponentPreview() {
     ) {
         TotalFriendComponent(totalFriends = 5, maxFriends = 20)
 
-        // Example with no friends
         TotalFriendComponent(totalFriends = 0, maxFriends = 20)
     }
 }

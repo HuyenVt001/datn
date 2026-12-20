@@ -142,7 +142,7 @@ export class FriendshipsRepository {
   /**
    * Chu link TU CHOI loi moi -> XOA doc (nguoi gui co the moi lai sau).
    * Tra ve false neu khong co loi moi PENDING tuong ung.
-   * Chay trong TRANSACTION (fix 2026-07-26): decline tren thiet bi 2 khong duoc
+   * Chay trong TRANSACTION: decline tren thiet bi 2 khong duoc
    * phep xoa friendship vua duoc accept tren thiet bi 1 (check-then-delete cu
    * co khe ho giua get va delete).
    */

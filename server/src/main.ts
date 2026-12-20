@@ -11,11 +11,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
-  // Security headers (2026-07-26). CSP tat vi Swagger UI /docs can inline script;
+  // Security headers. CSP tat vi Swagger UI /docs can inline script;
   // cac header con lai (noSniff, frameguard, HSTS...) van bat.
   app.use(helmet({ contentSecurityPolicy: false }));
 
-  // Prefix chung cho toan bo API
   app.setGlobalPrefix('api');
 
   // CORS cho admin React (Vite)
@@ -32,11 +31,9 @@ async function bootstrap() {
     }),
   );
 
-  // Envelope chuan + xu ly loi tap trung
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // Swagger tai /docs
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Snapget API')
     .setDescription('API server for the Snapget app (NestJS -> Firebase). See GUIDE.md.')
@@ -47,11 +44,11 @@ async function bootstrap() {
     )
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      'admin', // Firebase ID token cua tai khoan co claim admin (luong admin, 2026-11-30)
+      'admin', // Firebase ID token cua tai khoan co claim admin (luong admin)
     )
     .addApiKey(
       { type: 'apiKey', in: 'header', name: 'x-cron-secret' },
-      'cron', // Secret cua cron-job.org (POST /quests/ai/generate) — 2026-08-15
+      'cron', // Secret cua cron-job.org (POST /quests/ai/generate)
     )
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);

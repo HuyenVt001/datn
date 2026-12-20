@@ -18,10 +18,9 @@ import com.example.snapget.core.util.MediaActions
 import kotlinx.coroutines.launch
 
 /**
- * Nut Download dung chung (feed pager + man xem post tu profile — tach helper
- * 2026-08-02 de 2 man khong lap code): Android 7-9 (API < 29) can xin
- * WRITE_EXTERNAL_STORAGE runtime truoc khi luu ve thu vien (fix 2026-07-26 —
- * khong xin thi insert fail -> "Download failed").
+ * Nut Download dung chung (feed pager + man xem post tu profile): Android 7-9 (API < 29) can xin
+ * WRITE_EXTERNAL_STORAGE runtime truoc khi luu ve thu vien
+ * (khong xin thi insert fail -> "Download failed").
  */
 @Composable
 fun rememberGalleryDownloader(): (String, Boolean) -> Unit {

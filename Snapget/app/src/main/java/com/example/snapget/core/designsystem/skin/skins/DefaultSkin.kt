@@ -8,7 +8,7 @@ import com.example.snapget.core.designsystem.skin.SkinColors
 /**
  * Giao dien den mac dinh — **CHINH XAC** bang mau app dang chay (DESIGN.md).
  *
- * File nay THAY THE `core/designsystem/theme/Color.kt` (da xoa 2026-08-05):
+ * File nay THAY THE `core/designsystem/theme/Color.kt` (da xoa):
  * palette Gray + SnapYellow + BackgroundPreview gio la token o day, palette
  * Light bi go han (SKIN_PLAN.md muc 4.4). Ten hang so cu ghi trong comment tung
  * dong de doi chieu khi can.
@@ -29,7 +29,7 @@ val DefaultSkin = AppSkin(
         onBackground = Color(0xFFFFFFFF), // GrayOnBackground
         onSurface = Color(0xFFE0E0E0), // GrayOnSurface
         onSurfaceVariant = Color(0xFFB0B0B0), // GrayOnSurfaceVariant (17 cho)
-        // Honey Gold (user chot 2026-11-15, DESIGN.md muc 0.7) — thay vang chanh
+        // Honey Gold (DESIGN.md muc 0.7) — thay vang chanh
         // #FFFF00 / #FFD700 qua choi tren nen toi. Contrast tren #121212: 11.6 / 9.1.
         accent = Color(0xFFF5C542), // chon/chup/vien active/nut chinh
         accentGold = Color(0xFFE8A93A), // streak/badge/moc/Astrite
@@ -43,7 +43,7 @@ val DefaultSkin = AppSkin(
         navBarActive = Color.White,
         navBarInactive = Color(0xFF757575),
     ),
-    // Skin v2 (2026-11-15): khong co asset — chi gradient am nhe + vang sang mat ong
+    // Skin v2: khong co asset — chi gradient am nhe + vang sang mat ong
     // goc tren phai. Kinh trang 6% tren #121212 ~ #1F1F1F, gan sat surface cu #1A1A1A.
     atmosphere = SkinAtmosphere(
         gradient = listOf(Color(0xFF1C1810), Color(0xFF121212), Color(0xFF121212)),

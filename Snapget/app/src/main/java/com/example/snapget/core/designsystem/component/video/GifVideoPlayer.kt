@@ -15,7 +15,7 @@ import androidx.media3.ui.PlayerView
 import java.io.File
 
 /**
- * "Anh GIF" (chot 2026-08-03): clip <=3s phat TU DONG, LAP VO HAN, KHONG TIENG,
+ * "Anh GIF": clip <=3s phat TU DONG, LAP VO HAN, KHONG TIENG,
  * khong nut dieu khien — coi nhu 1 tam anh biet chuyen dong. Dung o MOI cho hien
  * moment VIDEO: feed pager, man xem post cu, preview truoc khi dang.
  *

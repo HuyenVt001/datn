@@ -69,7 +69,7 @@ private const val PENDING_POLL_MS = 10_000L
 private const val URGENT_REMAINING_MS = 60_000L
 
 /**
- * The LOI MOI CHUP CHUNG (2026-11-16 — thay banner chu + dialog cu), dat o CA
+ * The LOI MOI CHUP CHUNG (thay banner chu + dialog cu), dat o CA
  * Camera va Feed. Tu lo: poll 10s/lan khi man dang STARTED (push lam the hien
  * ngay — xem CoopViewModel.init), dem nguoc tung giay, het gio tu go the,
  * Accept/Decline NGAY tren the. Nhieu loi moi -> vuot ngang giua cac the.
@@ -221,7 +221,7 @@ fun CoopInviteCard(
         color = SkinTheme.colors.surface,
         border = BorderStroke(2.dp, SkinTheme.colors.accent),
         shadowElevation = 8.dp,
-        // Thong bao moi coop: dai ornament manh 14dp (= padding tren) — 2026-11-16
+        // Thong bao moi coop: dai ornament manh 14dp (= padding tren)
         modifier = modifier
             .fillMaxWidth()
             .skinPopupOrnament(SkinTheme.colors.surface, RoundedCornerShape(20.dp), band = 14.dp),

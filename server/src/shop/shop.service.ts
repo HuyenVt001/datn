@@ -45,7 +45,7 @@ export interface AdminPurchaseFilter {
 }
 
 /**
- * Cua hang (2026-11-15 — SHOP_PLAN.md, THAY he thong gacha).
+ * Cua hang (SHOP_PLAN.md, THAY he thong gacha).
  * Mua dut bang Astrite: gia do server quyet (client chi gui itemId), tru tien +
  * mo khoa + ghi lich su + ghi so cai trong MOT transaction.
  */

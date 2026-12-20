@@ -8,7 +8,7 @@ import { PublicUser, User } from './entities/user.entity';
  * NOI DUY NHAT cham Firestore cho domain users.
  * Map Firestore doc <-> entity o day; khong ro ri kieu Firestore ra ngoai.
  *
- * ⚠️ NGOAI LE co chu y (2026-08-05): cac field VI TIEN nam tren user doc
+ * ⚠️ NGOAI LE co chu y: cac field VI TIEN nam tren user doc
  * (`astrite`, `signupBonusClaimed`, `unlockedSkins/Effects`) do
  * `AstriteRepository` (ke ca trong transaction mua hang cua ShopService) ghi, KHONG ghi tu day. Ly do: moi
  * thay doi so du phai chay trong CUNG transaction voi so cai
@@ -65,12 +65,10 @@ export class UsersRepository {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
   }
 
-  /** Them FCM token (khong trung lap). */
   async addFcmToken(uid: string, token: string): Promise<void> {
     await this.col.doc(uid).set({ fcmTokens: FieldValue.arrayUnion(token) }, { merge: true });
   }
 
-  /** Go FCM token khi logout / het han. */
   async removeFcmToken(uid: string, token: string): Promise<void> {
     await this.col.doc(uid).update({ fcmTokens: FieldValue.arrayRemove(token) });
   }
@@ -88,7 +86,7 @@ export class UsersRepository {
     return snap.docs.map((d) => this.toEntity(d.id, d.data()));
   }
 
-  // ==== So huu vat pham (2026-08-06 — kho thuong; tu 2026-11-15 dung cho Shop) ====
+  // ==== So huu vat pham (dung cho Shop) ====
   // 3 mang so huu tren user doc: `unlockedFrames` giu CHUOI frameId,
   // `unlockedSkins`/`unlockedEffects` giu SO (khop id int trong app).
   // ShopService chiu trach nhiem map itemType -> (field, kieu gia tri).
@@ -135,7 +133,7 @@ export class UsersRepository {
       fullName: data.fullName ?? data.name ?? '',
       avatar: data.avatar ?? data.avatarUrl,
       joinDate: data.joinDate ?? '',
-      // (2026-12-01) Streak da DUT (lan dang cuoi truoc hom qua) -> 0, khong tra so cu nua.
+      // Streak da DUT (lan dang cuoi truoc hom qua) -> 0, khong tra so cu nua.
       // Moi cho doc user (ho so, ban be, admin, tang streak khi dang bai) deu di qua day.
       personalStreak: activePersonalStreak(data.personalStreak ?? 0, data.lastStreakDate),
       lastStreakDate: data.lastStreakDate,
@@ -144,7 +142,7 @@ export class UsersRepository {
       inviteCodeExpiresAt: data.inviteCodeExpiresAt,
       unlockedFrames: data.unlockedFrames ?? [],
       fcmTokens: data.fcmTokens ?? [],
-      // Doc cu (truoc 2026-08-05) khong co cac field nay -> mac dinh an toan
+      // Doc cu (truoc) khong co cac field nay -> mac dinh an toan
       astrite: data.astrite ?? 0,
       unlockedSkins: data.unlockedSkins ?? [],
       unlockedEffects: data.unlockedEffects ?? [],

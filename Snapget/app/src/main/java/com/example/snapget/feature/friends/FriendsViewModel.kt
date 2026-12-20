@@ -26,7 +26,6 @@ class FriendsViewModel @Inject constructor(
     private val friendsRepository: FriendsRepository,
 ) : ViewModel() {
 
-    /** Danh sach ban be — nguon cho sheet ban be. */
     private val _friends = MutableStateFlow<List<FriendUi>>(emptyList())
     val friends: StateFlow<List<FriendUi>> = _friends.asStateFlow()
 
@@ -97,7 +96,6 @@ class FriendsViewModel @Inject constructor(
         _notice.value = null
     }
 
-    /** Tai danh sach ban be. Goi moi lan mo sheet de data luon moi. */
     fun loadFriends() {
         viewModelScope.launch {
             _friendsStatus.value = LoadStatus.Loading()
@@ -245,7 +243,6 @@ class FriendsViewModel @Inject constructor(
         }
     }
 
-    /** Xoa ban (da qua dialog xac nhan o UI) roi refresh danh sach. */
     fun removeFriend(friendUid: String) {
         val name = _friends.value.firstOrNull { it.id == friendUid }?.name ?: "Friend"
         viewModelScope.launch {

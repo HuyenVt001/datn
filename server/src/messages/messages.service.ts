@@ -38,7 +38,7 @@ import {
   ThreadChanges,
 } from './entities/message.entity';
 
-/** (2026-12-01) FCM data.type cua tin nhan moi — app khop hang so cung ten (MessagePushEvents). */
+/** FCM data.type cua tin nhan moi — app khop hang so cung ten (MessagePushEvents). */
 export const CHAT_MESSAGE_PUSH_TYPE = 'CHAT_MESSAGE';
 
 /** Doi tuong 1 hoi thoai: chat 1-1 voi ban (USER) hoac nhom (GROUP). */
@@ -119,7 +119,7 @@ export class MessagesService {
       ...replyFields,
     });
 
-    // (2026-11-30) Nguoi nhan da tat thong bao chat voi minh -> khong push (tin van luu binh thuong)
+    // Nguoi nhan da tat thong bao chat voi minh -> khong push (tin van luu binh thuong)
     const receiverPrefs = await this.repo.getChatPrefs(receiverId).catch(() => null);
     if (!receiverPrefs?.mutedUsers.includes(authUser.uid)) {
       await this.pushTo([receiverId], authUser.uid, dto).catch((e) => {
@@ -182,7 +182,7 @@ export class MessagesService {
   }
 
   /**
-   * (2026-12-01) Poll DELTA: tin moi + tin vua bi sua (seen / reaction / thu hoi) tu [since].
+   * Poll DELTA: tin moi + tin vua bi sua (seen / reaction / thu hoi) tu [since].
    * Thay cho viec poll lai ca trang thread moi 5s — truoc moi lan poll doc TOAN BO hoi thoai
    * (500 tin x 12 lan/phut = 6.000 luot doc/phut), gio chi doc vai doc vua doi.
    *
@@ -247,7 +247,7 @@ export class MessagesService {
 
   /**
    * Thread ma [uid] duoc thay (cu -> moi): nhom thi phai la thanh vien; bo tin co sendTime <=
-   * moc "xoa lich su" cua RIENG uid (2026-11-30). Dung chung cho thread / tim kiem / xem anh de
+   * moc "xoa lich su" cua RIENG uid. Dung chung cho thread / tim kiem / xem anh de
    * vi tri indexFromEnd khop dung voi phan trang cua thread.
    */
   private async visibleThread(uid: string, target: ConversationTarget): Promise<Message[]> {
@@ -262,7 +262,7 @@ export class MessagesService {
   }
 
   /**
-   * Tim kiem trong 1 hoi thoai (2026-11-30): tin TEXT/EMOJI chua bi thu hoi, khop khong phan
+   * Tim kiem trong 1 hoi thoai: tin TEXT/EMOJI chua bi thu hoi, khop khong phan
    * biet hoa/thuong + dau tieng Viet. Moi nhat truoc, toi da MESSAGE_SEARCH_MAX_RESULTS.
    * indexFromEnd (0 = tin moi nhat) de app tai du trang thread roi cuon toi dung tin.
    */
@@ -285,7 +285,7 @@ export class MessagesService {
   }
 
   /**
-   * Anh/video trong 1 hoi thoai (2026-11-30): tin PHOTO + media dinh kem (reply bai dang),
+   * Anh/video trong 1 hoi thoai: tin PHOTO + media dinh kem (reply bai dang),
    * bo tin da thu hoi. Moi nhat truoc, toi da CONVERSATION_MEDIA_MAX_ITEMS.
    */
   async listConversationMedia(
@@ -314,7 +314,7 @@ export class MessagesService {
   }
 
   /**
-   * Xoa lich su hoi thoai PHIA MINH (2026-11-30, user chot): dat moc clearedAt = bay gio —
+   * Xoa lich su hoi thoai PHIA MINH (user chot): dat moc clearedAt = bay gio —
    * tin cu an voi rieng uid, nguoi kia / thanh vien nhom khac van thay du. Tin moi sau moc
    * hien binh thuong. Nhom phai la thanh vien.
    */
@@ -330,7 +330,7 @@ export class MessagesService {
   }
 
   /**
-   * Thu hoi tin da gui (2026-11-30, user chot): chi NGUOI GUI, trong MESSAGE_UNSEND_WINDOW_MINUTES
+   * Thu hoi tin da gui (user chot): chi NGUOI GUI, trong MESSAGE_UNSEND_WINDOW_MINUTES
    * phut. Tin bien thanh "Message unsent" voi MOI nguoi (giu vi tri trong thread), xoa noi dung,
    * media, reaction va doan trich dan o cac tin reply no. Thu hoi lai lan 2 -> loi.
    */
@@ -370,7 +370,7 @@ export class MessagesService {
   }
 
   /**
-   * Ghim / bo ghim hoi thoai (2026-11-30): toi da MAX_PINNED_CONVERSATIONS (nguoi + nhom).
+   * Ghim / bo ghim hoi thoai: toi da MAX_PINNED_CONVERSATIONS (nguoi + nhom).
    * USER phai la ban be, GROUP phai la thanh vien. Muc ghim het hieu luc (huy ket ban, roi /
    * bi xoa khoi nhom, nhom bi xoa) duoc loc bo truoc khi dem — khong chiem cho.
    */
@@ -416,7 +416,7 @@ export class MessagesService {
   }
 
   /**
-   * Xoa nhom (2026-11-30): CHI nguoi lap nhom (createdBy). Xoa nhom trong transaction roi don
+   * Xoa nhom: CHI nguoi lap nhom (createdBy). Xoa nhom trong transaction roi don
    * toan bo tin nhan cua nhom (best-effort nhu khi nguoi cuoi roi nhom).
    */
   async deleteGroup(uid: string, groupId: string): Promise<void> {
@@ -468,7 +468,7 @@ export class MessagesService {
       if (!counterpart) {
         continue;
       }
-      // (2026-11-30) Tin truoc moc "xoa lich su" khong tinh — hoi thoai da xoa het thi bien mat
+      // Tin truoc moc "xoa lich su" khong tinh — hoi thoai da xoa het thi bien mat
       const clearedAt = prefs.clearedAt[`u:${counterpart}`];
       if (clearedAt && msg.sendTime <= clearedAt) {
         continue;
@@ -533,7 +533,7 @@ export class MessagesService {
     } else if (message.senderId !== uid && message.receiverId !== uid) {
       throw new ForbiddenException('Only conversation members can react.');
     } else {
-      // (2026-12-15) Da huy ket ban -> hoi thoai chi con xem lai, khong tha/go reaction (giong send)
+      // Da huy ket ban -> hoi thoai chi con xem lai, khong tha/go reaction (giong send)
       const other = message.senderId === uid ? (message.receiverId ?? '') : message.senderId;
       const pair = await this.friendshipsRepo.findPair(uid, other);
       if (!pair || pair.status !== 'ACCEPTED') {
@@ -568,7 +568,7 @@ export class MessagesService {
 
   /**
    * Tao nhom chat: nguoi tao tu dong vao nhom; tong thanh vien <= 20.
-   * Fix 2026-07-26: moi thanh vien PHAI la ban be cua nguoi tao — khong co check
+   * moi thanh vien PHAI la ban be cua nguoi tao — khong co check
    * nay thi biet uid nguoi la la tao duoc nhom 2 nguoi, lach luat "chi nhan tin
    * voi ban be" cua tin 1-1.
    */
@@ -625,7 +625,7 @@ export class MessagesService {
    * Them thanh vien: moi thanh vien nhom deu moi duoc, nhung nguoi duoc moi PHAI
    * la ban be cua NGUOI MOI (giu nguyen rao chan "chi ban be" nhu createGroup —
    * khong co check nay la lach duoc luat nhan tin voi nguoi la).
-   * (2026-11-30) Chay trong transaction: gioi han 20 + danh sach moi tinh tren ban MOI NHAT.
+   * Chay trong transaction: gioi han 20 + danh sach moi tinh tren ban MOI NHAT.
    */
   async addMembers(uid: string, groupId: string, dto: AddGroupMembersDto): Promise<ChatGroup> {
     return this.repo.mutateGroupInTransaction(groupId, async (fresh) => {
@@ -648,7 +648,7 @@ export class MessagesService {
 
   /**
    * Xoa thanh vien khoi nhom — CHI nguoi tao nhom (createdBy) lam duoc.
-   * (2026-11-30) Transaction: quyen createdBy va memberIds doc tu ban MOI NHAT.
+   * Transaction: quyen createdBy va memberIds doc tu ban MOI NHAT.
    */
   async removeMember(uid: string, groupId: string, memberUid: string): Promise<ChatGroup> {
     return this.repo.mutateGroupInTransaction(groupId, async (fresh) => {
@@ -674,7 +674,7 @@ export class MessagesService {
   /**
    * Roi nhom: thanh vien cuoi cung roi -> xoa nhom; nguoi tao roi -> chuyen
    * quyen createdBy cho thanh vien con lai dau tien (nhom luon co nguoi quan ly).
-   * (2026-11-30) Transaction + xoa nhom thi DON LUON tin nhan cua nhom (best-effort:
+   * Transaction + xoa nhom thi DON LUON tin nhan cua nhom (best-effort:
    * nhom da bien mat nguyen tu trong transaction; don tin loi chi log, khong bao loi user).
    */
   async leaveGroup(uid: string, groupId: string): Promise<void> {
@@ -704,7 +704,7 @@ export class MessagesService {
 
   /**
    * Bat/tat thong bao nhom cho rieng minh (mutedBy) — khong dung toi thanh vien khac.
-   * (2026-11-30) arrayUnion/arrayRemove thay vi ghi de ca mang mutedBy.
+   * arrayUnion/arrayRemove thay vi ghi de ca mang mutedBy.
    */
   async setGroupMuted(uid: string, groupId: string, muted: boolean): Promise<ChatGroup> {
     const group = await this.requireMembership(groupId, uid);
@@ -735,7 +735,7 @@ export class MessagesService {
   }
 
   /**
-   * (2026-11-30) URL trong tin nhan phai do Snapget tao ra — truoc day nhan chuoi bat ky,
+   * URL trong tin nhan phai do Snapget tao ra — truoc day nhan chuoi bat ky,
    * goi API truc tiep gui duoc link anh tu trang la (anh theo doi IP nguoi xem, lua dao):
    * - PHOTO / VOICE: file upload qua /upload -> https://res.cloudinary.com
    * - STICKER: bo sticker co dinh Twemoji cua app (CHAT_STICKER_URL_PREFIX)
@@ -789,7 +789,7 @@ export class MessagesService {
 
   /**
    * Moi uid trong [candidateIds] (tru chinh minh) phai la ban be ACCEPTED cua [uid].
-   * Fix 2026-07-26 (createGroup) — ap dung cho ca addMembers de khong mo lai lo hong.
+   * Cung luat voi createGroup — ap dung cho ca addMembers de khong mo lai lo hong.
    */
   private async assertAllFriendsOf(uid: string, candidateIds: string[]): Promise<void> {
     const friendships = await this.friendshipsRepo.listAccepted(uid);
@@ -819,7 +819,7 @@ export class MessagesService {
     }
     const sender = await this.usersRepo.findByUid(senderUid);
     const preview = dto.messageType === 'TEXT' ? dto.content.slice(0, 80) : this.previewOf(dto);
-    // (2026-12-01) data.type de app DANG MO hoi thoai do tai delta ngay (khong doi chu ky poll)
+    // data.type de app DANG MO hoi thoai do tai delta ngay (khong doi chu ky poll)
     // va khong hien thong bao cho chinh hoi thoai dang xem. Chi id — khong them noi dung.
     const data: Record<string, string> = { type: CHAT_MESSAGE_PUSH_TYPE, senderId: senderUid };
     if (dto.groupId) {

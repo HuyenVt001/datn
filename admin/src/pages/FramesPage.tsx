@@ -380,7 +380,6 @@ export function FramesPage() {
         </Row>
       )}
 
-      {/* Modal thêm / sửa khung */}
       <Modal
         title={editing ? 'Edit frame' : 'Add frame'}
         open={modalOpen}
@@ -400,7 +399,7 @@ export function FramesPage() {
             }
             saveMutation.mutate(values);
           }}
-          // Doi loai dieu kien -> XOA nguong cu (fix 2026-07-26: khong reset thi
+          // Doi loai dieu kien -> XOA nguong cu (khong reset thi
           // nguong cua loai cu dinh sang loai moi — vd streak 7 thanh "7 bai dang"
           // luu lang le, hoac 50 bai thanh FRIEND_COUNT 50 bi server 400)
           onValuesChange={(changed) => {
@@ -486,7 +485,6 @@ export function FramesPage() {
         </Form>
       </Modal>
 
-      {/* Modal cấp khung cho user */}
       <Modal
         title={grantTarget ? `Grant frame "${grantTarget.frameName}" to a user` : ''}
         open={grantTarget !== null}
@@ -528,7 +526,6 @@ export function FramesPage() {
         />
       </Modal>
 
-      {/* Drawer danh sách user sở hữu khung */}
       <Drawer
         title={
           ownersTarget

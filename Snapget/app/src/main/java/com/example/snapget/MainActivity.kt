@@ -98,12 +98,8 @@ class MainActivity : ComponentActivity() {
             requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        // replace with using in AndroidManifest.xml
-        // WindowCompat.setDecorFitsSystemWindows(window, false)
-
         statusBarConfig(window)
 
-        // Apply edge-to-edge style after super.onCreate to ensure it takes effect
         edgeToEdgeWithStyle()
 
         setContent { SnapgetApp() }
@@ -136,7 +132,7 @@ class MainActivity : ComponentActivity() {
         if (pushType == CoopPushEvents.TYPE_COOP_INVITE) {
             PendingRouteStore.set(SnapgetMessagingService.ROUTE_COOP_INVITE)
         }
-        // (2026-12-01) Bam thong bao tin nhan (app o nen) -> mo dung cuoc chat
+        // Bam thong bao tin nhan (app o nen) -> mo dung cuoc chat
         if (pushType == MessagePushEvents.TYPE_CHAT_MESSAGE) {
             MessagePushEvents.routeFor(intent.getStringExtra("senderId"), intent.getStringExtra("groupId"))
                 ?.let { PendingRouteStore.set(it) }
@@ -182,7 +178,6 @@ fun SnapgetApp(
     val inviteConnectStatus by friendsViewModel.connectStatus.collectAsState()
     val context = LocalContext.current
 
-    // Debug current auth state and user details
     LaunchedEffect(authState) {
         when (authState) {
             is AuthState.Authenticated -> {
@@ -217,9 +212,6 @@ fun SnapgetApp(
         }
     }
 
-    // Only log when user details change
-    // (Cac fetch Firestore cu getPostsOfUser/getAllPostsOfUserAndFriends da XOA
-    //  2026-07-13 — feed doc tu API server trong PostScreen/PostViewModel)
     LaunchedEffect(currentUser) {
         currentUser?.let { user ->
             Log.d("UserDebug", "User Details: data=$user")
@@ -276,6 +268,3 @@ fun SnapgetApp(
         }
     }
 }
-
-// LUU Y: da bo SnapgetAppPreview (2026-07-16) — render ca Navigation() keo theo
-// moi screen + hiltViewModel nen preview luon fail "Failed to instantiate a ViewModel".

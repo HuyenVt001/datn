@@ -14,19 +14,19 @@ import com.example.snapget.core.designsystem.skin.SkinImages
 import com.example.snapget.core.designsystem.skin.SkinShapes
 
 /**
- * Skin 3 — **Love** (hong dem · hong phan · trang kem) — them 2026-12-04.
+ * Skin 3 — **Love** (hong dem · hong phan · trang kem).
  *
  * Asset trong `app/src/main/res-skins/skin3_love/`:
  * - **Cua user**: `skin3_bg` (nen hong pastel tim mo + lap lanh), `skin3_particle`
  *   (trai tim mau nuoc). PNG goc cat o `Sources/skin-assets/skin3_love/`.
- * - **Sinh bang script** (2026-12-04): 12 icon vector `drawable/skin3_ic_*.xml` (glyph
+ * - **Sinh bang script**: 12 icon vector `drawable/skin3_ic_*.xml` (glyph
  *   hong + tim 2 tong, hinh hoc giong bo Forest — SVG goc cung thu muc Sources),
  *   `skin3_ornament` (ru-bang ren hong + tim treo, dung tim cua user),
  *   `skin3_btn_capture` (vong hong + tim), `skin3_thumb` (cat giua bg ve 9:16).
  *
  * ⚠️ Nen cua user la anh SANG (app dark-first): phu lop berry `background` dam
  * (`imageScrim` 0.84, glow 6%, kinh 3%) -> thanh "hong dem". Do tren diem anh SANG NHAT
- * (p99) + kinh bac High: chu phu 5.7, accent lam chu 4.8, icon 3.8 (2026-12-04).
+ * (p99) + kinh bac High: chu phu 5.7, accent lam chu 4.8, icon 3.8.
  * Tim BAY LEN ([ParticleMotion.RISE]) thay vi roi.
  */
 val LoveSkin = AppSkin(
@@ -60,7 +60,7 @@ val LoveSkin = AppSkin(
         glassTint = Color(0xFFFFC2D6),
         glassAlpha = 0.03f,
         glassBorderAlpha = 0.16f,
-        imageScrim = 0.84f, // do tren diem anh sang nhat (p99) + kinh High: chu phu >= 4.5 (2026-12-04)
+        imageScrim = 0.84f, // do tren diem anh sang nhat (p99) + kinh High: chu phu >= 4.5
     ),
     decor = SkinDecor(
         particle = R.drawable.skin3_particle,

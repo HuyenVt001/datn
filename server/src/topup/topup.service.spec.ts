@@ -391,7 +391,7 @@ describe('TopupService', () => {
     });
   });
 
-  // V1 (2026-12-01): webhook bi lo -> doi soat chu dong voi API PayOS
+  // V1: webhook bi lo -> doi soat chu dong voi API PayOS
   describe('reconcile with PayOS (missed webhook)', () => {
     it('PayOS reports PAID but webhook never came -> credited once on poll', async () => {
       putOrder(); // createdAt 2026-08-05 -> du tuoi doi soat
@@ -489,7 +489,7 @@ describe('TopupService', () => {
     });
   });
 
-  // V2 (2026-12-01): bam Huy tren PayOS -> don CANCELLED (da xac nhan voi PayOS)
+  // V2: bam Huy tren PayOS -> don CANCELLED (da xac nhan voi PayOS)
   describe('cancel return page', () => {
     it('PayOS confirms cancellation -> order CANCELLED, app poll sees it', async () => {
       putOrder();

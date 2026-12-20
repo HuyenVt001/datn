@@ -2,7 +2,7 @@ export type FriendshipStatus = 'PENDING' | 'ACCEPTED' | 'BLOCKED' | 'DECLINED';
 
 /**
  * Quan he ban be giua 2 user (bang trung gian Friendship trong thiet ke).
- * (2026-11-15) Friend streak DA BO theo yeu cau user — chi giu streak ca nhan.
+ * Friend streak DA BO theo yeu cau user — chi giu streak ca nhan.
  * Doc cu tren Firestore con field `friendStreak`/`lastInteractionAt`: bo qua khi doc.
  */
 export interface Friendship {

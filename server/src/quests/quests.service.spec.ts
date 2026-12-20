@@ -79,7 +79,7 @@ describe('QuestsService', () => {
       setDailyRewardAstrite: jest.fn().mockResolvedValue(undefined),
       deleteDailyReward: jest.fn().mockResolvedValue(undefined),
       countCompletionsByDate: jest.fn().mockResolvedValue(0),
-      // AI quest (2026-08-15)
+      // AI quest
       getAiQuest: jest.fn().mockResolvedValue(null),
       createAiQuestIfAbsent: jest.fn().mockImplementation((q) =>
         Promise.resolve({
@@ -253,7 +253,7 @@ describe('QuestsService', () => {
     });
   });
 
-  // ==== Quest AI (2026-08-15 — QUEST_AI_PLAN.md) ====
+  // ==== Quest AI (QUEST_AI_PLAN.md) ====
 
   describe('getTodayQuests + AI quest', () => {
     it('AI off -> still exactly 2 quests, AI repo untouched', async () => {
@@ -349,7 +349,7 @@ describe('QuestsService', () => {
       // Gui URL Cloudinary DA thu nho (canh dai <= 640, giu ti le) cho AI service
       expect(ai.verify).toHaveBeenCalledWith(
         'https://res.cloudinary.com/demo/image/upload/w_640,h_640,c_limit,f_jpg,q_auto/v1/snapget/abc.jpg',
-        ['cup', 'bottle'], // quest 'cup' gop nhom cup | bottle (2026-11-27)
+        ['cup', 'bottle'], // quest 'cup' gop nhom cup | bottle
       );
       expect(result).toEqual({ result: 'MATCHED', score: 0.87, questContent: aiQuest.content });
       expect(repo.completeUserQuest).toHaveBeenCalledWith(today, 'me', 'AI_CHALLENGE', {

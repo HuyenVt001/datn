@@ -12,8 +12,7 @@ data class UserDto(
     val inviteCode: String?,
     val unlockedFrames: List<String> = emptyList(),
     val fcmTokens: List<String> = emptyList(),
-    // ==== Kinh te Astrite (2026-08-05; gacha -> Shop 2026-11-15) ====
-    /** So du Astrite. */
+    // ==== Kinh te Astrite ====
     val astrite: Int = 0,
     /** skinId da so huu — skin 0 (Default) KHONG nam trong day, luon co san. */
     val unlockedSkins: List<Int> = emptyList(),
@@ -31,5 +30,4 @@ data class UpdateUserRequest(
     val birthday: String? = null,
 )
 
-/** Body POST /users/me/fcm-tokens. */
 data class FcmTokenRequest(val token: String)

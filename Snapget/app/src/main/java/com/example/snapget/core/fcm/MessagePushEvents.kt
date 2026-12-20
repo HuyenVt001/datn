@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * (2026-12-01) Bus su kien push TIN NHAN MOI (FCM data.type = CHAT_MESSAGE) cho man chat DANG MO.
+ * Bus su kien push TIN NHAN MOI (FCM data.type = CHAT_MESSAGE) cho man chat DANG MO.
  *
  * - Man chat dang mo dung hoi thoai do -> poll delta NGAY (tin den gan nhu tuc thi, khong doi
  *   chu ky poll 10s) va KHONG hien thong bao he thong (dang nhin thay tin roi).

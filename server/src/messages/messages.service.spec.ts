@@ -542,7 +542,7 @@ describe('MessagesService', () => {
       expect(result[0].lastMessage.messageId).toBe('2');
     });
   });
-  // ==== Tinh nang nhan tin 2026-11-30 ====
+  // ==== Thu hoi / ghim / tim kiem / tat thong bao ====
 
   const msg = (id: string, minutesAgo: number, extra: Record<string, unknown> = {}) => ({
     messageId: id,
@@ -836,7 +836,7 @@ describe('MessagesService', () => {
     });
   });
 
-  // (2026-12-01) Poll delta: chi doc tin moi / vua sua, khong doc lai ca thread
+  // Poll delta: chi doc tin moi / vua sua, khong doc lai ca thread
   describe('thread changes (delta polling)', () => {
     const msg = (id: string, sendTime: string, extra: Record<string, unknown> = {}) =>
       ({

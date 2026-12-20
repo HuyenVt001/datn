@@ -97,7 +97,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * (2026-12-01) Chu ky lam moi danh sach hoi thoai DU PHONG khi dang o man Messages. Tin moi
+ * Chu ky lam moi danh sach hoi thoai DU PHONG khi dang o man Messages. Tin moi
  * thuong cap nhat ngay qua push; vong nay chi bat ca push loi / hoi thoai da tat thong bao.
  * De dai vi `GET /messages/conversations` doc toan bo tin cua user.
  */
@@ -105,7 +105,7 @@ private const val CONVERSATIONS_REFRESH_MS = 60_000L
 
 /**
  * Danh sach hoi thoai 1-1 — doc tu API /messages/conversations (da migrate
- * khoi Firestore 2026-07-12). Avatar VIEN VANG khi co tin chua doc (DESIGN 7.8).
+ * khoi Firestore). Avatar VIEN VANG khi co tin chua doc (DESIGN 7.8).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
@@ -119,7 +119,7 @@ fun MessageScreen(
     val groups by messageViewModel.groups.collectAsState()
     val friendsById by messageViewModel.friendsById.collectAsState()
     val sendError by messageViewModel.sendError.collectAsState()
-    // (2026-11-30) Ghim (toi da 4, nguoi + nhom) + tat thong bao
+    // Ghim (toi da 4, nguoi + nhom) + tat thong bao
     val pinned by messageViewModel.pinned.collectAsState()
     val mutedUsers by messageViewModel.mutedUsers.collectAsState()
     val myUid = messageViewModel.myUid
@@ -129,11 +129,10 @@ fun MessageScreen(
     val context = LocalContext.current
     val messenger = rememberMessenger()
 
-    // (2026-12-01) true = nguoi dung vua keo de lam moi; tat khi tai xong
+    // true = nguoi dung vua keo de lam moi; tat khi tai xong
     var userRefreshing by remember { mutableStateOf(false) }
     LaunchedEffect(status) { if (status !is LoadStatus.Loading) userRefreshing = false }
 
-    // Dialog tao nhom chat (chon ban + dat ten)
     var showCreateGroupDialog by remember { mutableStateOf(false) }
 
     // Refresh moi lan mo man (khong realtime — REST thuan); dung chung Retry + keo-de-refresh
@@ -142,7 +141,7 @@ fun MessageScreen(
         messageViewModel.loadGroups()
         messageViewModel.loadPrefs()
     }
-    // (2026-12-01) Truoc day CHI tai 1 lan khi mo man: dang dung o Messages ma co tin moi, hoac
+    // Truoc day CHI tai 1 lan khi mo man: dang dung o Messages ma co tin moi, hoac
     // quay lai app tu nen, danh sach van dung yen (preview + cham "chua doc" cu). Nay lam moi ngam
     // khi: co push tin nhan · man quay lai foreground · dinh ky du phong (push loi / hoi thoai da
     // tat thong bao). Chi chay khi man o foreground.
@@ -168,7 +167,6 @@ fun MessageScreen(
         }
     }
 
-    // Loi tao nhom / gui tin -> Toast message cua server
     LaunchedEffect(sendError) {
         sendError?.let {
             messenger.show(it)
@@ -185,7 +183,6 @@ fun MessageScreen(
                 title = "Messages",
                 // Theo theme: hardcode trang la vo hinh o Light mode
                 titleColor = MaterialTheme.colorScheme.onBackground,
-                // Nut tao nhom chat (<=20 thanh vien)
                 endIcon = Icons.Outlined.GroupAdd,
                 onEndIconClick = { showCreateGroupDialog = true },
             )
@@ -203,11 +200,11 @@ fun MessageScreen(
         }
 
         when {
-            // (2026-12-01) An hieu ung load (truoc la SkeletonList): dang tai lan dau thi de trong —
+            // An hieu ung load (truoc la SkeletonList): dang tai lan dau thi de trong —
             // KHONG roi xuong nhanh "No chats yet" de tranh loe man trong.
             status is LoadStatus.Loading && conversations.isEmpty() && groups.isEmpty() -> Unit
 
-            // Loi tai -> Error + Retry (2026-11-15: truoc hien duoi chu "No messages yet")
+            // Loi tai -> Error + Retry (truoc hien duoi chu "No messages yet")
             conversations.isEmpty() && groups.isEmpty() && status is LoadStatus.Error -> {
                 Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                     ErrorState(message = (status as LoadStatus.Error).error, onRetry = reload)
@@ -223,9 +220,8 @@ fun MessageScreen(
                 }
             }
 
-            // Keo xuong de tai lai (2026-11-15)
             else -> PullToRefreshBox(
-                // (2026-12-01) Chi hien vong xoay khi nguoi dung TU keo de lam moi — truoc day
+                // Chi hien vong xoay khi nguoi dung TU keo de lam moi — truoc day
                 // moi lan mo man (reload dat Loading) deu hien vong xoay tren dau danh sach.
                 isRefreshing = userRefreshing && status is LoadStatus.Loading,
                 onRefresh = {
@@ -234,7 +230,7 @@ fun MessageScreen(
                 },
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
             ) {
-                // (2026-11-30) Muc ghim tren cung (thu tu ghim) — phan con lai bo cac muc da ghim
+                // Muc ghim tren cung (thu tu ghim) — phan con lai bo cac muc da ghim
                 val pinnedKeys = pinned.toSet()
                 val pinnedRows = pinned.mapNotNull { target ->
                     when (target) {
@@ -430,7 +426,6 @@ private fun GroupItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            // (2026-11-30) Nhan giu -> menu Ghim / Tat thong bao / Xoa lich su
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -443,7 +438,6 @@ private fun GroupItem(
             contentAlignment = Alignment.Center,
         ) {
             if (!group.avatar.isNullOrBlank()) {
-                // Avatar nhom da dat (doi trong sheet cai dat nhom)
                 AsyncImage(
                     model = group.avatar,
                     contentDescription = "Group",
@@ -500,7 +494,7 @@ private fun GroupItem(
  * Dialog tao nhom chat: dat ten + tick chon ban be (<=20 thanh vien
  * — server enforce, nguoi tao tu vao nhom).
  *
- * (2026-11-30) Gioi han chon [MAX_GROUP_SIZE] - 1 ban (nguoi tao chiem 1 cho) giong dialog
+ * Gioi han chon [MAX_GROUP_SIZE] - 1 ban (nguoi tao chiem 1 cho) giong dialog
  * Invite friends: truoc day chon duoc het 20 ban -> nhom 21 nguoi, bam Create moi bi server
  * bao loi "at most 20 members".
  */
@@ -597,7 +591,6 @@ fun ConversationItem(
     conversation: ConversationUi,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
-    // (2026-11-30) Nhan giu -> menu Ghim / Tat thong bao / Xoa lich su
     onLongClick: () -> Unit = {},
     isPinned: Boolean = false,
     isMuted: Boolean = false,
@@ -639,11 +632,9 @@ fun ConversationItem(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Message content
             Column(
                 modifier = Modifier.weight(1f),
             ) {
-                // Sender name and time
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -674,7 +665,6 @@ fun ConversationItem(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Message preview
                 Text(
                     text = conversation.preview,
                     style = MaterialTheme.typography.bodyMedium,

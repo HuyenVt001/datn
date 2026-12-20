@@ -8,7 +8,7 @@ import com.example.snapget.core.designsystem.skin.LocalAppSkin
 import com.example.snapget.core.designsystem.skin.skins.DefaultSkin
 
 /**
- * Theme cua app — **dark-first thuan** (giao dien Light da xoa han 2026-08-05,
+ * Theme cua app — **dark-first thuan** (giao dien Light da xoa han,
  * SKIN_PLAN.md muc 4.4). Nguoi dung khong chon sang/toi nua, chi chon SKIN.
  *
  * Bom skin theo 2 duong song song:

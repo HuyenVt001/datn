@@ -36,7 +36,6 @@ fun BlurredContainer(
             .clip(blurShape),
         contentAlignment = Alignment.Center,
     ) {
-        // Blurred background layer
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -44,7 +43,6 @@ fun BlurredContainer(
                 .blur(16.dp),
         )
 
-        // Content layer (not blurred)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -70,7 +68,6 @@ fun NotBlurredContainer(
             .clip(blurShape),
         contentAlignment = Alignment.Center,
     ) {
-        // Content layer (not blurred)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier

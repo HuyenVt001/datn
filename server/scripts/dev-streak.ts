@@ -55,7 +55,7 @@ async function main(): Promise<void> {
 
   const userRef = db.collection('users').doc(uid);
   const framesSnap = await db.collection('frames').get();
-  // Suy unlockType nhu server repo (doc cu chi co milestone / con QUEST_RANDOM / GACHA) — 2026-11-15
+  // Suy unlockType nhu server repo (doc cu chi co milestone / con QUEST_RANDOM / GACHA)
   const frames = framesSnap.docs.map((d) => {
     const data = d.data();
     const milestone = typeof data.milestone === 'number' ? data.milestone : undefined;

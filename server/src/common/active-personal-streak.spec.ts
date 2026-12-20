@@ -1,7 +1,7 @@
 import { activePersonalStreak } from './constants';
 
 /**
- * (2026-12-01) Bug "gay streak nhung khong ve 0": personalStreak chi duoc ghi khi dang bai,
+ * Bug "gay streak nhung khong ve 0": personalStreak chi duoc ghi khi dang bai,
  * nen bo 1 ngay thi so cu van nam nguyen. Doc user phai tra streak CON HIEU LUC.
  */
 describe('activePersonalStreak', () => {

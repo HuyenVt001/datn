@@ -24,7 +24,6 @@ export function updateFrame(frameId: string, body: FrameBody): Promise<Frame> {
   return patch<Frame>(`/frames/${frameId}`, body);
 }
 
-/** Xoa khung khoi catalog. */
 export function deleteFrame(frameId: string) {
   return del<{ frameId: string }>(`/frames/${frameId}`);
 }
@@ -34,7 +33,6 @@ export function grantFrame(frameId: string, uid: string) {
   return post<{ frameId: string; uid: string }>(`/frames/${frameId}/grant/${uid}`);
 }
 
-/** Danh sach user dang so huu khung. */
 export function listFrameOwners(frameId: string): Promise<FrameOwnersResult> {
   return get<FrameOwnersResult>(`/frames/${frameId}/owners`);
 }

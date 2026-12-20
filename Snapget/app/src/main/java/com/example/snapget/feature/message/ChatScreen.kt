@@ -112,10 +112,10 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /**
- * Chat 1-1 — doc/gui qua API /messages (da migrate khoi Firestore 2026-07-12).
- * Tin moi: poll DELTA ~10s khi o foreground + ngay khi co push FCM (ThreadPollingEffect, 2026-12-01).
+ * Chat 1-1 — doc/gui qua API /messages (da migrate khoi Firestore).
+ * Tin moi: poll DELTA ~10s khi o foreground + ngay khi co push FCM (ThreadPollingEffect).
  * Ho tro TEXT + EMOJI (emoji hien to, khong bubble).
- * (2026-12-15) Da huy ket ban -> CHI XEM tin cu: o nhap thay bang [ChatLockedNotice], an
+ * Da huy ket ban -> CHI XEM tin cu: o nhap thay bang [ChatLockedNotice], an
  * reply / reaction / thu hoi (kieu block cua Messenger).
  */
 @RequiresApi(Build.VERSION_CODES.O)
@@ -139,23 +139,20 @@ fun ChatScreen(
     val canChat = peer?.isFriend != false
 
     val listState = rememberLazyListState()
-    // rememberSaveable: xoay man / app bi kill khong mat chu dang go (2026-11-15)
+    // rememberSaveable: xoay man / app bi kill khong mat chu dang go
     var messageText by rememberSaveable { mutableStateOf("") }
     val sendingMedia by messageViewModel.sendingMedia.collectAsState()
 
     // Xem media full-screen (bam anh trong chat) — Pair(url, isVideo)
     var viewerMedia by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
 
-    // Tin nhan dang duoc long-press -> menu reaction + Reply
     var actionTarget by remember { mutableStateOf<MessageDto?>(null) }
 
     // Tin dang CHON sau khi nhan giu -> icon ↩ hien ben canh bubble (cham tin de bo chon)
     var selectedMessageId by remember { mutableStateOf<String?>(null) }
 
-    // Tin nhan dang duoc TRICH DAN de reply (thanh "Replying to" tren o nhap)
     var replyTarget by remember { mutableStateOf<MessageDto?>(null) }
 
-    // ==== (2026-11-30) Tim kiem / xem anh / xoa lich su / thu hoi ====
     val target = remember(recipientId) { ChatTarget.User(recipientId) }
     var searchMode by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -168,7 +165,6 @@ fun ChatScreen(
     val media by messageViewModel.media.collectAsState()
     val mediaStatus by messageViewModel.mediaStatus.collectAsState()
     var showClearConfirm by remember { mutableStateOf(false) }
-    // (2026-12-01) Sheet ⋮ (Tim kiem · Anh & video · Tat thong bao · Xoa lich su)
     var showOptions by remember { mutableStateOf(false) }
     val mutedUsers by messageViewModel.mutedUsers.collectAsState()
     var unsendTarget by remember { mutableStateOf<MessageDto?>(null) }
@@ -178,7 +174,6 @@ fun ChatScreen(
         messageViewModel.clearSearch()
     }
 
-    // Chon anh tu thu vien -> upload -> gui tin PHOTO
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri ->
@@ -187,12 +182,10 @@ fun ChatScreen(
         }
     }
 
-    // Ghi am -> upload -> gui tin VOICE
     val voiceRecorder = rememberVoiceRecorder { file ->
         messageViewModel.sendMedia(recipientId, null, file, "audio/mp4", "VOICE")
     }
 
-    // Lan dau: tai trang 1 cua thread
     LaunchedEffect(recipientId) {
         messageViewModel.refreshThread(recipientId, showLoading = true)
     }
@@ -216,7 +209,7 @@ fun ChatScreen(
             voiceRecorder.cancel()
         }
     }
-    // (2026-12-01) Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan
+    // Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan
     ThreadPollingEffect(ChatTarget.User(recipientId)) {
         messageViewModel.pollThread(ChatTarget.User(recipientId))
     }
@@ -226,7 +219,6 @@ fun ChatScreen(
         onDispose { messageViewModel.clearThread() }
     }
 
-    // Loi gui tin (vd: "Chi nhan tin duoc voi ban be.") -> Toast message cua server
     LaunchedEffect(sendError) {
         sendError?.let {
             messenger.show(it)
@@ -234,17 +226,13 @@ fun ChatScreen(
         }
     }
 
-    // Scroll to bottom when new messages arrive
     val listPositioned = AutoScrollToBottom(
         listState = listState,
         itemCount = thread.size,
         newestKey = thread.lastOrNull()?.messageId,
-        // (2026-12-01) Gui tin xong -> luon cuon toi tin vua gui
         newestIsMine = thread.lastOrNull()?.senderId == myUid,
     )
-    // (2026-12-01) Keo danh sach -> an hang icon cua tin dang chon
     DismissSelectionOnDrag(listState) { selectedMessageId = null }
-    // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
     ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
 
     // Back khi dang tim kiem -> dong tim kiem (khong thoat man chat)
@@ -291,7 +279,6 @@ fun ChatScreen(
                     recipientName = recipientName,
                     recipientAvatar = recipientAvatar,
                     onMoreClick = {
-                        // Lay trang thai tat thong bao moi nhat cho cong tac trong sheet
                         messageViewModel.loadPrefs()
                         showOptions = true
                     },
@@ -351,7 +338,6 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                // (2026-12-01) Cham ra ngoai (vung trong, khong trung bubble/nut) -> an hang icon
                 .dismissOnOutsideTap(enabled = selectedMessageId != null) { selectedMessageId = null },
         ) {
             when {
@@ -362,7 +348,7 @@ fun ChatScreen(
                     )
                 }
 
-                // Loi tai thread -> Error + Retry (2026-11-15: truoc hien chung voi "trong")
+                // Loi tai thread -> Error + Retry (truoc hien chung voi "trong")
                 thread.isEmpty() && threadStatus is LoadStatus.Error -> {
                     ErrorState(
                         message = (threadStatus as LoadStatus.Error).error,
@@ -393,11 +379,10 @@ fun ChatScreen(
                 }
 
                 else -> {
-                    // Show messages
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            // (2026-12-01) An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
+                            // An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
                             .alpha(if (listPositioned) 1f else 0f)
                             .padding(horizontal = 16.dp),
                         state = listState,
@@ -409,14 +394,12 @@ fun ChatScreen(
                             val previousMessage = if (index > 0) thread[index - 1] else null
                             val nextMessage = if (index < thread.size - 1) thread[index + 1] else null
 
-                            // Determine avatar visibility logic
                             val showAvatar = shouldShowAvatar(
                                 currentMessage = message,
                                 nextMessage = nextMessage,
                                 isFromCurrentUser = isFromCurrentUser,
                             )
 
-                            // Determine spacing logic
                             val isNewSenderGroup = isNewSenderGroup(message, previousMessage)
                             val messageSpacing = if (isNewSenderGroup) 16.dp else 2.dp
 
@@ -546,12 +529,10 @@ fun ChatScreen(
         )
     }
 
-    // Xem anh/video full-screen (khong bi crop vuong nhu trong bubble)
     viewerMedia?.let { (url, isVideo) ->
         MediaViewerDialog(url = url, isVideo = isVideo, onDismiss = { viewerMedia = null })
     }
 
-    // Bam 😊 tren hang icon -> bang emoji tha reaction (tha lai cung emoji = go)
     actionTarget?.let { message ->
         ReactionPickerDialog(
             onPick = { emoji ->
@@ -565,7 +546,7 @@ fun ChatScreen(
 }
 
 /**
- * Vung cham nut/emoji trong o nhap chat (2026-11-15). 44dp thay vi 48dp: hang co toi
+ * Vung cham nut/emoji trong o nhap chat. 44dp thay vi 48dp: hang co toi
  * 5 nut (2 emoji + anh + sticker + mic), 48dp se bop o chu con ~60dp tren may 360dp.
  * Thiet ke lai Chat (UI_UPGRADE_PLAN.md) se gom nut media de dat 48dp.
  */
@@ -573,11 +554,11 @@ internal val ChatTouchTarget = 44.dp
 
 /**
  * Tu cuon xuong tin moi NHAT — chi khi lan dau tai hoac nguoi dung DANG o gan cuoi.
- * (2026-11-15) Truoc day polling 5s co tin moi la giat ve day du nguoi dung dang keo
+ * Truoc day polling 5s co tin moi la giat ve day du nguoi dung dang keo
  * len doc tin cu.
- * (2026-11-30) Kich hoat theo [newestKey] (id tin MOI NHAT) thay vi so luong tin: nhay toi ket
+ * Kich hoat theo [newestKey] (id tin MOI NHAT) thay vi so luong tin: nhay toi ket
  * qua tim kiem se tai them tin CU vao dau list — dem so luong thi tuong co tin moi va keo ve day.
- * (2026-12-01) [newestIsMine] = tin moi nhat do CHINH MINH vua gui -> LUON cuon xuong, ke ca khi
+ * [newestIsMine] = tin moi nhat do CHINH MINH vua gui -> LUON cuon xuong, ke ca khi
  * dang keo len doc tin cu (kieu Messenger: gui xong thay ngay tin vua gui).
  * Tra ve true khi list da duoc dat o tin moi nhat lan dau — man chat dung de an list o khung
  * hinh dau tien (neu khong se loe doan DAU hoi thoai truoc khi nhay xuong).
@@ -590,12 +571,12 @@ internal fun AutoScrollToBottom(
     newestIsMine: Boolean = false,
 ): Boolean {
     var previousCount by remember { mutableIntStateOf(0) }
-    // (2026-12-01) Da dat list o tin moi nhat lan dau chua — man chat an list toi luc nay
+    // Da dat list o tin moi nhat lan dau chua — man chat an list toi luc nay
     var positioned by remember { mutableStateOf(false) }
     LaunchedEffect(newestKey) {
         if (itemCount == 0 || newestKey == null) return@LaunchedEffect
         if (previousCount == 0) {
-            // (2026-12-01) Lan dau mo chat: NHAY thang toi tin moi nhat (khong animation).
+            // Lan dau mo chat: NHAY thang toi tin moi nhat (khong animation).
             // Truoc day animateScrollToItem tu dau hoi thoai -> thay ro list cuon tu tren xuong.
             listState.scrollToItem(itemCount - 1)
             positioned = true
@@ -612,7 +593,7 @@ internal fun AutoScrollToBottom(
 }
 
 /**
- * (2026-11-30) Ban phim mo -> vung tin nhan co lai (imePadding) nhung LazyColumn giu tin DAU
+ * Ban phim mo -> vung tin nhan co lai (imePadding) nhung LazyColumn giu tin DAU
  * man hinh, nen tin moi nhat bi day xuong duoi ban phim. Neu luc mo ban phim nguoi dung dang o
  * cuoi hoi thoai -> cho ban phim truot len xong roi cuon ve tin moi nhat. Dang doc tin cu thi
  * khong dung vao.
@@ -634,31 +615,24 @@ internal fun ScrollToBottomWhenKeyboardOpens(listState: LazyListState, itemCount
 /** Thoi gian ban phim truot len (xap xi animation IME cua Android). */
 private const val KEYBOARD_ANIMATION_MS = 250L
 
-// Helper function to determine if avatar should be shown
 internal fun shouldShowAvatar(
     currentMessage: MessageDto,
     nextMessage: MessageDto?,
     isFromCurrentUser: Boolean,
 ): Boolean {
-    // Never show avatar for current user messages
     if (isFromCurrentUser) return false
 
-    // Always show avatar if this is the last message
     if (nextMessage == null) return true
 
-    // Show avatar if the next message is from a different sender
     return currentMessage.senderId != nextMessage.senderId
 }
 
-// Helper function to determine if this message starts a new sender group
 internal fun isNewSenderGroup(
     currentMessage: MessageDto,
     previousMessage: MessageDto?,
 ): Boolean {
-    // First message is always a new group
     if (previousMessage == null) return true
 
-    // New group if sender changed
     return currentMessage.senderId != previousMessage.senderId
 }
 
@@ -673,7 +647,6 @@ fun ChatTopBar(
 ) {
     TopAppBar(
         title = {
-            // Avatar + ten sat nut back ben trai (2026-11-16 — truoc can giua topbar)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -707,7 +680,6 @@ fun ChatTopBar(
                 )
             }
         },
-        // (2026-12-01) Chi con nut ⋮ — Tim kiem / Anh & video / Tat thong bao / Xoa lich su nam trong sheet
         actions = {
             IconButton(onClick = onMoreClick) {
                 Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = "More options")
@@ -721,7 +693,7 @@ fun ChatTopBar(
 }
 
 /**
- * (2026-12-15) Thay cho o nhap khi 2 nguoi khong con la ban be (kieu block cua Messenger).
+ * Thay cho o nhap khi 2 nguoi khong con la ban be (kieu block cua Messenger).
  * Cung le + nen voi [ChatInputPill].
  */
 @Composable
@@ -777,7 +749,6 @@ fun ChatInputPill(
     var showStickers by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        // Thanh dang-reply (kieu Messenger): ten nguoi + preview tin goc + nut huy
         if (replyingTo != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -916,7 +887,6 @@ fun ChatInputPill(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
-                    // Emoji gui nhanh (cuoi + tim) DA XOA 2026-11-16 theo yeu cau user
                     if (onPhotoClick != null) {
                         IconButton(onClick = onPhotoClick, modifier = Modifier.size(ChatTouchTarget)) {
                             Icon(
@@ -960,7 +930,7 @@ fun ChatInputPill(
                     }
                 }
             } else {
-                // Nut gui TRON CHUNKY nen accent (Chat redesign 2026-11-15) — "pop" khi
+                // Nut gui TRON CHUNKY nen accent (Chat) — "pop" khi
                 // vua xuat hien (bat dau go) + haptic khi bam
                 val sendFeedback = rememberFeedback()
                 ChunkyButton(
@@ -1012,9 +982,9 @@ fun MessageBubble(
     onReactClick: (() -> Unit)? = null,
     // Bam ↩ tren hang icon -> bat dau reply tin nay
     onReplyClick: (() -> Unit)? = null,
-    // (2026-11-30) Bam "thu hoi" tren hang icon — null = khong hien (khong phai tin minh / qua 5 phut)
+    // Bam "thu hoi" tren hang icon — null = khong hien (khong phai tin minh / qua 5 phut)
     onUnsendClick: (() -> Unit)? = null,
-    // (2026-11-30) Tin vua duoc nhay toi tu ket qua tim kiem -> nen accent mo trong chot lat
+    // Tin vua duoc nhay toi tu ket qua tim kiem -> nen accent mo trong chot lat
     isHighlighted: Boolean = false,
 ) {
     val bubbleColor = if (isFromCurrentUser) {
@@ -1029,7 +999,6 @@ fun MessageBubble(
         MaterialTheme.colorScheme.onSecondaryContainer
     }
 
-    // Dynamic bubble shape based on position in conversation
     val bubbleShape = RoundedCornerShape(
         topStart = if (!isFromCurrentUser && isFirstInGroup) 20.dp else 16.dp,
         topEnd = if (isFromCurrentUser && isFirstInGroup) 20.dp else 16.dp,
@@ -1047,7 +1016,7 @@ fun MessageBubble(
         ?.format(DateTimeFormatter.ofPattern("HH:mm"))
         ?: "Now"
 
-    // (2026-11-30) Tin da thu hoi: bong bong vien mo, khong nhan giu / reaction / trich dan
+    // Tin da thu hoi: bong bong vien mo, khong nhan giu / reaction / trich dan
     if (message.unsent) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1084,10 +1053,8 @@ fun MessageBubble(
             )
         }
 
-        // Avatar space for non-user messages
         if (!isFromCurrentUser) {
             if (showAvatar) {
-                // Show actual avatar
                 Box(
                     modifier = Modifier
                         .size(32.dp)
@@ -1102,20 +1069,18 @@ fun MessageBubble(
                     )
                 }
             } else {
-                // Empty space to maintain alignment
                 Spacer(modifier = Modifier.width(32.dp))
             }
             Spacer(modifier = Modifier.width(8.dp))
         }
 
         Column(
-            // (2026-12-01) weight(fill = false): cot bubble chi lay phan CON LAI sau avatar + hang
+            // weight(fill = false): cot bubble chi lay phan CON LAI sau avatar + hang
             // icon 😊|↩. Truoc day tin dai (bubble 280dp) + avatar chiem het chieu ngang -> hang
             // icon bi day ra ngoai man hinh, mat nut Reply. Tin ngan van gon nhu cu (khong fill).
             modifier = Modifier.weight(1f, fill = false),
             horizontalAlignment = if (isFromCurrentUser) Alignment.End else Alignment.Start,
         ) {
-            // Sender name for first message in group (only for non-current user)
             if (!isFromCurrentUser && isFirstInGroup) {
                 Text(
                     text = takeFirstNameOfUser(senderName),
@@ -1131,7 +1096,7 @@ fun MessageBubble(
             // Khoi TRICH DAN khi tin nay reply 1 tin khac (kieu Messenger):
             // tin goc mo/nho phia tren, bubble that duoc keo de nhe len duoi
             if (message.replyToId != null) {
-                // (2026-11-30) Tin goc da thu hoi -> trich dan dang chu "Message unsent"
+                // Tin goc da thu hoi -> trich dan dang chu "Message unsent"
                 val quoteType = if (message.replyToUnsent) "UNSENT" else (message.replyToType ?: "TEXT")
                 when (quoteType) {
                     // offset y+6: quote truot xuong duoi bubble (ve truoc = nam duoi)
@@ -1321,9 +1286,6 @@ fun MessageBubble(
                     .padding(start = 8.dp),
             )
         }
-
-        // (Spacer 40dp ben phai tin cua minh DA XOA 2026-07-27 — gay khoang trong
-        // vo nghia giua bubble va mep phai man hinh)
     }
 }
 
@@ -1368,7 +1330,7 @@ private fun MessageActionRow(
                     )
                 }
             }
-            // (2026-11-30) Thu hoi — chi tin cua minh trong 5 phut (man chat quyet dinh co truyen)
+            // Thu hoi — chi tin cua minh trong 5 phut (man chat quyet dinh co truyen)
             if (onUnsendClick != null) {
                 IconButton(onClick = onUnsendClick) {
                     Icon(

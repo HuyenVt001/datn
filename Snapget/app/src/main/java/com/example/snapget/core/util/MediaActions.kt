@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Share / Download media cua post (menu ⋯ tren feed — khop anh mau 2026-07-26).
+ * Share / Download media cua post (menu ⋯ tren feed — khop anh mau).
  * Chi thao tac voi URL Cloudinary do server tra ve, khong goi API server.
  */
 object MediaActions {

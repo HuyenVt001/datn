@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (2026-12-01) Push tin nhan: mo dung cuoc chat khi bam + khong bao tin cua hoi thoai dang xem. */
+/** Push tin nhan: mo dung cuoc chat khi bam + khong bao tin cua hoi thoai dang xem. */
 class MessagePushEventsTest {
 
     @After

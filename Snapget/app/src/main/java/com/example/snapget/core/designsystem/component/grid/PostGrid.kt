@@ -66,7 +66,6 @@ fun PostGrid(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-//        contentPadding = PaddingValues(8.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier.fillMaxSize(),
@@ -101,7 +100,7 @@ fun PostGridItem(
             .clickable { onClick() },
     ) {
         // GIF (.mp4): AsyncImage khong decode duoc file video -> doi duoi sang .jpg
-        // lay POSTER FRAME cua Cloudinary (2026-08-03 — truoc day chi la o den).
+        // lay POSTER FRAME cua Cloudinary (truoc day chi la o den).
         // Grid khong tu phat de khong nuoi hang chuc ExoPlayer cung luc.
         AsyncImage(
             model = if (post.postType == PostType.VIDEO) {
@@ -129,7 +128,7 @@ fun PostGridItem(
             )
         }
 
-        // Badge "GIF" goc tren phai (thay nut play giua o — 2026-08-03): bam vao o
+        // Badge "GIF" goc tren phai (thay nut play giua o): bam vao o
         // se mo pager, o do GIF tu chay lap
         if (post.postType == PostType.VIDEO) {
             Box(
@@ -180,7 +179,6 @@ fun PostGridItemWithBadge(
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             Box {
-                // Main post image
                 AsyncImage(
                     model = dayPostGroup.primaryPost?.thumbnailUrl,
                     contentDescription = "Post image",
@@ -188,7 +186,6 @@ fun PostGridItemWithBadge(
                     contentScale = ContentScale.Crop,
                 )
 
-                // Blur overlay for multiple posts
                 if (dayPostGroup.hasMultiplePosts) {
                     Box(
                         modifier = Modifier
@@ -203,7 +200,6 @@ fun PostGridItemWithBadge(
                             ),
                     )
 
-                    // Stack indicator
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -265,7 +261,6 @@ fun CameraButton(
 @Preview(showBackground = true, showSystemUi = true, backgroundColor = 0xFF121212)
 @Composable
 fun PostGridPreview() {
-    // Create sample posts for preview
     val sampleUser = User(id = "1", username = "User1", avatar = "")
     val samplePosts = List(6) { index ->
         Post(

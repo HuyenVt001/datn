@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 /**
  * Chat NHOM (<=20 thanh vien) — dung chung MessageBubble/ChatInputPill voi chat 1-1.
  * Ten nguoi gui resolve tu danh sach ban be (khong phai ban -> "Snapget user").
- * Tin moi: poll DELTA nhu chat 1-1 (ThreadPollingEffect, 2026-12-01).
+ * Tin moi: poll DELTA nhu chat 1-1 (ThreadPollingEffect).
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -84,25 +84,21 @@ fun GroupChatScreen(
     val myUid = messageViewModel.myUid
 
     val listState = rememberLazyListState()
-    // rememberSaveable: xoay man / app bi kill khong mat chu dang go (2026-11-15)
+    // rememberSaveable: xoay man / app bi kill khong mat chu dang go
     var messageText by rememberSaveable { mutableStateOf("") }
 
-    // Sheet cai dat nhom (mo tu nut ⋯ tren header)
     var showGroupSettings by remember { mutableStateOf(false) }
 
     // Xem media full-screen (bam anh trong chat) — Pair(url, isVideo)
     var viewerMedia by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
 
-    // Tin nhan dang duoc long-press -> menu reaction + Reply
     var actionTarget by remember { mutableStateOf<MessageDto?>(null) }
 
     // Tin dang CHON sau khi nhan giu -> icon ↩ hien ben canh bubble (cham tin de bo chon)
     var selectedMessageId by remember { mutableStateOf<String?>(null) }
 
-    // Tin nhan dang duoc TRICH DAN de reply (thanh "Replying to" tren o nhap)
     var replyTarget by remember { mutableStateOf<MessageDto?>(null) }
 
-    // ==== (2026-11-30) Tim kiem / xem anh / thu hoi (xoa lich su + xoa nhom nam trong sheet cai dat) ====
     val target = remember(groupId) { ChatTarget.Group(groupId) }
     var searchMode by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -124,7 +120,6 @@ fun GroupChatScreen(
         if (uid == myUid) "You" else friendsById[uid]?.name ?: "Snapget user"
     }
 
-    // Chon anh tu thu vien -> upload -> gui tin PHOTO vao nhom
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri ->
@@ -133,12 +128,10 @@ fun GroupChatScreen(
         }
     }
 
-    // Ghi am -> upload -> gui tin VOICE vao nhom
     val voiceRecorder = rememberVoiceRecorder { file ->
         messageViewModel.sendMedia(null, groupId, file, "audio/mp4", "VOICE")
     }
 
-    // Chon anh tu thu vien -> upload -> PATCH lam avatar NHOM (tu sheet cai dat)
     val groupAvatarPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri ->
@@ -154,12 +147,11 @@ fun GroupChatScreen(
         messageViewModel.loadGroupDetail(groupId)
         messageViewModel.refreshGroupThread(groupId, showLoading = true)
     }
-    // (2026-12-01) Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan nhom
+    // Sau do poll DELTA: 10s/lan khi o foreground + ngay khi co push tin nhan nhom
     ThreadPollingEffect(ChatTarget.Group(groupId)) {
         messageViewModel.pollThread(ChatTarget.Group(groupId))
     }
 
-    // Roi nhom thanh cong -> thoat man chat (MessageScreen tu refresh khi quay lai)
     LaunchedEffect(leftGroup) {
         if (leftGroup) {
             navController.navigateUp()
@@ -184,12 +176,9 @@ fun GroupChatScreen(
         listState = listState,
         itemCount = thread.size,
         newestKey = thread.lastOrNull()?.messageId,
-        // (2026-12-01) Gui tin xong -> luon cuon toi tin vua gui
         newestIsMine = thread.lastOrNull()?.senderId == myUid,
     )
-    // (2026-12-01) Keo danh sach -> an hang icon cua tin dang chon
     DismissSelectionOnDrag(listState) { selectedMessageId = null }
-    // (2026-11-30) Ban phim mo khi dang o cuoi hoi thoai -> giu tin moi nhat tren ban phim
     ScrollToBottomWhenKeyboardOpens(listState = listState, itemCount = thread.size)
 
     BackHandler(enabled = searchMode, onBack = closeSearch)
@@ -253,7 +242,7 @@ fun GroupChatScreen(
                             groupId,
                             messageText,
                             replyToId = replyTarget?.messageId,
-                            // (2026-11-30) Gui loi -> tra lai chu + reply nhu chat 1-1 (neu chua go gi moi).
+                            // Gui loi -> tra lai chu + reply nhu chat 1-1 (neu chua go gi moi).
                             // Truoc day o nhap bi xoa ngay, gui loi la mat chu.
                             onFailed = {
                                 if (messageText.isEmpty()) {
@@ -286,7 +275,6 @@ fun GroupChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                // (2026-12-01) Cham ra ngoai (vung trong, khong trung bubble/nut) -> an hang icon
                 .dismissOnOutsideTap(enabled = selectedMessageId != null) { selectedMessageId = null },
         ) {
             when {
@@ -329,7 +317,7 @@ fun GroupChatScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            // (2026-12-01) An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
+                            // An toi khi da dat o tin moi nhat — mo chat la thay ngay cuoi hoi thoai
                             .alpha(if (listPositioned) 1f else 0f)
                             .padding(horizontal = 16.dp),
                         state = listState,
@@ -435,12 +423,10 @@ fun GroupChatScreen(
         )
     }
 
-    // Xem anh/video full-screen (khong bi crop vuong nhu trong bubble)
     viewerMedia?.let { (url, isVideo) ->
         MediaViewerDialog(url = url, isVideo = isVideo, onDismiss = { viewerMedia = null })
     }
 
-    // Bam 😊 tren hang icon -> bang emoji tha reaction (tha lai cung emoji = go)
     actionTarget?.let { message ->
         ReactionPickerDialog(
             onPick = { emoji ->
@@ -452,7 +438,6 @@ fun GroupChatScreen(
         )
     }
 
-    // Sheet cai dat nhom (⋯): doi avatar/ten, moi/xoa thanh vien, mute, roi nhom
     if (showGroupSettings) {
         groupDetail?.let { detail ->
             GroupSettingsSheet(
@@ -473,7 +458,6 @@ fun GroupChatScreen(
                     messageViewModel.clearHistory(target, inOpenChat = true)
                 },
                 onDeleteGroup = { messageViewModel.deleteGroup(groupId) },
-                // (2026-12-01) Tim kiem + anh & video chuyen tu top bar vao sheet
                 onSearch = {
                     showGroupSettings = false
                     searchMode = true
@@ -500,7 +484,6 @@ private fun GroupChatTopBar(
 ) {
     TopAppBar(
         title = {
-            // Avatar nhom + ten sat nut back (2026-11-16 — giong topbar chat 1-1)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GroupAvatarCircle(avatar = groupAvatar, size = 40.dp, iconSize = 22.dp)
                 Spacer(modifier = Modifier.width(12.dp))
@@ -528,7 +511,6 @@ private fun GroupChatTopBar(
             }
         },
         actions = {
-            // ⋯ mo sheet cai dat nhom (doi ten/avatar, thanh vien, mute, roi nhom)
             IconButton(onClick = onSettingsClick) {
                 Icon(
                     imageVector = Icons.Outlined.MoreVert,

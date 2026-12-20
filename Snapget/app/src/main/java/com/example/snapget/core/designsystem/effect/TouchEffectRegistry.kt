@@ -7,7 +7,7 @@ import com.example.snapget.R
  * (`users.unlockedEffects[]`) — day la nguon su that duy nhat ve "hieu ung chay
  * nhu the nao".
  *
- * ### Them 1 hieu ung moi (toi da id 10 — user chot 2026-08-11)
+ * ### Them 1 hieu ung moi (toi da id 10)
  * 1. Bo sheet vao `res/drawable-nodpi/effectN_sheet.png` (PNG-32 alpha, luoi deu,
  *    frame vuong, khong padding/trim).
  * 2. Them 1 `val` o day + nhoi vao [all]; `frameCount`/`columns` phai khop luoi
@@ -46,7 +46,7 @@ object TouchEffectRegistry {
     )
 
     /*
-     * ⚠️ Sheet 2/3/4 (bo them 2026-08-11) deu la anh 768×384 = luoi 4×2, nhung
+     * ⚠️ Sheet 2/3/4 deu la anh 768×384 = luoi 4×2, nhung
      * **o thu 8 DE TRONG** (alpha = 0 tuyet doi) -> khai `frameCount = 7`, khong
      * phai 8. Khai 8 thi 1/8 chang cuoi ve mot frame rong: hieu ung chop tat dot
      * ngot roi con dung do het `durationMs`, va `fadeStart` mo dan mot frame

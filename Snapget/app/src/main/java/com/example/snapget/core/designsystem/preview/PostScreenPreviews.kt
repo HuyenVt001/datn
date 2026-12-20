@@ -57,11 +57,6 @@ fun CameraButtonPreview() {
     }
 }
 
-// LUU Y: da bo PostDetailScreenPreview + CameraScreenPreview (2026-07-16) —
-// ca 2 screen deu tu tao hiltViewModel (PostDetailScreen) / can CameraX runtime
-// (CameraScreen) nen preview luon fail "Failed to instantiate a ViewModel".
-// Muon preview lai -> tach bien the Content stateless truoc (RULES.md muc 8).
-
 @RequiresApi(Build.VERSION_CODES.O)
 @Preview(name = "Post Grid Without Camera", showBackground = true)
 @Composable

@@ -26,17 +26,17 @@ data class MessageDto(
     val replyToType: String? = null,
     val replyToContent: String? = null,
     val replyToSenderId: String? = null,
-    // (2026-11-30) Tin da bi nguoi gui THU HOI — content rong, app ve "Message unsent"
+    // Tin da bi nguoi gui THU HOI — content rong, app ve "Message unsent"
     val unsent: Boolean = false,
-    // (2026-11-30) Tin goc ma tin nay reply da bi thu hoi (replyToContent da bi xoa)
+    // Tin goc ma tin nay reply da bi thu hoi (replyToContent da bi xoa)
     val replyToUnsent: Boolean = false,
-    // (2026-12-01) Moc thay doi cuoi (gui / seen / reaction / thu hoi) — cursor poll delta.
+    // Moc thay doi cuoi (gui / seen / reaction / thu hoi) — cursor poll delta.
     // Server cu khong tra field nay -> null, app dung sendTime thay.
     val updatedAt: String? = null,
 )
 
 /**
- * (2026-12-01) Ket qua poll delta `GET .../changes?since=`: tin MOI + tin vua BI SUA.
+ * Ket qua poll delta `GET .../changes?since=`: tin MOI + tin vua BI SUA.
  * [truncated] = qua nhieu thay doi -> tai lai trang 1 thay vi upsert.
  */
 data class MessageChangesDto(
@@ -122,7 +122,7 @@ data class MuteGroupRequest(
     val muted: Boolean,
 )
 
-// ==== (2026-11-30) Thu hoi / tim kiem / xem anh / ghim / tat thong bao 1-1 / xoa lich su ====
+// ==== Thu hoi / tim kiem / xem anh / ghim / tat thong bao 1-1 / xoa lich su ====
 
 /** 1 hoi thoai ghim: type = USER (chat 1-1, id = uid ban) | GROUP (id = groupId). */
 data class PinnedConversationDto(
@@ -136,7 +136,6 @@ data class ChatPrefsDto(
     val mutedUsers: List<String> = emptyList(),
 )
 
-/** Body POST /messages/prefs/pins. */
 data class PinConversationRequest(
     val type: String,
     val id: String,

@@ -1,7 +1,7 @@
 package com.example.snapget.feature.message.data
 
 /**
- * 1 hoi thoai: chat 1-1 voi ban ([User]) hoac nhom ([Group]) — 2026-11-30.
+ * 1 hoi thoai: chat 1-1 voi ban ([User]) hoac nhom ([Group]).
  * Dung chung cho tim kiem / xem anh / xoa lich su / ghim de ChatScreen va GroupChatScreen
  * goi cung 1 bo ham trong MessageViewModel.
  */

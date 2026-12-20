@@ -28,18 +28,18 @@ export interface Message {
   replyToType?: MessageType;
   replyToContent?: string;
   replyToSenderId?: string;
-  /** (2026-11-30) Tin da bi nguoi gui THU HOI: content rong, khong con media/reaction — app hien "Message unsent". */
+  /** Tin da bi nguoi gui THU HOI: content rong, khong con media/reaction — app hien "Message unsent". */
   unsent?: boolean;
-  /** (2026-11-30) Tin GOC ma tin nay reply da bi thu hoi — replyToContent da bi xoa. */
+  /** Tin GOC ma tin nay reply da bi thu hoi — replyToContent da bi xoa. */
   replyToUnsent?: boolean;
   /**
-   * (2026-12-01) Moc thay doi cuoi (gui / seen / reaction / thu hoi) — poll DELTA doc theo field
+   * Moc thay doi cuoi (gui / seen / reaction / thu hoi) — poll DELTA doc theo field
    * nay (`GET .../changes?since=`). Doc cu khong co field -> repo tra ve `sendTime`.
    */
   updatedAt?: string;
 }
 
-/** (2026-12-01) Ket qua poll delta 1 hoi thoai. */
+/** Ket qua poll delta 1 hoi thoai. */
 export interface ThreadChanges {
   /** Tin MOI hoac vua BI SUA tu `since` (cu -> moi theo sendTime) — app upsert theo messageId. */
   items: Message[];

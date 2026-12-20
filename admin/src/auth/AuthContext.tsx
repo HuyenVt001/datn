@@ -34,7 +34,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 /**
- * Phien admin (2026-11-30 — thong nhat voi luong app): Firebase SDK giu phien + tu lam moi
+ * Phien admin (thong nhat voi luong app): Firebase SDK giu phien + tu lam moi
  * ID token; api/client.ts gan token vao moi request. Server (FirebaseAdminGuard) kiem tra
  * claim admin + disabled o MOI request nen phien khoi phuc luc mo lai tab KHONG can goi lai
  * server — mat quyen thi request dau tien tra 401 -> interceptor signOut + ve /login.
@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loggingIn = useRef(false);
 
   useEffect(() => {
-    // Don phien JWT cu (truoc 2026-11-30) con sot trong localStorage
+    // Don phien JWT cu (truoc) con sot trong localStorage
     LEGACY_SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
 
     return onAuthStateChanged(firebaseAuth, (user) => {

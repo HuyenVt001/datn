@@ -27,14 +27,14 @@ import {
 import { QuestsRepository } from './quests.repository';
 
 /**
- * Daily Quest — 3 quest/ngay (nang tu 2 len 3 ngay 2026-08-15, QUEST_AI_PLAN.md):
+ * Daily Quest — 3 quest/ngay (QUEST_AI_PLAN.md):
  * - 2 quest CO DINH (LOGIN + POST_MOMENT), sinh LAZY khi co request dau tien trong
  *   ngay, hoan thanh tu dong. Xong 2/2 -> +60 Astrite (logic GIU NGUYEN tung dong).
  * - 1 quest AI (AI_CHALLENGE): noi dung lay tu BO MAU 56 cau (ai-quest-templates.ts,
- *   chon theo seed ngay, tranh lap quest 3 ngay gan nhat) — user chot 2026-08-16
+ *   chon theo seed ngay, tranh lap quest 3 ngay gan nhat)
  *   BO LLM sinh quest, AI chi lam nhiem vu XAC MINH ANH. Hoan thanh khi anh user
  *   DANG LEN FEED duoc model AI xac minh co chua BAT KY lop nao cua quest
- *   (`AI_QUEST_GROUPS[targetClass]`, gop nhom tu 2026-11-27) -> +30 Astrite RIENG.
+ *   (`AI_QUEST_GROUPS[targetClass]`, gop nhom tu) -> +30 Astrite RIENG.
  *   AI hong o bat ky khau nao cung KHONG pha chuc nang dang chay: verify hong thi
  *   SKIPPED, thieu env thi khong verify (quest van hien, chi khong tick duoc).
  *   Duong LLM (`generateAiQuests` + `source:'LLM'`) giu lai lam diem cam san.
@@ -186,7 +186,7 @@ export class QuestsService {
    * Cron endpoint POST /quests/ai/generate: dam bao quest AI cua HOM NAY va NGAY MAI
    * ton tai. Idempotent: ngay nao da co quest thi giu nguyen (khong ghi de).
    *
-   * ⚠️ 2026-08-16: cron nay thanh TUY CHON — bo LLM nen quest sinh tu bo mau, va
+   * ⚠️ Cron nay thanh TUY CHON — bo LLM nen quest sinh tu bo mau, va
    * `getTodayQuests` da tu tao khi user dau tien mo app trong ngay. Giu endpoint vi:
    * (1) sinh truoc ngay mai de biet quest demo, (2) diem cam lai LLM sau nay
    * (`ensureAiQuest(date, true)` goi AiService.generate neu ENABLE_LLM bat o service).
@@ -414,7 +414,7 @@ export class QuestsService {
 
   /**
    * Streak dat dung nguong N cua 1 khung STREAK_MILESTONE -> mo khung do (unlockFrame arrayUnion
-   * nen idempotent). 2026-12-04: N do admin dat tuy y, khong con loc theo STREAK_MILESTONES.
+   * nen idempotent). N do admin dat tuy y, khong con loc theo STREAK_MILESTONES.
    */
   private async rewardStreakMilestone(uid: string, streak: number): Promise<string | undefined> {
     if (streak < 1) {

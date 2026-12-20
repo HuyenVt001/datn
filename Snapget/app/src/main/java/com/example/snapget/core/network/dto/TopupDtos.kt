@@ -20,7 +20,6 @@ data class TopupPackageDto(
  */
 data class CreateTopupOrderRequest(val packageId: String)
 
-/** Ket qua POST /topup/orders. */
 data class CreatedTopupOrderDto(
     /**
      * Ma don — so nguyen lon (mili giay + 2 chu so), phai dung `Long`,

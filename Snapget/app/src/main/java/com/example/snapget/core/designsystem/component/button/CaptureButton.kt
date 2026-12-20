@@ -21,7 +21,7 @@ import com.example.snapget.core.designsystem.skin.SkinTheme
  *
  * Dung chung cho MOI cho co nut nay — bottom bar man camera, hang nut day feed,
  * post detail, man chup chung coop — de doi skin la ca 4 cho doi cung luc
- * (truoc 2026-08-14 chi bottom bar an anh cua skin, 3 cho kia van la vong tron
+ * (truoc day chi bottom bar an anh cua skin, 3 cho kia van la vong tron
  * ve bang code nen nhin lech han nhau).
  *
  * @param size cho ca nut (mac dinh 80dp — nut chup chinh).

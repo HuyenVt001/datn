@@ -10,8 +10,6 @@ import com.example.snapget.core.designsystem.component.common.CommonTopBar
 
 @Composable
 fun SettingScreenTopBar(navController: NavController) {
-    // Nut mui ten -> Profile ben PHAI DA XOA (fix 2026-07-27): trong nhu 2 nut back
-    // 2 ben, gay nham lan — man Settings chi can 1 nut back ben trai
     CommonTopBar(
         navController = navController,
         title = "Settings",

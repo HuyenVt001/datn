@@ -14,7 +14,7 @@ import okhttp3.Response
  * Gan Firebase ID token vao header `Authorization: Bearer <token>` cho request
  * toi server NestJS. Server verify token nay bang Firebase Admin SDK.
  *
- * CHI gan cho host cua server minh (fix 2026-07-26): OkHttpClient nay duoc Coil
+ * CHI gan cho host cua server minh: OkHttpClient nay duoc Coil
  * va widget dung chung de tai anh — khong loc host thi token bi gui sang ca
  * Cloudinary/DiceBear/Twemoji (ro ri credential + ton 1 lan Tasks.await moi anh).
  *

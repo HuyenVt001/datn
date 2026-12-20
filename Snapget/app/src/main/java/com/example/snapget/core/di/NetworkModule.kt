@@ -39,7 +39,7 @@ class NetworkModule {
         tokenAuthenticator: TokenAuthenticator,
     ): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
-        // Gap 401 -> lam moi ID token va thu lai; van 401 -> dang xuat (2026-07-28)
+        // Gap 401 -> lam moi ID token va thu lai; van 401 -> dang xuat
         .authenticator(tokenAuthenticator)
         .addInterceptor(
             HttpLoggingInterceptor().apply {

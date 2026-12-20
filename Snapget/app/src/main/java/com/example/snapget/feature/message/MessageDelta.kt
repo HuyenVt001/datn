@@ -3,7 +3,7 @@ package com.example.snapget.feature.message
 import com.example.snapget.core.network.dto.MessageDto
 
 /*
- * (2026-12-01) Logic thuan cua poll DELTA — tach khoi ViewModel de unit test khong can mock.
+ * Logic thuan cua poll DELTA — tach khoi ViewModel de unit test khong can mock.
  */
 
 /**

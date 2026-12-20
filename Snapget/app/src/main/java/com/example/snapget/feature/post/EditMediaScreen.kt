@@ -177,7 +177,7 @@ private val DOODLE_WIDTHS = listOf(8f, 12f, 20f)
 private val DOODLE_WIDTH_NAMES = listOf("Thin brush", "Medium brush", "Thick brush")
 
 /**
- * Man chinh sua SAU KHI CHUP (user chot 2026-07-13): giong submit_photo_screen.png nhung
+ * Man chinh sua SAU KHI CHUP: giong submit_photo_screen.png nhung
  * nut TIEP thay nut dang, picker khung + filter nam DUOI anh, KHONG co o caption.
  * Anh: filter + doodle duoc BAKE vao file moi; khung gui kem frameId (overlay khi hien thi).
  * "Anh GIF" (clip <=3s): xem truoc tu chay lap, chi chon khung (khong filter/doodle
@@ -203,7 +203,6 @@ fun EditMediaScreen(
     var selectedFilter by remember { mutableStateOf(PHOTO_FILTERS.first()) }
     var selectedFrame by remember { mutableStateOf<FrameDto?>(null) }
 
-    // Doodle state
     var doodleMode by remember { mutableStateOf(false) }
     var doodleColor by remember { mutableStateOf(Color.White) }
     var doodleWidth by remember { mutableStateOf(12f) }
@@ -387,7 +386,6 @@ fun EditMediaScreen(
                     }
                 }
 
-                // Overlay loading khi dang bake anh
                 if (isBaking) {
                     Box(
                         modifier = Modifier
@@ -409,7 +407,6 @@ fun EditMediaScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                 ) {
-                    // Nut bat/tat ve tay
                     Surface(
                         shape = CircleShape,
                         color = SkinTheme.colors.pill,
@@ -433,7 +430,6 @@ fun EditMediaScreen(
                         }
                     }
 
-                    // Bang mau khi dang ve
                     if (doodleMode) {
                         DOODLE_COLORS.forEachIndexed { i, color ->
                             // Vung cham 44dp (o mau van ve 26dp) + nhan TalkBack + trang thai chon
@@ -580,7 +576,6 @@ fun EditMediaScreen(
                 )
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Lua chon "khong khung" dau tien
                     item {
                         FrameThumb(
                             label = "None",
@@ -604,7 +599,7 @@ fun EditMediaScreen(
         }
     }
 
-    // Hoi truoc khi bo chinh sua (2026-11-15: truoc bam ✕/Back la mat net ve/khung/filter)
+    // Hoi truoc khi bo chinh sua (truoc bam ✕/Back la mat net ve/khung/filter)
     if (showDiscardDialog) {
         SkinAlertDialog(
             onDismissRequest = { showDiscardDialog = false },

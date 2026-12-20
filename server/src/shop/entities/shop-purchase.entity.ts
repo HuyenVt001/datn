@@ -18,7 +18,6 @@ export interface ShopPurchase {
   createdAt: string;
 }
 
-/** Ket qua tra ve cho app sau khi mua. */
 export interface PurchaseOutcome {
   purchase: ShopPurchase;
   astriteAfter: number;

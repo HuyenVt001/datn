@@ -11,7 +11,7 @@ import retrofit2.http.POST
 import retrofit2.http.Query
 
 /**
- * Endpoint /shop cua server NestJS (SHOP_PLAN.md — thay /gacha tu 2026-11-15).
+ * Endpoint /shop cua server NestJS (SHOP_PLAN.md — thay /gacha tu).
  *
  * Mua dut bang Astrite. Gia luon do SERVER quyet: app chi gui `itemId`.
  */

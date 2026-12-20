@@ -77,7 +77,7 @@ import com.example.snapget.core.network.dto.MessageSearchHitDto
 import com.example.snapget.core.util.timeAgo
 
 /*
- * Thanh phan UI dung chung cho ChatScreen + GroupChatScreen + MessageScreen (2026-11-30):
+ * Thanh phan UI dung chung cho ChatScreen + GroupChatScreen + MessageScreen:
  * tim kiem trong hoi thoai, luoi anh da gui, menu nhan giu hoi thoai, hop xac nhan,
  * bong bong tin da thu hoi.
  */
@@ -224,7 +224,7 @@ private fun highlighted(text: String, query: String): AnnotatedString {
 }
 
 /**
- * Sheet "Photos & videos" (xem lai anh da gui/nhan trong hoi thoai — 2026-11-30): luoi 3 cot,
+ * Sheet "Photos & videos" (xem lai anh da gui/nhan trong hoi thoai): luoi 3 cot,
  * moi nhat truoc; video hien poster + nut ▶. Bam 1 o -> [onOpen] (man chat mo trinh xem full).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -308,7 +308,7 @@ internal fun MediaGallerySheet(
 }
 
 /**
- * Menu nhan giu 1 hoi thoai o man Messages (2026-11-30): Ghim/Bo ghim · Tat/Bat thong bao ·
+ * Menu nhan giu 1 hoi thoai o man Messages: Ghim/Bo ghim · Tat/Bat thong bao ·
  * Xoa lich su (phia minh). Kieu sheet hanh dong cua Messenger.
  */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -71,7 +71,7 @@ private fun DrawScope.drawParticle(
 // ============================ Loading ============================
 
 /**
- * Vong loading theo skin (2026-11-16): particle cua skin XOAY + nhip nhe o giua,
+ * Vong loading theo skin: particle cua skin XOAY + nhip nhe o giua,
  * 3 hat nho bay vong quanh. FALL (tuyet) xoay deu; DRIFT (la) dua qua lai nhu la roi.
  *
  * Dung cho loading CAP MAN / KHOI (giua man, giua card). Spinner nho trong nut
@@ -156,7 +156,7 @@ private class BurstPiece(
 
 /**
  * Hat cua skin NO TOA RA tu [originX]/[originY] (ti le vung ve), bay cham dan +
- * roi theo trong luc + mo dan — CHAY 1 LAN moi khi [trigger] doi (2026-11-16).
+ * roi theo trong luc + mo dan — CHAY 1 LAN moi khi [trigger] doi.
  * Dung o khoanh khac an mung: streak, moc streak, ket ban thanh cong, mo ruong
  * quest, mua do o Shop.
  *

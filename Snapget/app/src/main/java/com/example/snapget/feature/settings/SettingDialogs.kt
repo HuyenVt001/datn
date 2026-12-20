@@ -26,9 +26,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-// ThemeDialog da XOA (2026-08-05 — SKIN_PLAN.md muc 4.4): giao dien Light bi go
-// han, nguoi dung chon SKIN o man Appearance thay vi chon sang/toi o day.
-
 /**
  * Dialog doi ten hien thi — ban rut gon cua EditProfileDialog (feature/profile),
  * khong co phan avatar. Dung mau colorScheme de doi theo theme.

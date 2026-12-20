@@ -20,7 +20,7 @@ export interface User {
   unlockedFrames: string[]; // danh sach frameId (User_Frame)
   fcmTokens: string[];
 
-  // ==== Tien te Astrite + vat pham Shop (2026-08-05; doi gacha -> shop 2026-11-15 — SHOP_PLAN.md) ====
+  // ==== Tien te Astrite + vat pham Shop (SHOP_PLAN.md) ====
   /** So du Astrite. MOI thay doi phai di kem 1 dong trong `astriteTransactions`. */
   astrite: number;
   /** skinId da so huu. Skin 0 (Default) luon dung duoc nen KHONG nam trong mang nay. */

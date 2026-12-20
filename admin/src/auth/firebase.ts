@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 
 /**
- * Firebase Web SDK — CHI dung cho XAC THUC (2026-11-30, giong app Android): dang nhap
+ * Firebase Web SDK — CHI dung cho XAC THUC (giong app Android): dang nhap
  * email/password, giu phien (IndexedDB, mac dinh browserLocalPersistence), cap + tu lam moi
  * ID token gan vao moi request (api/client.ts).
  * Du lieu nghiep vu KHONG di qua day, tat ca qua REST API cua server.

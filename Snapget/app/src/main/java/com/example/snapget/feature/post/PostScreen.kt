@@ -98,7 +98,7 @@ import kotlinx.coroutines.launch
 private val SWIPE_DOWN_TO_CAMERA_THRESHOLD = 120.dp
 
 /**
- * Man feed (2026-07-26 — theo anh mau Locket):
+ * Man feed (theo anh mau Locket):
  * - Mac dinh la PAGER doc full-screen: moi post 1 trang, moi nhat -> cu nhat;
  *   vuot len = post cu hon, dang o post moi nhat vuot xuong = ve camera.
  * - Bam icon luoi (goc duoi trai) -> xem GRID tong hop; bam 1 o -> quay ve pager
@@ -128,7 +128,7 @@ fun PostScreen(
     val frames by postViewModel.frames.collectAsState()
 
     // Loi moi chup chung dang cho: the CoopInviteBanner (Accept/Decline ngay tren the,
-    // tu poll + dem nguoc — 2026-11-16, thay banner chu + dialog cu)
+    // tu poll + dem nguoc, thay banner chu + dialog cu)
     val coopViewModel: CoopViewModel = hiltViewModel()
     val coopError by coopViewModel.coopError.collectAsState()
 
@@ -139,7 +139,6 @@ fun PostScreen(
         }
     }
 
-    // Sheet ban be (QR ket ban) — data tu API /friendships
     val friendsViewModel: FriendsViewModel = hiltViewModel()
     val apiFriends by friendsViewModel.friends.collectAsState()
     val friendRequests by friendsViewModel.requests.collectAsState()
@@ -153,7 +152,6 @@ fun PostScreen(
     // false = pager full-screen (mac dinh khi vuot len tu camera); true = grid tong hop
     var showGrid by remember { mutableStateOf(false) }
 
-    // Track the selected user for filtering posts
     var selectedUser by remember {
         mutableStateOf<User?>(
             User(
@@ -165,11 +163,9 @@ fun PostScreen(
         )
     }
 
-    // Get current user from auth state
     val currentUser by mainViewModel.currentUser.collectAsState()
     val data = mapToUser(currentUser)
 
-    // Fetch posts and friends when authenticated
     LaunchedEffect(authState) {
         when (authState) {
             is AuthState.Authenticated -> {
@@ -230,11 +226,9 @@ fun PostScreen(
     val selectedEmojiByPost = remember { mutableStateMapOf<String, String>() }
     val flyingEmojis = remember { mutableStateListOf<FlyingEmoji>() }
 
-    // Menu ⋯ + xac nhan xoa
     var optionsPost by remember { mutableStateOf<Post?>(null) }
     var confirmDeletePost by remember { mutableStateOf<Post?>(null) }
 
-    // Toast one-shot cho xoa bai / gui tin nhan
     val actionMessage by postViewModel.actionMessage.collectAsState()
     LaunchedEffect(actionMessage) {
         actionMessage?.let {
@@ -259,7 +253,7 @@ fun PostScreen(
         }
     }
 
-    // Download ve thu vien (helper dung chung voi PostDetailScreen — 2026-08-02)
+    // Download ve thu vien (helper dung chung voi PostDetailScreen)
     val requestDownload = rememberGalleryDownloader()
 
     // Dang o POST MOI NHAT (trang 0) ma keo xuong tiep -> pager khong cuon duoc
@@ -286,7 +280,7 @@ fun PostScreen(
             }
 
             // Het gesture (tha tay/fling) -> reset: khong cong don nhieu cu keo
-            // nhe roi rac thanh 1 lan "vuot ve camera" bat ngo (fix 2026-07-26)
+            // nhe roi rac thanh 1 lan "vuot ve camera" bat ngo
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 pullDownTotal = 0f
                 return Velocity.Zero
@@ -313,7 +307,7 @@ fun PostScreen(
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }
-                // Keo xuong de tai lai (2026-11-15 — truoc khong co cach refresh)
+                // Keo xuong de tai lai (truoc khong co cach refresh)
                 else -> PullToRefreshBox(
                     isRefreshing = isCurrentlyLoading,
                     onRefresh = reloadCurrentTab,
@@ -417,7 +411,7 @@ fun PostScreen(
 
             // Thanh message + hang nut day man hinh (co dinh, khong cuon theo trang).
             // Ban phim mo -> CHI o nhap noi len (imePadding), hang nut chup/luoi/⋯
-            // AN di thay vi bi keo len theo (fix 2026-07-27)
+            // AN di thay vi bi keo len theo
             val imeVisible = WindowInsets.isImeVisible
             Column(
                 modifier = Modifier
@@ -425,12 +419,12 @@ fun PostScreen(
                     .imePadding()
                     .navigationBarsPadding(),
             ) {
-                // AN thanh react + reply voi bai cua CHINH MINH (fix 2026-07-27) —
+                // AN thanh react + reply voi bai cua CHINH MINH —
                 // tu react/tu nhan tin cho minh vo nghia (truoc chi toast bao loi).
                 // myId null (currentUser chua tai) cung an de khong loe pill tren bai minh
                 if (currentPost != null && myId != null && currentPost.user.id != myId) {
                     // key(post.id): text go do trong pill KHONG dinh sang bai khac
-                    // khi luot trang (fix 2026-07-26 — truoc day de gui nham nguoi)
+                    // khi luot trang (truoc day de gui nham nguoi)
                     key(currentPost.id) {
                         MessageInputPill(
                             selectedEmoji = selectedEmojiByPost[currentPost.id],
@@ -461,7 +455,7 @@ fun PostScreen(
                                 res = SkinTheme.icons.grid,
                                 fallback = Icons.Outlined.GridView,
                                 contentDescription = "All posts",
-                                // Theo theme (fix 2026-07-26): hardcode trang la vo hinh o Light mode
+                                // Theo theme: hardcode trang la vo hinh o Light mode
                                 tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(SkinIconSize.Large),
                             )
@@ -515,21 +509,19 @@ fun PostScreen(
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
-        // Banner thong bao tren feed: loi moi CHUP CHUNG + loi moi KET BAN dang cho
         Column(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 140.dp, start = 16.dp, end = 16.dp),
         ) {
-            // The loi moi chup chung (dem nguoc + Accept/Decline ngay tren the)
             CoopInviteBanner(
                 coopViewModel = coopViewModel,
                 navController = navController,
             )
 
             // Loi moi ket ban dang cho — cham de mo sheet ban be (section 💌) xac nhan.
-            // Hien ca khi app dang mo (FCM chi bao khi o ngoai app) — fix 2026-07-27
+            // Hien ca khi app dang mo (FCM chi bao khi o ngoai app)
             friendRequests.firstOrNull()?.let { request ->
                 Surface(
                     shape = SkinTheme.shapes.image,
@@ -557,10 +549,8 @@ fun PostScreen(
             }
         }
 
-        // Emoji bay len khi tha reaction (pager mode)
         FlyingEmojiOverlay(flyingEmojis)
 
-        // Sheet quan ly ban be: dem ban, QR ket ban, xoa ban (xac nhan trong sheet)
         FriendsSheetHost(
             visible = showFriendSheet,
             onDismiss = { showFriendSheet = false },
@@ -623,7 +613,7 @@ fun PostScreen(
 
 /**
  * Trang thai feed rong / loi (dung chung pager + grid).
- * (2026-11-15) Tach LOI khoi RONG: truoc day loi tai tab Everyone hien "No posts to
+ * Tach LOI khoi RONG: truoc day loi tai tab Everyone hien "No posts to
  * show" -> nguoi dung tuong ban be khong dang gi, va khong co cach thu lai.
  */
 @Composable
@@ -668,8 +658,8 @@ private fun EmptyFeedMessage(
 /**
  * Bottom sheet menu ⋯ cua 1 post (khop anh mau popup):
  * Share / Download / Delete (do, CHI bai cua minh) / Cancel.
- * (Report BO theo quyet dinh user 2026-07-26 — server khong co he thong report.)
- * Dung chung: feed pager + PostDetailScreen (xem post cu tu profile — 2026-08-02).
+ * (Khong co Report — server khong co he thong report.)
+ * Dung chung: feed pager + PostDetailScreen (xem post cu tu profile).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

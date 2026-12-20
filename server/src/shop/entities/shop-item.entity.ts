@@ -5,7 +5,7 @@ import {
 } from '../../common/constants';
 
 /**
- * Mat hang ban trong Shop (2026-11-15 — SHOP_PLAN.md, THAY `gachaItems`).
+ * Mat hang ban trong Shop (SHOP_PLAN.md, THAY `gachaItems`).
  *
  * Admin quan ly METADATA + GIA (ten, anh, gia, bat/tat, thu tu). ASSET THAT cua
  * skin va hieu ung touch nam trong APK, khop qua `refId`: admin niem yet skin /

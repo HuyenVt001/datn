@@ -29,7 +29,6 @@ class ProfileRepository @Inject constructor(
     /** Doi ten hien thi / avatar (PATCH /users/me — field null thi giu nguyen). */
     suspend fun updateProfile(fullName: String?, avatarUrl: String?): UserDto = userApi.updateMe(UpdateUserRequest(fullName = fullName, avatar = avatarUrl)).unwrap()
 
-    /** Upload anh avatar len server (Cloudinary), tra ve URL. */
     suspend fun uploadAvatar(file: File): String = uploadApi.uploadFile(file, "image/jpeg").url
 
     /** Ho so cong khai cua user khac (khong email, co personalStreak). */

@@ -88,7 +88,7 @@ import kotlinx.coroutines.delay
 // se lam chung chim vao anh. Mau cua NEN app trong file nay van dung token.
 
 /**
- * Man CHUP COOP (redesign 2026-08-02) — ca 2 nguoi vao day sau khi loi moi
+ * Man CHUP COOP — ca 2 nguoi vao day sau khi loi moi
  * duoc chap nhan. Nua man = camera cua MINH (trai = nguoi moi / phai = nguoi
  * nhan, khop thu tu ghep server), nua kia mau xam + vong xoay cho anh doi
  * phuong. Chup -> hien nut SEND tron (mui ten) + icon AGAIN ben trai de chup
@@ -120,7 +120,7 @@ fun CoopCaptureScreen(
 
     // Poll trang thai loi moi 2.5s/lan (accept/nua anh doi phuong/anh ghep/het han).
     // repeatOnLifecycle(STARTED): app xuong background thi NGUNG poll (tiet kiem
-    // pin/mang), quay lai foreground tu refresh ngay (2026-08-03). Trang thai
+    // pin/mang), quay lai foreground tu refresh ngay. Trang thai
     // ket thuc (da co anh ghep / bi huy / het han) -> ngung han, khong poll thua.
     LaunchedEffect(inviteId) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -142,7 +142,7 @@ fun CoopCaptureScreen(
         onDispose { coopViewModel.clearInvite() }
     }
 
-    // ==== Dem nguoc (2026-11-16): PENDING = han loi moi, ACCEPTED = han phien chup.
+    // ==== Dem nguoc: PENDING = han loi moi, ACCEPTED = han phien chup.
     // Moc tinh tu remainingSeconds server tra ve (dong bo lai moi lan poll) tren
     // elapsedRealtime -> khong phu thuoc gio may.
     var deadlineMs by remember { mutableStateOf<Long?>(null) }
@@ -177,7 +177,7 @@ fun CoopCaptureScreen(
     val partnerUrl = if (isInviter) current?.inviteeMediaUrl else current?.inviterMediaUrl
     val mySubmitted = !myUrl.isNullOrBlank()
 
-    // ==== Roi man = HUY phien coop cho CA 2 ben (fix 2026-08-03: truoc day back
+    // ==== Roi man = HUY phien coop cho CA 2 ben (truoc day back
     // chi pop -> loi moi van song, doi phuong "doi ban be chup" VO HAN) ====
     var showLeaveConfirm by remember { mutableStateOf(false) }
     val leaveScreen: () -> Unit = {
@@ -211,10 +211,10 @@ fun CoopCaptureScreen(
     // Trang thai ket thuc: tu choi/het han -> thoat; du anh ghep -> tai ve + EditMedia.
     // ⚠️ KHONG dat [navigatedToEdit] vao key: set no TRONG effect se doi key -> Compose
     // HUY chinh coroutine nay giua chung -> downloadToCacheFile khong bao gio xong ->
-    // ket o man "Merging photos…" mai mai (bug 2026-08-03). No chi la co chan lap.
+    // ket o man "Merging photos…" mai mai. No chi la co chan lap.
     LaunchedEffect(current?.status, current?.mergedMediaUrl) {
         when {
-            // DECLINED / EXPIRED: KHONG tu thoat nua (2026-11-16) — hien man ket thuc
+            // DECLINED / EXPIRED: KHONG tu thoat nua — hien man ket thuc
             // co nut "Invite again" (xem CoopEndedContent ben duoi)
             current == null -> Unit
             current.status == "COMPLETED" && current.mergedMediaUrl != null && !navigatedToEdit -> {
@@ -582,7 +582,7 @@ private fun CoopHalfLabel(text: String, modifier: Modifier = Modifier) {
 
 /**
  * Man KET THUC phien (bi tu choi / roi phien / het han) — thay cho toast + tu thoat
- * truoc day (2026-11-16): cho moi lai NGAY dung nguoi do, hoac dong man.
+ * truoc day: cho moi lai NGAY dung nguoi do, hoac dong man.
  */
 @Composable
 private fun CoopEndedContent(
@@ -703,7 +703,7 @@ fun CoopFriendPickerDialog(
     busy: Boolean,
     onSend: (FriendUi) -> Unit,
     onDismiss: () -> Unit,
-    // Danh sach ban dang tai — hien spinner thay vi loe "No friends yet" (2026-08-03)
+    // Danh sach ban dang tai — hien spinner thay vi loe "No friends yet"
     loading: Boolean = false,
 ) {
     var selectedId by remember { mutableStateOf<String?>(null) }

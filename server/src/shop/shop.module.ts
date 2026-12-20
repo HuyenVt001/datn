@@ -8,7 +8,7 @@ import { ShopRepository } from './shop.repository';
 import { ShopService } from './shop.service';
 
 /**
- * Cua hang (2026-11-15 — SHOP_PLAN.md, thay GachaModule).
+ * Cua hang (SHOP_PLAN.md, thay GachaModule).
  * - AstriteModule: ghi so du + so cai trong CUNG transaction mua hang.
  * - FramesModule : kiem tra khung SHOP khi niem yet / mua. forwardRef vi
  *   FramesService dung nguoc ShopService de tu dong niem yet khung SHOP.

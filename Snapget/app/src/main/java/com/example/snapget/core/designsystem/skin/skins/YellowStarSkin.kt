@@ -11,18 +11,18 @@ import com.example.snapget.core.designsystem.skin.SkinIcons
 import com.example.snapget.core.designsystem.skin.SkinImages
 
 /**
- * Skin 4 — **Yellow Star** (ho phach dem · vang sao · kem) — them 2026-12-04.
+ * Skin 4 — **Yellow Star** (ho phach dem · vang sao · kem).
  *
  * Asset trong `app/src/main/res-skins/skin4_yellowstar/`:
  * - **Cua user**: `skin4_bg` (nen kem + sao pastel), `skin4_particle` (ngoi sao
  *   vang). PNG goc cat o `Sources/skin-assets/skin4_yellowstar/`.
- * - **Sinh bang script** (2026-12-04): 12 icon vector `drawable/skin4_ic_*.xml` (glyph
+ * - **Sinh bang script**: 12 icon vector `drawable/skin4_ic_*.xml` (glyph
  *   vang + sao cam, hinh hoc giong bo Forest), `skin4_ornament` (may kem + day sao
  *   treo, dung sao cua user), `skin4_btn_capture` (vong vang + sao), `skin4_thumb`
  *   (cat giua bg ve 9:16).
  *
  * ⚠️ Nen cua user la anh SANG: phu lop ho phach `background` dam (`imageScrim` 0.84,
- * glow 6%, kinh 3%) — do tren diem anh sang nhat (p99): chu phu 5.3, accent 5.0 (2026-12-04)
+ * glow 6%, kinh 3%) — do tren diem anh sang nhat (p99): chu phu 5.3, accent 5.0
  * -> "troi sao dem am".
  */
 val YellowStarSkin = AppSkin(
@@ -54,7 +54,7 @@ val YellowStarSkin = AppSkin(
         glassTint = Color(0xFFFFE58A),
         glassAlpha = 0.03f,
         glassBorderAlpha = 0.16f,
-        imageScrim = 0.84f, // do tren diem anh sang nhat (p99) + kinh High: chu phu >= 4.5 (2026-12-04)
+        imageScrim = 0.84f, // do tren diem anh sang nhat (p99) + kinh High: chu phu >= 4.5
     ),
     decor = SkinDecor(
         particle = R.drawable.skin4_particle,
@@ -67,7 +67,7 @@ val YellowStarSkin = AppSkin(
         patternAlpha = 0.12f,
     ),
     colors = SkinColors(
-        // Ho phach AM: nau trung tinh phu len nen kem ra mau o-liu xin (do 2026-12-04)
+        // Ho phach AM: nau trung tinh phu len nen kem ra mau o-liu xin (do)
         background = Color(0xFF2E1A00),
         surface = Color(0xFF3F2606),
         surfaceVariant = Color(0xFF5A3A0E),

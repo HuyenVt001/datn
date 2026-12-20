@@ -43,7 +43,7 @@ data class ConversationUi(
 )
 
 /**
- * (2026-12-15) Nguoi dang chat 1-1. [isFriend] = false (da huy ket ban) -> hoi thoai CHI XEM:
+ * Nguoi dang chat 1-1. [isFriend] = false (da huy ket ban) -> hoi thoai CHI XEM:
  * van hien ten/avatar + tin cu, an o nhap / reply / reaction / thu hoi.
  */
 data class ChatPeer(
@@ -56,7 +56,7 @@ data class ChatPeer(
  * ViewModel cua feature message — thay phan message trong MainViewModel (god-VM).
  * Nguon du lieu: API /messages. Tin moi: mo man tai trang 1 ([refreshThread]), sau do
  * POLL DELTA ([pollThread] ~10s/lan + ngay khi co push FCM) — chi lay tin moi / vua sua
- * tu cursor, khong tai lai ca trang (2026-12-01).
+ * tu cursor, khong tai lai ca trang.
  */
 @HiltViewModel
 class MessageViewModel @Inject constructor(
@@ -109,7 +109,7 @@ class MessageViewModel @Inject constructor(
     private val _groupDetail = MutableStateFlow<ChatGroupDetailDto?>(null)
     val groupDetail: StateFlow<ChatGroupDetailDto?> = _groupDetail.asStateFlow()
 
-    // ==== (2026-11-30) Ghim / tat thong bao / tim kiem / xem anh ====
+    // ==== Ghim / tat thong bao / tim kiem / xem anh ====
 
     /** Hoi thoai ghim (nguoi + nhom) theo thu tu ghim — toi da 4 (server enforce). */
     private val _pinned = MutableStateFlow<List<ChatTarget>>(emptyList())
@@ -152,7 +152,7 @@ class MessageViewModel @Inject constructor(
 
     /**
      * Tai danh sach hoi thoai + ban be (goi khi mo man Messages).
-     * (2026-12-01) [silent] = lam moi ngam (co push tin moi / quay lai app / dinh ky): khong bat
+     * [silent] = lam moi ngam (co push tin moi / quay lai app / dinh ky): khong bat
      * spinner keo-de-refresh, loi thi giu danh sach cu.
      */
     fun loadConversations(silent: Boolean = false) {
@@ -164,7 +164,7 @@ class MessageViewModel @Inject constructor(
 
                 val uid = myUid
                 val summaries = messageRepository.getConversations()
-                // (2026-12-15) Da huy ket ban -> khong co trong danh sach ban be: lay ten/avatar tu
+                // Da huy ket ban -> khong co trong danh sach ban be: lay ten/avatar tu
                 // ho so cong khai (truoc day hien "Snapget user" + avatar trong)
                 if (!silent) formerFriends.clear()
                 val others = coroutineScope {
@@ -188,7 +188,7 @@ class MessageViewModel @Inject constructor(
                     )
                 }
 
-                // Ban be CHUA co hoi thoai van phai co khung chat (fix 2026-08-03):
+                // Ban be CHUA co hoi thoai van phai co khung chat:
                 // truoc day man Messages chi hien /messages/conversations (can >=1 tin)
                 // -> vua ket ban xong khong co loi vao nao de nhan tin nguoi moi.
                 // Them ho vao cuoi danh sach voi moi "Say hi", bam vao mo chat nhu thuong.
@@ -238,7 +238,7 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    // ==== Poll delta (2026-12-01) ====
+    // ==== Poll delta ====
 
     /**
      * Hoi thoai + cursor cua lan poll delta ke tiep. Doi hoi thoai / tai lai trang 1 -> dat lai.
@@ -303,7 +303,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * (2026-11-30) 404 = nhom da bi xoa, 403 = minh bi xoa khoi nhom -> thoat man chat.
+     * 404 = nhom da bi xoa, 403 = minh bi xoa khoi nhom -> thoat man chat.
      * Tra ve true neu da xu ly.
      */
     private fun handleGroupGone(e: Exception): Boolean {
@@ -334,7 +334,7 @@ class MessageViewModel @Inject constructor(
         val localOnly = _thread.value.filter {
             it.messageId !in serverIds && it.sendTime > newestServerTime
         }
-        // (2026-11-30) Tin CU HON trang 1 da tai them (nhay toi ket qua tim kiem): giu lai,
+        // Tin CU HON trang 1 da tai them (nhay toi ket qua tim kiem): giu lai,
         // neu khong poll 5s ke tiep chi tra 50 tin moi nhat -> doan cu bien mat, list nhay
         val olderLoaded = if (server.isEmpty()) {
             emptyList()
@@ -353,7 +353,7 @@ class MessageViewModel @Inject constructor(
         content: String,
         messageType: String = "TEXT",
         replyToId: String? = null,
-        // Gui loi -> UI tra lai chu da go (2026-11-15)
+        // Gui loi -> UI tra lai chu da go
         onFailed: () -> Unit = {},
     ) {
         val trimmed = content.trim()
@@ -417,7 +417,7 @@ class MessageViewModel @Inject constructor(
         content: String,
         messageType: String = "TEXT",
         replyToId: String? = null,
-        // Gui loi -> UI tra lai chu da go (2026-11-30, giong sendMessage cua chat 1-1)
+        // Gui loi -> UI tra lai chu da go (giong sendMessage cua chat 1-1)
         onFailed: () -> Unit = {},
     ) {
         val trimmed = content.trim()
@@ -488,7 +488,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * Thu hoi tin cua minh (2026-11-30): server chan neu qua 5 phut / khong phai tin minh.
+     * Thu hoi tin cua minh: server chan neu qua 5 phut / khong phai tin minh.
      * Thanh cong -> thay tin trong thread bang ban "unsent" ngay (khong doi poll), va xoa
      * doan trich dan o cac tin dang reply no (server cung lam vay).
      */
@@ -510,7 +510,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * Xoa lich su hoi thoai PHIA MINH (2026-11-30). [inOpenChat] = goi tu man chat dang mo ->
+     * Xoa lich su hoi thoai PHIA MINH. [inOpenChat] = goi tu man chat dang mo ->
      * xoa trang thread ngay. Luon tai lai danh sach hoi thoai (hoi thoai 1-1 da xoa het se tro
      * ve dong "Say hi" cua ban be).
      */
@@ -528,7 +528,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * Tim kiem trong hoi thoai (2026-11-30): debounce 350ms theo tung lan go; chuoi rong -> xoa
+     * Tim kiem trong hoi thoai: debounce 350ms theo tung lan go; chuoi rong -> xoa
      * ket qua. Server khop khong phan biet hoa/thuong + dau tieng Viet.
      */
     fun search(target: ChatTarget, query: String) {
@@ -636,7 +636,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * Tat / bat thong bao 1 hoi thoai (nhan giu o man Messages — 2026-11-30). 1-1 luu o chatPrefs,
+     * Tat / bat thong bao 1 hoi thoai (nhan giu o man Messages). 1-1 luu o chatPrefs,
      * nhom dung lai PATCH groups/:id/mute (cung switch trong cai dat nhom).
      */
     fun setConversationMuted(target: ChatTarget, muted: Boolean) {
@@ -659,7 +659,7 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    /** Xoa nhom (chi nguoi lap nhom — 2026-11-30). Thanh cong -> man chat nhom tu thoat. */
+    /** Xoa nhom (chi nguoi lap nhom). Thanh cong -> man chat nhom tu thoat. */
     fun deleteGroup(groupId: String) {
         if (_groupBusy.value) return
         viewModelScope.launch {
@@ -686,7 +686,7 @@ class MessageViewModel @Inject constructor(
         deltaCursor = null
     }
 
-    // ==== Quan ly nhom chat (sheet cai dat nhom — 2026-08-02) ====
+    // ==== Quan ly nhom chat (sheet cai dat nhom) ====
 
     /** Tai chi tiet nhom (ten/avatar/thanh vien/mute) — goi khi mo GroupChatScreen. */
     fun loadGroupDetail(groupId: String) {
@@ -699,7 +699,6 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    /** Doi ten nhom. */
     fun renameGroup(groupId: String, newName: String) {
         val trimmed = newName.trim()
         if (trimmed.isEmpty()) return
@@ -731,7 +730,6 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    /** Bat/tat thong bao nhom cho rieng minh. */
     fun setGroupMuted(groupId: String, muted: Boolean) {
         mutateGroup(groupId, "Failed to update notifications.") {
             messageRepository.setGroupMuted(groupId, muted)
@@ -817,7 +815,7 @@ class MessageViewModel @Inject constructor(
     }
 
     /**
-     * (2026-12-15) Tai ten/avatar + trang thai ban be cua nguoi dang chat 1-1. Goi khi mo man,
+     * Tai ten/avatar + trang thai ban be cua nguoi dang chat 1-1. Goi khi mo man,
      * quay lai app, co push chap nhan ket ban, va khi server tu choi gui tin (403).
      */
     fun loadChatPeer(uid: String) {

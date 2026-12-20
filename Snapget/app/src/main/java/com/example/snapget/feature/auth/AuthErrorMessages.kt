@@ -13,7 +13,7 @@ internal const val MSG_NETWORK = "No internet connection. Check your network and
 internal const val MSG_TOO_MANY = "Too many attempts. Please wait a moment and try again."
 
 /**
- * Doi exception cua Firebase Auth / Credential Manager thanh cau than thien (fix 2026-11-30).
+ * Doi exception cua Firebase Auth / Credential Manager thanh cau than thien.
  *
  * Truoc day UI hien NGUYEN VAN `e.message` cua Firebase, vd sai mat khau ra
  * "Login failed: The supplied auth credential is incorrect, malformed or has expired." —

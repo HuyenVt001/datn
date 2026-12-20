@@ -51,17 +51,14 @@ export class FirebaseService implements OnModuleInit {
     return this.app;
   }
 
-  /** Firebase Authentication — verify token, quan ly user, custom claims. */
   auth(): admin.auth.Auth {
     return this.ensureApp().auth();
   }
 
-  /** Cloud Firestore — noi luu du lieu chinh. */
   firestore(): admin.firestore.Firestore {
     return this.ensureApp().firestore();
   }
 
-  /** Firebase Cloud Messaging — gui push notification. */
   messaging(): admin.messaging.Messaging {
     return this.ensureApp().messaging();
   }

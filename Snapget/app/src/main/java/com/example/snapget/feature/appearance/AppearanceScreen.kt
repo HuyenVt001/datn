@@ -78,7 +78,7 @@ fun AppearanceScreen(
         onRetry = { viewModel.load() },
         onOpenShop = {
             // Shop la 1 tab footer -> dieu huong y nhu bam tab (giu state cac tab).
-            // Fix 2026-11-15: rut stack ve Profile TRUOC (bo Setting/Appearance), neu
+            // Rut stack ve Profile TRUOC (bo Setting/Appearance), neu
             // khong saveState se luu ca Appearance -> bam lai tab Profile hien Appearance
             if (!navController.popBackStack(PROFILE_ROUTE_PATTERN, inclusive = false)) {
                 navController.popBackStack()
@@ -302,7 +302,7 @@ private fun EmptyHint(text: String) {
 }
 
 /**
- * Dong "Get more ... in the Shop" dau moi tab (2026-11-15 — thay cho loi nhac
+ * Dong "Get more ... in the Shop" dau moi tab (thay cho loi nhac
  * "quay gacha"): vat pham khoa gio mua o Shop, day la loi tat sang do.
  */
 @Composable

@@ -346,7 +346,7 @@ async def fetch_image(url: str) -> bytes:
 class VerifyRequest(BaseModel):
     imageUrl: str = Field(..., description="URL anh — server gui ban Cloudinary w_640,h_640,c_limit (giu ti le, khong cat)")
     targetClass: str = Field(..., description="1 trong 12 lop (hoac lop cua model phu, vd person)")
-    # (2026-11-27) Quest gop nhom: matched neu BAT KY lop nao vuot nguong. Co thi BO QUA targetClass.
+    # Quest gop nhom: matched neu BAT KY lop nao vuot nguong. Co thi BO QUA targetClass.
     # Field MOI, tuy chon — server cu khong gui van chay nhu truoc.
     targetClasses: list[str] | None = Field(default=None, max_length=12)
 

@@ -19,7 +19,6 @@ export function listUsers(params: {
   return get<Paginated<AdminUser>>('/admin/users', params);
 }
 
-/** Thong ke tong quan cho dashboard. */
 export function getStats(): Promise<AdminStats> {
   return get<AdminStats>('/admin/stats');
 }
@@ -52,7 +51,6 @@ export function listMoments(params: {
   return get<Paginated<AdminMoment>>('/admin/moments', params);
 }
 
-/** Xoa bai dang vi pham (kem views/reactions; server ghi audit log). */
 export function deleteMoment(momentId: string) {
   return del<{ momentId: string }>(`/admin/moments/${momentId}`);
 }
@@ -62,7 +60,7 @@ export function listLogs(params: { page?: number; limit?: number }): Promise<Pag
   return get<Paginated<AdminLog>>('/admin/logs', params);
 }
 
-/** Log AI xac minh anh quest (moi nhat truoc) — loc outcome/date/uid, phan trang (2026-08-16). */
+/** Log AI xac minh anh quest (moi nhat truoc) — loc outcome/date/uid, phan trang. */
 export function listAiVerifications(params: {
   page?: number;
   limit?: number;

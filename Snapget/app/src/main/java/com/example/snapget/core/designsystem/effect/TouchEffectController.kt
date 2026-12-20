@@ -11,8 +11,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * han): day la tat theo NGU CANH, do chinh man hinh dang mo quyet dinh, va tu
  * nha ra khi roi man.
  *
- * Cho duy nhat dung toi hien nay: **dang quay "anh GIF" o man camera** — chot
- * 2026-08-05, dung tinh than `DESIGN.md` 7.5 "khi quay KHONG hien gi them".
+ * Cho duy nhat dung toi hien nay: **dang quay "anh GIF" o man camera**,
+ * dung tinh than `DESIGN.md` 7.5 "khi quay KHONG hien gi them".
  *
  * Dung `staticCompositionLocalOf`: gia tri (doi tuong controller) khong bao gio
  * doi, chi `suppressed` ben trong doi — nen khong can Compose theo doi chinh

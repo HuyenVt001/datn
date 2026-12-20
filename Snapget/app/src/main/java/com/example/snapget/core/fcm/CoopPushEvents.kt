@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Bus su kien push CHUP CHUNG (FCM data.type) cho cac CoopViewModel DANG SONG
- * (2026-11-16): app dang mo ma nhan loi moi / loi moi bi huy -> the loi moi o
+ *: app dang mo ma nhan loi moi / loi moi bi huy -> the loi moi o
  * Camera + Feed cap nhat NGAY (khong doi lan poll 10s); man chup coop nhan
  * ACCEPTED/DONE -> refresh trang thai ngay (khong doi lan poll 2.5s).
  */

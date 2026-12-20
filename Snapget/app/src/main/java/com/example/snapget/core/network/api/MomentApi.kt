@@ -46,11 +46,9 @@ interface MomentApi {
     @DELETE("moments/{id}")
     suspend fun delete(@Path("id") momentId: String): ApiResponse<Map<String, String>>
 
-    /** Danh dau da xem khi luot qua feed. */
     @POST("moments/{id}/seen")
     suspend fun markSeen(@Path("id") momentId: String): ApiResponse<Map<String, String>>
 
-    /** Tha emoji len bai. */
     @POST("moments/{id}/reactions")
     suspend fun react(
         @Path("id") momentId: String,

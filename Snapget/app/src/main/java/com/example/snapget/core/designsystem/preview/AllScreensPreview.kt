@@ -247,7 +247,6 @@ fun PreviewRegisterScreen() {
 // MOCK IMPLEMENTATIONS (STATELESS + SAMPLE DATA — KHONG CALL HILTVIEWMODEL)
 // =============================================================================
 
-/** 1. Home / Posts Feed Mock */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun HomeFeedMock() {
@@ -272,7 +271,6 @@ private fun HomeFeedMock() {
     }
 }
 
-/** 2. Camera Viewfinder Mock */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun CameraScreenMock() {
@@ -298,7 +296,6 @@ private fun CameraScreenMock() {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Simulated camera viewfinder
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
@@ -336,7 +333,6 @@ private fun CameraScreenMock() {
     }
 }
 
-/** 3. Messages List Mock */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun MessageListMock() {
@@ -359,7 +355,6 @@ private fun MessageListMock() {
     }
 }
 
-/** 4. 1-on-1 Chat Mock */
 @Composable
 private fun ChatScreenMock() {
     Scaffold(
@@ -380,7 +375,6 @@ private fun ChatScreenMock() {
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Received message
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                     Surface(
                         shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp),
@@ -394,7 +388,6 @@ private fun ChatScreenMock() {
                         )
                     }
                 }
-                // Sent message
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Surface(
                         shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
@@ -408,7 +401,6 @@ private fun ChatScreenMock() {
                         )
                     }
                 }
-                // Received message
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                     Surface(
                         shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp),
@@ -428,7 +420,6 @@ private fun ChatScreenMock() {
     }
 }
 
-/** 5. User Profile Mock */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun UserProfileMock() {
@@ -450,7 +441,6 @@ private fun UserProfileMock() {
     )
 }
 
-/** 6. Daily Quests Mock */
 @Composable
 private fun DailyQuestMock() {
     DailyQuestScreenContent(
@@ -486,7 +476,6 @@ private fun DailyQuestMock() {
     )
 }
 
-/** 7. Shop Screen Mock (thay Gacha 2026-11-15) */
 @Composable
 private fun ShopMock() {
     ShopScreenContent(
@@ -509,7 +498,6 @@ private fun ShopMock() {
     )
 }
 
-/** 8. Appearance & Themes Mock */
 @Composable
 private fun AppearanceMock() {
     AppearanceScreenContent(
@@ -527,7 +515,6 @@ private fun AppearanceMock() {
     )
 }
 
-/** 9. Settings Mock */
 @Composable
 private fun SettingsMock() {
     SettingScreenContent(
@@ -536,7 +523,6 @@ private fun SettingsMock() {
     )
 }
 
-/** 10. Widget Settings Mock */
 @Composable
 private fun WidgetSettingsMock() {
     WidgetSettingsScreenContent(
@@ -549,7 +535,6 @@ private fun WidgetSettingsMock() {
     )
 }
 
-/** 11. How To Add Widget Mock */
 @Composable
 private fun HowToAddWidgetMock() {
     HowToAddWidgetScreen(
@@ -557,7 +542,6 @@ private fun HowToAddWidgetMock() {
     )
 }
 
-/** 12. QR Code Scanner Mock */
 @Composable
 private fun QrScanMock() {
     Box(
@@ -604,7 +588,6 @@ private fun QrScanMock() {
     }
 }
 
-/** 13. Legal Documents Mock */
 @Composable
 private fun LegalDocMock() {
     LegalDocScreen(
@@ -613,7 +596,6 @@ private fun LegalDocMock() {
     )
 }
 
-/** 14 & 15. Auth / Login / Register Mock */
 @Composable
 private fun LoginMock(mode: AuthMode = AuthMode.LOGIN) {
     LoginScreenContent(

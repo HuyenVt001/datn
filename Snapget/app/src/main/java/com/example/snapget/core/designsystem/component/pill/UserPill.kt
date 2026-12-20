@@ -68,7 +68,6 @@ fun UserPill(
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 8.dp),
     ) {
-        // Avatar — khong avatar that thi dung initials theo ten (dong bo moi man)
         AsyncImage(
             model = if (isEveryoneOption) {
                 avatarOrDefault(null, "Everyone")
@@ -84,7 +83,6 @@ fun UserPill(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Text pill with border
         Box(
             modifier = Modifier
                 .defaultMinSize(minWidth = 80.dp)
@@ -115,14 +113,12 @@ fun UserPill(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Trailing content (icon)
         if (config.showTrailingContent) {
             config.trailingContent()
         }
     }
 }
 
-// Convenience composables using the main UserPill with different configurations
 @Composable
 fun UserPillWithIcon(
     modifier: Modifier = Modifier,
@@ -155,7 +151,7 @@ fun UserPillWithArrow(
     UserPill(
         user = user,
         isEveryoneOption = isEveryoneOption,
-        config = UserPillConfig(), // Uses default arrow
+        config = UserPillConfig(),
         modifier = modifier,
     )
 }
@@ -198,7 +194,6 @@ fun UserList(
     }
 }
 
-// Alternative: UserList with different pill types
 @Composable
 fun UserListWithArrows(
     users: List<User>,
@@ -208,7 +203,7 @@ fun UserListWithArrows(
     UserList(
         users = users,
         showEveryone = showEveryone,
-        config = UserPillConfig(), // Default arrow configuration
+        config = UserPillConfig(),
         modifier = modifier,
     )
 }
@@ -249,7 +244,6 @@ fun UserListNoTrailing(
     )
 }
 
-// Previews
 @Preview(showBackground = true)
 @Composable
 fun UserPillPreview() {

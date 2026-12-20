@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
 import com.example.snapget.R
 
 /**
- * Font chinh cua app — **Nunito** (DESIGN.md muc 0.8, user chot 2026-11-15).
+ * Font chinh cua app — **Nunito** (DESIGN.md muc 0.8).
  * File TTF tinh trong `res/font/` (khong dung Downloadable Fonts de chay offline,
  * khong dung variable font vi minSdk 24). Nguon: Google Fonts, license SIL OFL 1.1.
  */

@@ -28,7 +28,6 @@ export interface AdminUser {
   astrite: number;
 }
 
-/** Thong ke tong quan (GET /admin/stats). */
 export interface AdminStats {
   users: number;
   moments: number;
@@ -38,10 +37,10 @@ export interface AdminStats {
   chatGroups: number;
   /** So luot hoan thanh quest hom nay. */
   questCompletionsToday?: number;
-  /** (2026-11-15) So luot mua vat pham o Shop (thay so luot quay gacha). */
+  /** So luot mua vat pham o Shop (thay so luot quay gacha). */
   shopPurchasesToday?: number;
   shopPurchasesTotal?: number;
-  /** (2026-08-16) So lan AI xac minh anh quest hom nay / so lan KHOP (quest AI tick). */
+  /** So lan AI xac minh anh quest hom nay / so lan KHOP (quest AI tick). */
   aiVerificationsToday?: number;
   aiMatchedToday?: number;
 }
@@ -128,7 +127,7 @@ export type AdminAction =
   | 'TOPUP_PACKAGE_DELETE'
   | 'TOPUP_ORDER_RECONCILE';
 
-// ==================== Shop (2026-11-15 — thay gacha) ====================
+// ==================== Shop (thay gacha) ====================
 
 /** Loai mat hang. Skin/hieu ung co asset trong APK, khop qua `refId`. */
 export type ShopItemType = 'FRAME' | 'SKIN' | 'EFFECT';
@@ -140,7 +139,6 @@ export interface ShopItem {
   itemType: ShopItemType;
   /** Tro toi vat pham that: FRAME -> frameId · SKIN/EFFECT -> id so trong app (>= 1). */
   refId: string;
-  /** Gia ban (Astrite). */
   price: number;
   imageUrl?: string;
   /** Tat = an khoi Shop (nguoi da mua van giu). */
@@ -189,7 +187,7 @@ export interface AdminPurchasesResult {
   };
 }
 
-// ==================== Nap Astrite qua PayOS (2026-08-05) ====================
+// ==================== Nap Astrite qua PayOS ====================
 
 /** 1 goi nap (GET /topup/packages/admin). */
 export interface TopupPackage {
@@ -272,7 +270,7 @@ export interface AdminLog {
   createdAt: string;
 }
 
-/** Ket qua 1 lan AI xac minh anh quest (GET /admin/ai-verifications) — 2026-08-16. */
+/** Ket qua 1 lan AI xac minh anh quest (GET /admin/ai-verifications). */
 export type AiVerificationOutcome = 'MATCHED' | 'NOT_MATCHED' | 'SKIPPED';
 
 export interface AiVerification {
@@ -285,9 +283,9 @@ export interface AiVerification {
   date: string;
   /** Key quest (1 trong 7 quest; log truoc 2026-11-27 la 1 lop don trong 9 lop cu). */
   targetClass: string;
-  /** (2026-11-27) Cac lop duoc chap nhan cua quest gop nhom, vd ['cup','bottle']. */
+  /** Cac lop duoc chap nhan cua quest gop nhom, vd ['cup','bottle']. */
   targetClasses?: string[];
-  /** (2026-11-27) Lop da khop (chi khi MATCHED). */
+  /** Lop da khop (chi khi MATCHED). */
   matchedClass?: string;
   outcome: AiVerificationOutcome;
   /** Diem [0,1] cua lop khop / lop gan nguong nhat trong quest (khong co khi SKIPPED). */
@@ -313,7 +311,7 @@ export interface UploadResult {
   resourceType: 'image' | 'video';
 }
 
-/** Admin dang dang nhap (GET /auth/admin/me — 2026-11-30, thay ket qua POST /auth/admin/login). */
+/** Admin dang dang nhap (GET /auth/admin/me). */
 export interface AdminMe {
   uid: string;
   email?: string;

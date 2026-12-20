@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** Map loi Firebase Auth -> cau than thien (fix 2026-11-30, thay e.message tho). */
+/** Map loi Firebase Auth -> cau than thien. */
 class AuthErrorMessagesTest {
 
     @Test

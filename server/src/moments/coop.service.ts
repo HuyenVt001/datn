@@ -27,7 +27,7 @@ const MERGED_SIZE = 1080;
 const PUSH_COOP_CANCELLED = 'COOP_CANCELLED';
 
 /**
- * Co-op Capture (REDESIGN 2026-08-02 theo yeu cau user):
+ * Co-op Capture:
  * 1. A moi B (KHONG kem anh) — loi moi co hieu luc 5 PHUT.
  * 2. B accept -> ACCEPTED -> ca 2 vao man chup coop (2 client POLL GET :id).
  * 3. Moi nguoi tu chup + nop nua anh cua minh (POST :id/media) — nguoi moi =
@@ -37,7 +37,7 @@ const PUSH_COOP_CANCELLED = 'COOP_CANCELLED';
  *    ve va di dang bai theo luong thuong (edit -> caption -> POST /moments);
  *    streak/quest tinh luc dang bai. Khung COOP_FIRST + friend streak van
  *    duoc cong ngay khi ghep xong.
- * 5. (2026-11-16) Phien ACCEPTED co han 10 phut (COOP_SESSION_TTL_MINUTES) — qua
+ * 5. Phien ACCEPTED co han 10 phut (COOP_SESSION_TTL_MINUTES) — qua
  *    han chua ghep xong -> EXPIRED. Moi response kem expiresAt + remainingSeconds
  *    (tinh luc tra ve) de app dem nguoc. Gui lai loi moi cho CUNG 1 nguoi khi
  *    loi moi cu con PENDING -> tra ve loi moi cu (khong spam push).
@@ -65,7 +65,7 @@ export class CoopService {
       throw new ForbiddenException('You can only do co-op captures with friends.');
     }
 
-    // Chong gui lap (2026-11-16): da co loi moi CON HAN cho dung nguoi nay -> tra
+    // Chong gui lap: da co loi moi CON HAN cho dung nguoi nay -> tra
     // ve loi moi do (idempotent, khong push lan nua). Loi moi cu da qua han -> danh
     // dau EXPIRED roi tao moi binh thuong.
     const existing = await this.repo.listPendingBetween(inviterId, dto.friendUid);
@@ -142,7 +142,7 @@ export class CoopService {
     if (invite.status === 'PENDING' && this.isExpired(invite)) {
       // Danh dau EXPIRED bang TRANSITION transactional, KHONG update tran: accept
       // co the vua chuyen PENDING->ACCEPTED dung moc 5 phut — update tran se ghi
-      // de EXPIRED len ACCEPTED, giet oan phien vua accept (fix race 2026-08-03)
+      // de EXPIRED len ACCEPTED, giet oan phien vua accept
       const marked = await this.repo.transition(inviteId, 'PENDING', 'EXPIRED').catch((e) => {
         this.logger.warn(`Failed to mark EXPIRED: ${(e as Error).message}`);
         return false;
@@ -186,7 +186,7 @@ export class CoopService {
 
   /**
    * Tu choi loi moi PENDING HOAC huy phien coop dang ACCEPTED — CA 2 phia deu
-   * huy duoc (2026-08-03: khong co duong huy khi ACCEPTED thi 1 ben thoat man
+   * huy duoc (khong co duong huy khi ACCEPTED thi 1 ben thoat man
    * chup la ben kia "doi ban be chup" VO HAN). Transition transactional —
    * khong ghi de duoc len COMPLETED (dang ghep / da ghep xong).
    */
@@ -202,7 +202,7 @@ export class CoopService {
     }
 
     // NGUOI MOI huy loi moi con PENDING -> bao nguoi nhan (data-only, khong hien
-    // thong bao) de app go the loi moi ngay, khong doi lan poll sau (2026-11-16).
+    // thong bao) de app go the loi moi ngay, khong doi lan poll sau.
     // Cac truong hop khac ben kia dang o man chup va tu poll thay DECLINED.
     if (invite.status === 'PENDING' && invite.inviterId === uid) {
       await this.usersService
@@ -248,7 +248,7 @@ export class CoopService {
     if (!locked) {
       // Khong gianh duoc quyen ghep: HOAC ben kia dang ghep, HOAC phien vua bi
       // huy (DECLINED) — doc lai trang thai THAT thay vi doan COMPLETED
-      // (doan bua thi client huy-phien lai tuong ghep xong — fix 2026-08-03)
+      // (doan bua thi client huy-phien lai tuong ghep xong)
       return this.present(
         (await this.repo.findById(inviteId)) ?? { ...updated, status: 'COMPLETED' },
       );
@@ -262,7 +262,7 @@ export class CoopService {
       updated.status = 'COMPLETED';
     } catch (e) {
       // Ghep/upload fail -> tra ve ACCEPTED de 1 trong 2 ben nop lai kich hoat ghep.
-      // Dung TRANSITION co khoa (2026-11-16, truoc la update tran) — dong bo voi moi
+      // Dung TRANSITION co khoa (truoc la update tran) — dong bo voi moi
       // lan doi trang thai khac, khong bao gio ghi de len trang thai la.
       await this.repo
         .transition(inviteId, 'COMPLETED', 'ACCEPTED')
@@ -271,7 +271,7 @@ export class CoopService {
     }
 
     // Khung COOP_FIRST mo cho CA 2 (best-effort — anh ghep DA xong, loi hook khong
-    // duoc lam client 500). Friend streak da bo 2026-11-15.
+    // duoc lam client 500).
     await Promise.all([
       this.framesService.unlockCoopFrames(invite.inviterId),
       this.framesService.unlockCoopFrames(invite.inviteeId),
@@ -357,7 +357,7 @@ export class CoopService {
   }
 
   /**
-   * Chong SSRF (SECURITY.md P13, 2026-11-16): server se TAI anh tu URL nay de ghep
+   * Chong SSRF (SECURITY.md P13): server se TAI anh tu URL nay de ghep
    * -> chi nhan https tu host Cloudinary (URL ma POST /upload tra ve), khong cho
    * tro vao mang noi bo / metadata endpoint.
    */
@@ -382,7 +382,7 @@ export class CoopService {
     ]);
     // .rotate() KHONG doi so = tu xoay theo EXIF orientation roi go tag: anh CameraX
     // (camera sau) luu pixel NGANG + co EXIF "xoay 90°" — sharp mac dinh bo qua EXIF
-    // nen thieu buoc nay la anh ghep bi xoay 90° so voi luc chup (fix 2026-08-03)
+    // nen thieu buoc nay la anh ghep bi xoay 90° so voi luc chup
     const [left, right] = await Promise.all([
       sharp(leftBuf).rotate().resize(half, MERGED_SIZE, { fit: 'cover' }).toBuffer(),
       sharp(rightBuf).rotate().resize(half, MERGED_SIZE, { fit: 'cover' }).toBuffer(),

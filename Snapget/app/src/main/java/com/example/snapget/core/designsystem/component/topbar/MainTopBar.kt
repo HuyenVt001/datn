@@ -103,7 +103,7 @@ fun MainTopBar(
     onQuestClick: (() -> Unit)? = null,
     showProfileIcon: Boolean = true,
     showMessageIcon: Boolean = true,
-    // (2026-11-15, user chot) Truyen callback nay -> pill giua thanh "N Friends"
+    // Truyen callback nay -> pill giua thanh "N Friends"
     // (so ban that = [friendCount]) va bam mo sheet ban be, KHONG con dropdown.
     // Dung o man Camera — dropdown "Everyone" o do truoc day khong co tac dung.
     friendCount: Int = 0,
@@ -114,24 +114,19 @@ fun MainTopBar(
     var titleWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current.density
 
-    // Friend selection dropdown state
     var showFriendDropdown by remember { mutableStateOf(false) }
 
     // Create the final list with "Everyone" at top and "You" at bottom
     val friendsList = remember(friends, user) {
         val result = mutableListOf<User>()
-        // Add "Everyone" as first item
         result.add(User(id = "everyone", username = "Everyone", avatar = ""))
-        // Add actual friends in the middle
         result.addAll(friends)
-        // Add current user as last item if available
         if (user != null) {
             result.add(User(id = "you", username = "You", avatar = user.avatar))
         }
         result
     }
 
-    // Currently selected friend (default to "Everyone")
     var selectedFriend by remember {
         mutableStateOf<User?>(
             User(
@@ -142,7 +137,7 @@ fun MainTopBar(
         )
     }
 
-    // Bao parent khi doi lua chon — PHAI la LaunchedEffect (fix 2026-07-26):
+    // Bao parent khi doi lua chon — PHAI la LaunchedEffect:
     // goi truc tiep trong body composable la side-effect chay o MOI lan recompose
     // (titleWidth/onGloballyPositioned, mo dropdown...) -> spam load lai feed.
     LaunchedEffect(selectedFriend) {
@@ -178,7 +173,6 @@ fun MainTopBar(
                     modifier = Modifier
                         .padding(horizontal = 3.dp)
                         .onGloballyPositioned { coordinates ->
-                            // Get the width of the title in pixels
                             titleWidth = coordinates.size.width
                         },
                 ) {
@@ -229,7 +223,6 @@ fun MainTopBar(
                     }
                 }
 
-                // Dropdown menu for friend selection
                 DropdownMenu(
                     shape = SkinTheme.shapes.sheet,
                     expanded = showFriendDropdown,
@@ -248,7 +241,7 @@ fun MainTopBar(
                         ),
                 ) {
                     friendsList.forEachIndexed { index, friend ->
-                        // (2026-11-15) Bo nen pillTranslucent RIENG tung item — chong len nen
+                        // Bo nen pillTranslucent RIENG tung item — chong len nen
                         // menu cung pillTranslucent lam do dam cong don, lo vien item
                         DropdownMenuItem(
                             modifier = Modifier.padding(vertical = 5.dp),
@@ -294,7 +287,6 @@ fun MainTopBar(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    // Username text with special handling for "Everyone" and "You"
                                     Text(
                                         text = when (friend.id) {
                                             "everyone" -> "Everyone"
@@ -305,7 +297,6 @@ fun MainTopBar(
                                         style = MaterialTheme.typography.titleMedium,
                                     )
 
-                                    // Flexible spacer to push the arrow to the end
                                     Spacer(modifier = Modifier.weight(1f))
 
                                     // Dau ✓ o nguoi DANG chon (truoc: mui ten › o moi dong —
@@ -325,7 +316,6 @@ fun MainTopBar(
                                 showFriendDropdown = false
                             },
                         )
-                        // Add divider after each item except the last one
                         if (index < friendsList.size - 1) {
                             HorizontalDivider(
                                 modifier = Modifier.fillMaxWidth(),
@@ -491,7 +481,6 @@ fun MainTopBar(
 @Preview(showBackground = true, backgroundColor = 0xFF1C1611)
 @Composable
 fun MainTopBarPreview() {
-    // Create sample data for preview
     val previewUser = User(
         id = "preview_user",
         username = "Preview User",
