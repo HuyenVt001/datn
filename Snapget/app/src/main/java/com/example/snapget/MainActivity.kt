@@ -40,11 +40,13 @@ import com.example.snapget.core.config.statusBarConfig
 import com.example.snapget.core.designsystem.component.feedback.AppMessenger
 import com.example.snapget.core.designsystem.component.feedback.AppSnackbarHost
 import com.example.snapget.core.designsystem.component.feedback.LocalAppMessenger
+import com.example.snapget.core.designsystem.component.sheet.AccountSuspendedDialog
 import com.example.snapget.core.designsystem.component.sheet.InviteConfirmDialog
 import com.example.snapget.core.designsystem.effect.LocalTouchEffectController
 import com.example.snapget.core.designsystem.effect.TouchEffectController
 import com.example.snapget.core.designsystem.effect.TouchEffectOverlay
 import com.example.snapget.core.designsystem.theme.AppTheme
+import com.example.snapget.core.fcm.AccountDisabledEvents
 import com.example.snapget.core.fcm.CoopPushEvents
 import com.example.snapget.core.fcm.FriendPushEvents
 import com.example.snapget.core.fcm.MessagePushEvents
@@ -176,6 +178,7 @@ fun SnapgetApp(
     val touchEffect by mainViewModel.touchEffect.collectAsState()
     val inviteConfirm by friendsViewModel.inviteConfirm.collectAsState()
     val inviteConnectStatus by friendsViewModel.connectStatus.collectAsState()
+    val accountDisabled by AccountDisabledEvents.disabled.collectAsState()
     val context = LocalContext.current
 
     LaunchedEffect(authState) {
@@ -192,6 +195,11 @@ fun SnapgetApp(
 
             else -> Log.d("UserDebug", "Auth State: ${authState::class.simpleName}")
         }
+    }
+
+    // Co "bi khoa" bat luc CHUA dang nhap (push/401 tre den sau khi da dang xuat) -> bo qua
+    LaunchedEffect(accountDisabled, authState) {
+        if (accountDisabled && authState is AuthState.Unauthenticated) AccountDisabledEvents.reset()
     }
 
     // Bao ket qua gui loi moi tu deep link (dialog xac nhan cap Activity — man QR co observer rieng)
@@ -264,6 +272,12 @@ fun SnapgetApp(
                     onConfirm = { friendsViewModel.confirmInvite() },
                     onDismiss = { friendsViewModel.dismissInviteConfirm() },
                 )
+            }
+
+            // Admin khoa tai khoan: popup chan moi thao tac ~5s roi dang xuat ve man dang nhap.
+            // Dat CUOI de de len moi dialog khac.
+            if (accountDisabled && authState is AuthState.Authenticated) {
+                AccountSuspendedDialog(onFinished = { authViewModel.finishAccountDisabled() })
             }
         }
     }

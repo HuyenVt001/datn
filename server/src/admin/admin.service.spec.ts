@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+import { UsersService } from '../users/users.service';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 import { FirebaseService } from '../firebase/firebase.service';
 import { ShopService } from '../shop/shop.service';
@@ -25,6 +26,7 @@ describe('AdminService', () => {
   let questsService: jest.Mocked<QuestsService>;
   let shopService: jest.Mocked<ShopService>;
   let audit: jest.Mocked<AuditService>;
+  let usersService: { notifyAccountDisabled: jest.Mock };
 
   const authUsers = [
     {
@@ -84,6 +86,7 @@ describe('AdminService', () => {
       getPurchaseCounts: jest.fn().mockResolvedValue({ today: 0, total: 0 }),
     } as unknown as jest.Mocked<ShopService>;
     audit = { log: jest.fn().mockResolvedValue(undefined) } as unknown as jest.Mocked<AuditService>;
+    usersService = { notifyAccountDisabled: jest.fn().mockResolvedValue(1) };
 
     service = new AdminService(
       firebase as unknown as FirebaseService,
@@ -92,6 +95,7 @@ describe('AdminService', () => {
       questsService,
       shopService,
       audit,
+      usersService as unknown as UsersService,
     );
   });
 
@@ -199,6 +203,8 @@ describe('AdminService', () => {
     const result = await service.setUserDisabled(actor('admin1'), 'u2', true);
     expect(auth.updateUser).toHaveBeenCalledWith('u2', { disabled: true });
     expect(auth.revokeRefreshTokens).toHaveBeenCalledWith('u2');
+    // Bao app dang mo hien popup + dang xuat ngay (khong doi ID token het han)
+    expect(usersService.notifyAccountDisabled).toHaveBeenCalledWith('u2');
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ uid: 'admin1' }),
       'USER_DISABLE',
@@ -210,6 +216,7 @@ describe('AdminService', () => {
   it('setUserDisabled: enabling does NOT revoke refresh tokens', async () => {
     await service.setUserDisabled(actor('admin1'), 'u2', false);
     expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
+    expect(usersService.notifyAccountDisabled).not.toHaveBeenCalled();
   });
 
   it('setUserDisabled: cannot disable yourself', async () => {

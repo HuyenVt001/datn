@@ -4,8 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.example.snapget.BuildConfig
+import com.example.snapget.core.fcm.AccountDisabledEvents
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import javax.inject.Inject
 import javax.inject.Singleton
 import okhttp3.Authenticator
@@ -42,6 +44,14 @@ class TokenAuthenticator @Inject constructor(
         // Chi can thiep vao host server cua minh (giong bo loc cua AuthInterceptor).
         if (serverHost == null || response.request.url.host != serverHost) return null
 
+        // Server bao tai khoan bi admin khoa -> KHONG refresh/thu lai, KHONG signOut ngay:
+        // bat co de SnapgetApp hien popup vi pham chinh sach ~5s roi moi dang xuat.
+        if (isAccountDisabledResponse(response)) {
+            Log.w(TAG, "Account disabled by admin -> showing suspension notice")
+            AccountDisabledEvents.trigger()
+            return null
+        }
+
         // Da thu lai 1 lan ma van 401 => token khong the cuu duoc nua.
         if (priorRetryCount(response) >= 1) {
             forceSignOut("still 401 after refreshing token")
@@ -53,8 +63,13 @@ class TokenAuthenticator @Inject constructor(
         val freshToken = try {
             Tasks.await(user.getIdToken(true)).token
         } catch (e: Exception) {
-            // Refresh that bai = tai khoan bi xoa/khoa, hoac refresh token bi revoke
-            // (server goi revokeRefreshTokens khi admin khoa user).
+            // Refresh bao USER_DISABLED -> cung la bi khoa: hien popup thay vi day ra ngay
+            val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
+            if ((cause as? FirebaseAuthInvalidUserException)?.errorCode == "ERROR_USER_DISABLED") {
+                AccountDisabledEvents.trigger()
+                return null
+            }
+            // Refresh that bai = tai khoan bi xoa, hoac refresh token bi revoke.
             forceSignOut("failed to refresh ID token: ${e.message}")
             return null
         }
@@ -75,6 +90,13 @@ class TokenAuthenticator @Inject constructor(
         return response.request.newBuilder()
             .header("Authorization", "Bearer $freshToken")
             .build()
+    }
+
+    /** 401 cua server mang message `ACCOUNT_DISABLED: ...` (FirebaseAuthGuard). */
+    private fun isAccountDisabledResponse(response: Response): Boolean = try {
+        response.peekBody(4096).string().contains(AccountDisabledEvents.SERVER_MESSAGE_MARKER)
+    } catch (e: Exception) {
+        false
     }
 
     /** So lan request nay da duoc thu lai truoc do (theo chuoi priorResponse). */

@@ -193,6 +193,15 @@ class AuthRepository @Inject constructor(
     }
 
     /**
+     * Dang xuat chi tren may (KHONG goi server go FCM token) — dung khi tai khoan bi admin
+     * khoa: server da tu go token va dang tra 401 cho moi request.
+     */
+    fun signOutLocal() {
+        runCatching { auth.signOut() }
+            .onFailure { Log.w(tag, "Local sign-out failed: ${it.message}") }
+    }
+
+    /**
      * ⚠️ KHONG phai "dang xuat khoi moi thiet bi" theo dung nghia.
      *
      * Firebase client SDK khong the thu hoi phien tren may khac — chi Admin SDK

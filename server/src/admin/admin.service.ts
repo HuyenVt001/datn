@@ -1,11 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+import { invalidateAccountStatus } from '../common/account-status';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 import { PaginatedResult, PaginationDto } from '../common/dto/pagination.dto';
 import { FirebaseService } from '../firebase/firebase.service';
 import { MomentsRepository } from '../moments/moments.repository';
 import { QuestsService } from '../quests/quests.service';
 import { ShopService } from '../shop/shop.service';
+import { UsersService } from '../users/users.service';
 import { AdminRepository, AdminStats, DailyStat } from './admin.repository';
 import { ListAiVerificationsDto } from './dto/list-ai-verifications.dto';
 import { ListUsersDto } from './dto/list-users.dto';
@@ -45,6 +47,7 @@ export class AdminService {
     private readonly questsService: QuestsService,
     private readonly shopService: ShopService,
     private readonly audit: AuditService,
+    private readonly usersService: UsersService,
   ) {}
 
   /**
@@ -136,7 +139,9 @@ export class AdminService {
   /**
    * Khoa / mo khoa tai khoan nguoi dung (Firebase Auth).
    * - Khong the tu khoa chinh minh (dam bao he thong luon con >= 1 admin hoat dong).
-   * - Khoa thi thu hoi luon refresh token -> phien app cua user do chet trong <= 1h.
+   * - Khoa thi thu hoi luon refresh token + push FCM ACCOUNT_DISABLED -> app dang mo hien
+   *   popup vi pham chinh sach roi tu dang xuat NGAY (truoc day phai doi ID token het han <= 1h).
+   * - FirebaseAuthGuard cung chan API cua user bi khoa (cache trang thai, xoa ngay o day).
    */
   async setUserDisabled(
     actor: AuthUser,
@@ -150,6 +155,10 @@ export class AdminService {
     await this.firebase.auth().updateUser(uid, { disabled });
     if (disabled) {
       await this.firebase.auth().revokeRefreshTokens(uid);
+    }
+    invalidateAccountStatus(uid);
+    if (disabled) {
+      await this.usersService.notifyAccountDisabled(uid);
     }
     await this.audit.log(actor, disabled ? 'USER_DISABLE' : 'USER_ENABLE', {
       id: uid,

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { AstriteService } from '../astrite/astrite.service';
+import { PUSH_ACCOUNT_DISABLED } from '../common/account-status';
 import { dateKey, INVITE_LINK_TTL_DAYS } from '../common/constants';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 import { FirebaseService } from '../firebase/firebase.service';
@@ -233,6 +234,24 @@ export class UsersService {
 
   async removeFcmToken(uid: string, token: string): Promise<void> {
     await this.usersRepo.removeFcmToken(uid, token);
+  }
+
+  /**
+   * Admin vua khoa tai khoan: bao NGAY moi thiet bi dang dang nhap (data-only, priority
+   * high) de app hien popup "vi pham chinh sach" roi tu dang xuat — khong doi ID token
+   * het han (<= 1h) nhu truoc. Gui xong thi go het FCM token: may da bi day ra khong con
+   * nhan push (tin nhan, loi moi...) cua tai khoan nay; mo khoa + dang nhap lai app tu
+   * dang ky token moi. Best-effort, KHONG throw.
+   * @returns so thiet bi nhan thanh cong.
+   */
+  async notifyAccountDisabled(uid: string): Promise<number> {
+    const sent = await this.pushDataToUids([uid], { type: PUSH_ACCOUNT_DISABLED });
+    try {
+      await this.usersRepo.update(uid, { fcmTokens: [] });
+    } catch (e) {
+      this.logger.warn(`Failed to clear FCM tokens of disabled user: ${(e as Error).message}`);
+    }
+    return sent;
   }
 
   /**

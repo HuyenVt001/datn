@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.snapget.core.data.SessionCleaner
+import com.example.snapget.core.fcm.AccountDisabledEvents
 import com.example.snapget.core.model.auth.AuthState
 import com.example.snapget.feature.auth.data.AuthRepository
 import com.example.snapget.feature.widget.WidgetRefresher
@@ -49,11 +50,27 @@ class AuthViewModel @Inject constructor(
     private fun observeForcedSignOut() {
         viewModelScope.launch {
             authRepository.signedOutEvents().collect {
+                // Dang hien popup "tai khoan bi khoa": SDK Firebase co the tu signOut khi
+                // refresh bao USER_DISABLED — de popup chay het ~5s, finishAccountDisabled() lo tiep
+                if (AccountDisabledEvents.disabled.value) return@collect
                 if (_authState.value is AuthState.Authenticated) {
                     clearLocalSessionData()
                     _authState.value = AuthState.Unauthenticated
                 }
             }
+        }
+    }
+
+    /**
+     * Popup "tai khoan bi khoa" da hien du ~5s -> dang xuat CUC BO (khong goi API go FCM
+     * token: server da tu go + dang tra 401) va ve man dang nhap.
+     */
+    fun finishAccountDisabled() {
+        viewModelScope.launch {
+            authRepository.signOutLocal()
+            _authState.value = AuthState.Unauthenticated
+            clearLocalSessionData()
+            AccountDisabledEvents.reset()
         }
     }
 

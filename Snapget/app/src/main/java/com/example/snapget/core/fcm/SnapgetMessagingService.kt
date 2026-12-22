@@ -101,6 +101,13 @@ class SnapgetMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // Admin vua khoa tai khoan (data-only): bat co -> SnapgetApp hien popup vi pham
+        // chinh sach, chan thao tac ~5s roi dang xuat. Khong hien thong bao he thong.
+        if (message.data["type"] == AccountDisabledEvents.TYPE_ACCOUNT_DISABLED) {
+            if (FirebaseAuth.getInstance().currentUser != null) AccountDisabledEvents.trigger()
+            return
+        }
+
         val title = message.notification?.title
             ?: message.data["title"]
             ?: "Snapget"

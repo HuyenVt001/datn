@@ -46,7 +46,7 @@ internal fun messageForAuthCode(code: String?, action: AuthAction): String = whe
         "Incorrect email or password."
     }
     "ERROR_INVALID_EMAIL" -> "Invalid email address."
-    "ERROR_USER_DISABLED" -> "This account has been disabled."
+    "ERROR_USER_DISABLED" -> "This account has been suspended for violating our policies."
     "ERROR_EMAIL_ALREADY_IN_USE" -> "An account with this email already exists. Try signing in instead."
     "ERROR_WEAK_PASSWORD" -> "Password is too weak. Use at least 8 characters."
     "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
