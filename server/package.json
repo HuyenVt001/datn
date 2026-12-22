@@ -2,7 +2,7 @@
   "name": "snapget-server",
   "version": "0.0.1",
   "description": "Snapget API server (NestJS) - cua ngo giua app/admin va Firebase",
-  "author": "lcaohoanq",
+  "author": "HoangNgn30",
   "private": true,
   "license": "MIT",
   "engines": {
