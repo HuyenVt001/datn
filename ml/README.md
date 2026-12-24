@@ -36,7 +36,8 @@ ml/
 │   ├─ snapget_yolo_train.ipynb   ← **y2 — Google Colab** (chạy 10→16, ô resume; tự dùng `snapget_vn_supplement.zip`)
 │   ├─ snapget_quest_eval.ipynb   ← 7 quest gộp + model person (17 → 16 --task person; chạy được trên CPU)
 │   ├─ snapget_vn_data.ipynb      ← chuẩn bị dữ liệu VN cho lần train 9 lớp (18: filter → autolabel → soát Roboflow → merge)
-│   └─ snapget_app_eval.ipynb     ← giả lập app với model y2 đang deploy (21; CPU)
+│   ├─ snapget_app_eval.ipynb     ← giả lập app với model y2 đang deploy (21; CPU)
+│   └─ snapget_compare_finetune.ipynb ← cho slide: YOLO11s COCO vs y2-s trên ảnh test tự chụp (detection + verify 5-fold + quest), PNG 16:9 → Drive artifacts/compare_finetune/
 └─ ai-service/                    FastAPI trên Google Cloud Run — phục vụ y2 (model_meta.json "arch": "yolo")
     ├─ app.py                     /health · /verify · /generate (tắt mặc định)
     ├─ test_app.py                smoke test (model YOLO giả 9 lớp + model person giả)

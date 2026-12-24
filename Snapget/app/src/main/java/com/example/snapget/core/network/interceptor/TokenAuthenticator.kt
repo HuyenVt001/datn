@@ -17,7 +17,7 @@ import okhttp3.Response
 import okhttp3.Route
 
 /**
- * Xu ly response 401 tu server (truoc day app KHONG he xu ly 401).
+ * Xu ly response 401 tu server .
  *
  * Truoc: token het han giua chung / bi server thu hoi => moi request deu 401,
  * UI chi hien loi chung chung, user ket o man hinh trong ma khong biet phai
