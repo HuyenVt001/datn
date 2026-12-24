@@ -28,10 +28,8 @@ from google.colab import drive
 drive.mount('/content/drive')
 WORK = '/content/drive/MyDrive/snapget-ml'           # thư mục Drive dùng lúc train
 CMP = '/content/cmp'                                 # thư mục làm việc (đĩa Colab)
-OUT = f'{WORK}/artifacts/compare_finetune'           # kết quả cho slide (Drive)
 import os, sys
-for d in (CMP, OUT):
-    os.makedirs(d, exist_ok=True)
+os.makedirs(CMP, exist_ok=True)
 %cd /content
 !rm -rf datn && git clone -q --depth 1 https://github.com/HuyenVt001/datn.git datn
 %cd /content/datn/ml
@@ -159,7 +157,9 @@ for k, w in MODELS.items():
                               'precision': float(b.p[j]), 'recall': float(b.r[j])}
            for j, ci in enumerate(b.ap_class_index)}
     DET[k] = {'mAP50': float(b.map50), 'mAP50_95': float(b.map), 'precision': float(b.mp), 'recall': float(b.mr),
-              'perClass': per, 'dir': str(m.save_dir)}
+              'perClass': per, 'dir': str(m.save_dir),
+              # hàng = lớp dự đoán, cột = lớp thật, phần tử cuối = background
+              'confusion': m.confusion_matrix.matrix.astype(int).tolist()}
     print(f"{LABEL[k]:32s} mAP50={b.map50:.3f}  mAP50-95={b.map:.3f}  P={b.mp:.3f}  R={b.mr:.3f}")
 """)
 md("""
@@ -199,7 +199,7 @@ md("""
 ## 6. Bảng tổng hợp
 """)
 code("""
-import pandas as pd, json
+import pandas as pd
 
 ROWS = [  # (nhóm, tên chỉ số, hàm lấy giá trị, cao hơn là tốt?)
     ('Detection', 'mAP50', lambda k: DET[k]['mAP50'], True),
@@ -227,12 +227,6 @@ per_quest = pd.DataFrame([{
     'Từ chối sai trước': QST['before']['perClass'][q]['falseRejectRate'], 'Từ chối sai sau': QST['after']['perClass'][q]['falseRejectRate'],
 } for q, g in QUESTS.items()])
 
-summary.to_csv(f'{OUT}/summary.csv', index=False, encoding='utf-8-sig')
-per_class.to_csv(f'{OUT}/per_class.csv', index=False, encoding='utf-8-sig')
-per_quest.to_csv(f'{OUT}/per_quest.csv', index=False, encoding='utf-8-sig')
-json.dump({'evalSet': SET_NAME, 'nImages': len(PATHS), 'cvFolds': CV_FOLDS, 'minPrecision': MIN_PRECISION,
-           'weights': MODELS, 'detection': DET, 'verify': VER, 'quest': QST},
-          open(f'{OUT}/results.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=float)
 pd.options.display.float_format = '{:.3f}'.format
 display(summary.drop(columns='Cao hơn là tốt'))
 display(per_class)
@@ -243,7 +237,6 @@ md("""
 """)
 code("""
 import matplotlib.pyplot as plt
-import matplotlib.image as mpimg
 
 C_BEFORE, C_AFTER = '#a3a3a3', '#257de0'   # xám = mốc so sánh, xanh = model của nhóm
 INK, INK2, GRID = '#191919', '#666666', '#e6e6e6'
@@ -251,10 +244,6 @@ plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 14, 'axes.edgeco
                      'xtick.color': INK2, 'ytick.color': INK2, 'axes.spines.top': False, 'axes.spines.right': False,
                      'axes.titlesize': 20, 'axes.titleweight': 'bold', 'axes.titlecolor': INK, 'axes.titlelocation': 'left'})
 FIG = (13.33, 7.5)
-
-def save(fig, name):
-    fig.savefig(f'{OUT}/{name}.png', dpi=200, bbox_inches='tight', facecolor='white')
-    plt.show()
 
 def grouped_bars(ax, cats, before, after, horizontal=False, fmt='{:.2f}', lim=1.0):
     pos = np.arange(len(cats))
@@ -292,21 +281,21 @@ for i, d in enumerate(hi['Chênh lệch']):
             fontweight='bold', color=INK)
 ax.set_title(f'YOLO11s trước và sau fine-tune — {SET_NAME}, {len(PATHS)} ảnh')
 ax.set_ylabel('Điểm (0–1)')
-save(fig, '1_tong_quan')
+plt.show()
 
 # 7b. mAP50 detection từng lớp
 fig, ax = plt.subplots(figsize=FIG)
 grouped_bars(ax, CLASSES, per_class['mAP50 trước'], per_class['mAP50 sau'], horizontal=True)
 ax.set_title('Detection mAP50 theo lớp')
 ax.set_xlabel('mAP50')
-save(fig, '2_map50_theo_lop')
+plt.show()
 
 # 7c. F1 xác minh ảnh từng lớp
 fig, ax = plt.subplots(figsize=FIG)
 grouped_bars(ax, CLASSES, per_class['F1 trước'], per_class['F1 sau'], horizontal=True)
 ax.set_title(f'F1 xác minh ảnh theo lớp (precision ≥ {MIN_PRECISION:.2f}, {CV_FOLDS}-fold)')
 ax.set_xlabel('F1')
-save(fig, '3_f1_theo_lop')
+plt.show()
 
 # 7d. Tỉ lệ từ chối sai theo quest (thấp hơn là tốt) — trải nghiệm thực của người dùng
 fig, ax = plt.subplots(figsize=FIG)
@@ -317,15 +306,28 @@ grouped_bars(ax, qlab, per_quest['Từ chối sai trước'], per_quest['Từ ch
 ax.set_title('Tỉ lệ ảnh đúng bị từ chối theo quest (thấp hơn là tốt)')
 ax.set_xlabel('Tỉ lệ từ chối sai')
 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f'{v:.0%}'))
-save(fig, '4_tu_choi_sai_theo_quest')
+plt.show()
 
 # 7e. Confusion matrix detection (chuẩn hoá) cạnh nhau
-fig, axs = plt.subplots(1, 2, figsize=(20, 9))
+cm_labels = CLASSES + ['background']
+fig, axs = plt.subplots(1, 2, figsize=(22, 10))
 for ax, k in zip(axs, MODELS):
-    ax.imshow(mpimg.imread(f"{DET[k]['dir']}/confusion_matrix_normalized.png"))
-    ax.set_title(LABEL[k])
-    ax.axis('off')
-save(fig, '5_confusion_matrix')
+    cm = np.array(DET[k]['confusion'], dtype=float)
+    cm = cm / np.maximum(cm.sum(axis=0, keepdims=True), 1)   # chuẩn hoá theo cột (lớp thật)
+    ax.imshow(cm, cmap='Blues', vmin=0, vmax=1)
+    ax.set_xticks(range(len(cm_labels)), cm_labels, rotation=45, ha='right', fontsize=12)
+    ax.set_yticks(range(len(cm_labels)), cm_labels, fontsize=12)
+    for i in range(len(cm_labels)):
+        for j in range(len(cm_labels)):
+            if cm[i, j] >= 0.005:
+                ax.text(j, i, f'{cm[i, j]:.2f}', ha='center', va='center', fontsize=10,
+                        color='white' if cm[i, j] > 0.5 else INK)
+    ax.set_xlabel('Lớp thật')
+    ax.set_ylabel('Lớp dự đoán')
+    ax.set_title(LABEL[k], loc='center')
+    ax.spines[:].set_visible(False)
+fig.tight_layout()
+plt.show()
 
 # 7f. Bảng tổng hợp dạng ảnh
 tbl = summary.copy()
@@ -349,7 +351,7 @@ for (r, c), cell in t.get_celld().items():
         better = (d > 0) == summary['Cao hơn là tốt'].iloc[r - 1]
         cell.set_text_props(fontweight='bold', color=INK2 if abs(d) < 5e-4 else '#008a17' if better else '#c62828')
 ax.set_title(f'Tổng hợp — {SET_NAME}, {len(PATHS)} ảnh', pad=10)
-save(fig, '6_bang_tong_hop')
+plt.show()
 """)
 md("""
 ## 8. Ảnh minh hoạ trước / sau
@@ -381,22 +383,8 @@ for r, (i, c, g) in enumerate(picked):
         axs[r, col].set_title(f"{SHORT[k]} — điểm '{c}' = {S[k][i, CLASSES.index(c)]:.2f}", fontsize=14, loc='center')
         axs[r, col].axis('off')
 fig.tight_layout()
-save(fig, '7_anh_minh_hoa')
+plt.show()
 """)
-md("""
-## 9. Tải kết quả
-""")
-code("""
-import shutil
-for k in MODELS:   # kèm các biểu đồ gốc của Ultralytics (PR curve, F1 curve, confusion matrix)
-    shutil.copytree(DET[k]['dir'], f'{OUT}/ultralytics_{k}', dirs_exist_ok=True)
-zip_path = shutil.make_archive('/content/compare_finetune', 'zip', OUT)
-print('Đã lưu trên Drive:', OUT)
-!ls {OUT}
-from google.colab import files
-files.download(zip_path)
-""")
-
 nb = {"cells": cells,
       "metadata": {"accelerator": "GPU", "colab": {"provenance": [], "gpuType": "T4"},
                    "kernelspec": {"display_name": "Python 3", "name": "python3"}, "language_info": {"name": "python"}},
