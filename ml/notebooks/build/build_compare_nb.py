@@ -59,7 +59,7 @@ md("""
 ## 2. Tập đánh giá (vn.zip)
 """)
 code("""
-import glob, shutil, subprocess
+import glob, shutil, zipfile
 from pathlib import Path
 from snapget12 import CLASSES, QUEST_GROUPS
 from snapget12.yolo import (find_names, load_class_map, map_class, list_images, label_path_for,
@@ -74,8 +74,27 @@ def find_vn(base):
     c = [p.rstrip('/') for p in glob.glob(f'{base}/**/', recursive=True) if os.path.isdir(os.path.join(p, 'test', 'images'))]
     return sorted(c, key=len)[0] if c else None
 
-shutil.rmtree('/content/ext/vn', ignore_errors=True)
-subprocess.run(['unzip', '-q', '-o', f'{WORK}/data/vn.zip', '-d', '/content/ext/vn'], check=True)
+def extract(zip_path, dst):
+    # zipfile thay cho unzip: chịu được zip nén trên Windows (đường dẫn dùng dấu gạch ngược), zip64
+    dst = Path(dst)
+    shutil.rmtree(dst, ignore_errors=True)
+    with zipfile.ZipFile(zip_path) as zf:
+        bad = zf.testzip()
+        if bad:
+            print('!! mục hỏng trong zip (bỏ qua):', bad)
+        for info in zf.infolist():
+            name = info.filename.replace(chr(92), '/')
+            if name.endswith('/') or '..' in Path(name).parts:
+                continue
+            out = dst / name
+            out.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with zf.open(info) as fi, open(out, 'wb') as fo:
+                    shutil.copyfileobj(fi, fo)
+            except Exception as e:
+                print('!! không giải nén được', name, '-', e)
+
+extract(f'{WORK}/data/vn.zip', '/content/ext/vn')
 VN = find_vn('/content/ext/vn')
 assert VN, 'vn.zip không có thư mục test/images'
 # nhãn -> đúng thứ tự 9 lớp của model
