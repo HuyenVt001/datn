@@ -280,12 +280,6 @@ export function ShopItemsPage() {
       sorter: (a, b) => a.price - b.price,
       render: (price: number) => <AstriteAmount value={price} strong />,
     },
-    {
-      title: 'refId',
-      dataIndex: 'refId',
-      width: 130,
-      render: (refId: string) => <Typography.Text code>{refId}</Typography.Text>,
-    },
     { title: 'Order', dataIndex: 'sortOrder', width: 80 },
     {
       title: 'On sale',
@@ -408,10 +402,10 @@ export function ShopItemsPage() {
               type="info"
               showIcon
               style={{ marginBottom: 16 }}
-              message={`${TYPE_META[editing.itemType]?.label ?? editing.itemType} · refId ${editing.refId}`}
+              message={TYPE_META[editing.itemType]?.label ?? editing.itemType}
               description={
                 <>
-                  Type and refId can&apos;t be changed — they point to the real item; changing them would
+                  Type can&apos;t be changed — it points to the real item; changing it would
                   turn what players <b>already bought</b> into something else.
                 </>
               }
